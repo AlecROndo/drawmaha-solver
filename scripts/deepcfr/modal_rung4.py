@@ -71,38 +71,26 @@ import json
 import os
 import tempfile
 import time
-from collections.abc import Callable, Mapping
-from dataclasses import asdict
+from collections.abc import Mapping
 from pathlib import Path
 
 import modal
 
 from drawmaha_solver.deepcfr.average import ExactAverage
-from drawmaha_solver.deepcfr.policy import fit_policy, policy_strategy
 from drawmaha_solver.deepcfr.train import (
     GRID,
-    MARKS,
     PROGRESS,
-    STATE,
     DeepConfig,
-    NetLearner,
     config_from_saved,
-    current_iterate,
-    load_run,
-    mark_name,
     run_deep,
-    saved_config,
 )
-from drawmaha_solver.minidrawmaha.answer import analysis
+from drawmaha_solver.minidrawmaha.answer import marks
 from drawmaha_solver.minidrawmaha.answer.analysis import (
     DEEP_COLUMNS,
     DEEP_GRADES,
     RUNG4,
-    Grade,
     deep_key,
 )
-from drawmaha_solver.minidrawmaha.answer.strategy import FrozenStrategy, save_strategy
-from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 # ---------------------------------------------------------------------------
 # The app, its Volume and the container shapes
@@ -122,7 +110,6 @@ CLEAR_MARGIN = 0.10
 SMOKE_WALKS = 1_000
 SMOKE_ITERATIONS = 3
 ROOT = Path("/runs")
-FROZEN = "frozen"  # the graded strategies, beside `marks/` in a run's directory
 SWEEP_GRADES = RUNG4 / "sweep.json"
 # A live trainer beats at every progress line, under a minute apart; 15
 # leaves room for a 3.6 GB resume save and its commit before a heartbeat
@@ -141,6 +128,15 @@ GRADER_GIB = 8
 # smoke prices its projection with them.
 CPU_USD_PER_CORE_S = 0.0000131
 MEMORY_USD_PER_GIB_S = 0.00000222
+
+# The grading of one mark, shared with the local grade and the targeted-sampling
+# race: `minidrawmaha.answer.marks` (it took the learner and the column set when
+# the race's table tier arrived). Kept under the names this script always had.
+grade_mark_dir = marks.grade_mark
+_wall_clock_s = marks.wall_clock_s
+_kept_marks = marks.kept_marks
+_config_to = marks.config_record
+FROZEN = marks.FROZEN
 
 app = modal.App(APP)
 volume = modal.Volume.from_name(APP, create_if_missing=True)
@@ -162,10 +158,6 @@ def _run_dir(name: str) -> Path:
 def _size_name(width: int, depth: int) -> str:
     """`64x3`: width first, as `Net(width=, depth=)` names them."""
     return f"{width}x{depth}"
-
-def _config_to(config: DeepConfig) -> dict:
-    """The config as plain data for a spawn: JSON-clean, the grid a list."""
-    return {**asdict(config), "grid": list(config.grid)}
 
 def _config_from(carried: Mapping) -> DeepConfig:
     """The config back from `_config_to`'s data, refusing bad values by name as `DeepConfig` does.
@@ -395,74 +387,6 @@ def read_marks(name: str) -> list[int]:
     """The grid marks run `name` has kept on the Volume, in order."""
     volume.reload()
     return _kept_marks(_run_dir(name))
-
-def _kept_marks(run_dir: Path) -> list[int]:
-    """The marks under `run_dir/marks/` that reached their `state.json`, in order."""
-    marks = Path(run_dir) / MARKS
-    if not marks.exists():
-        return []
-    return sorted(int(mark.name[1:]) for mark in marks.iterdir() if (mark / STATE).exists())
-
-def grade_mark_dir(
-    run_dir: Path, t: int, *, grade: Callable[[FrozenStrategy], Grade] = analysis.grade
-) -> dict[str, dict]:
-    """The three graded objects of mark t in `run_dir`, keyed exact / pi / current, in that order.
-
-    Loads the mark under the run's own config: the nets through
-    `NetLearner`, the sums into an `ExactAverage`, the memories as saved.
-    Π is fit here, fresh, on the policy memory as the mark left it, under
-    the run's refit config. Each strategy is saved under `frozen/` before it
-    is graded, so a grade that dies leaves the file. The grade is the exact
-    meter, two minutes a call; the tests hand in a stand-in.
-    """
-    mark = Path(run_dir) / MARKS / mark_name(t)
-    config = saved_config(mark)
-    learner = NetLearner(config)
-    exact = ExactAverage()
-    run = load_run(mark, learner=learner, observers=(exact,))
-    if run.t != t:
-        raise ValueError(f"{mark} holds iteration {run.t}, not {t}")
-    beside = {
-        "hands_per_seat": t * config.walks,
-        "wall_clock_s": _wall_clock_s(Path(run_dir) / PROGRESS, t),
-        "config": _config_to(config),
-    }
-    table = PackedTable.whole_game()
-    learner.write(table, tuple(run.nets))
-    fit_started = time.perf_counter()
-    pi = fit_policy(*run.policy.contents(), seed=config.seed, iteration=t, config=learner.fit_config())
-    strategies = {
-        "exact": exact.frozen(iteration=t, seed=config.seed),
-        "pi": policy_strategy(pi, iteration=t, seed=config.seed),
-        "current": current_iterate(table, iteration=t, seed=config.seed),
-    }
-    pi_fit_s = time.perf_counter() - fit_started
-    frozen = Path(run_dir) / FROZEN
-    frozen.mkdir(parents=True, exist_ok=True)
-    graded = {}
-    for column, strategy in strategies.items():
-        save_strategy(strategy, frozen / f"{mark_name(t)}-{column}.npz")
-        started = time.perf_counter()
-        measured = grade(strategy)
-        graded[column] = {**measured, **beside, "grade_s": round(time.perf_counter() - started, 1)}
-    graded["pi"]["pi_fit_s"] = round(pi_fit_s, 1)
-    return graded
-
-def _wall_clock_s(progress: Path, t: int) -> float:
-    """The training clock through iteration t: each iteration's seconds, last line per t, summed.
-
-    Saves and the opens are not in it; a crashed-and-resumed stretch counts
-    the iterations it re-ran once, as `train` says a reader should. Refuses
-    a t the log never reached.
-    """
-    seconds: dict[int, float] = {}
-    for raw in Path(progress).read_text().splitlines():
-        line = json.loads(raw)
-        if "seconds" in line:
-            seconds[int(line["t"])] = float(line["seconds"]["iteration"])
-    if t not in seconds:
-        raise ValueError(f"{progress} has no iteration {t}; it reached {max(seconds, default=0)}")
-    return sum(s for at, s in seconds.items() if at <= t)
 
 # ---------------------------------------------------------------------------
 # The smoke: speed on Modal, the resume path, one mark graded
