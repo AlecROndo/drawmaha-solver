@@ -295,6 +295,17 @@ def test_a_boosted_arm_graded_without_a_target_in_its_config_is_refused(analysis
     with pytest.raises(ValueError, match="line.*target"):
         analysis.verdict(analysis.read_grades(tmp_path), tier="table")
 
+def test_a_grade_without_a_boost_record_is_refused_by_name(analysis, tmp_path):
+    for seed in (0, 1, 2):
+        write_run(tmp_path, "table", "none", seed, power_curve(0.086))
+        path = write_run(tmp_path, "table", "line", seed, power_curve(0.074))
+        file = json.loads(path.read_text())
+        for entry in file.values():
+            del entry["boost"]
+        path.write_text(json.dumps(file))
+    with pytest.raises(ValueError, match="boost record"):
+        analysis.verdict(analysis.read_grades(tmp_path), tier="table")
+
 def test_a_tier_with_no_run_is_refused_by_name(analysis, tmp_path):
     write_run(tmp_path, "table", "none", 0, power_curve(0.086))
     with pytest.raises(ValueError, match="net"):

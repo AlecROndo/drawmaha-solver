@@ -44,7 +44,11 @@ against log t, not against t. Over the grid's gaps the two readings stay
 close, and the stand-in always reads high: log t is concave, so the chord
 of −γ log t between two marks lies above it, by at most 3% over a 2× gap
 and 5% over the 2.5× gap from 20 to 50 when γ = ½ (twice that at γ = 1).
-A reading that errs high never flatters the arm it is taken on. Past the
+A reading that errs high never flatters the arm it is taken on. (The
+chord argument is in t and the interpolation runs in the clock; a boosted
+arm's clock is linear in t between marks up to the refreshes inside the
+gap, about 206 s each against 25 iterations of 90 s, so the ordering holds
+up to that small departure.) Past the
 last mark the arm reached its last mark inside the baseline's clock; its
 last value is the reading, a floor on what the unspent clock would have
 bought it, and the seed is flagged. The reading is reported beside the primary
@@ -300,7 +304,9 @@ def _boost_record(arm_runs: Runs, arm: str, *, target: int) -> dict:
     `cost.share` is boost + refresh seconds over the training clock;
     `skipped_share` is cumulative skipped rows over 2 · B · t, the
     pre-registration's 1% diagnostic; `turned_down` is the walk's rows
-    held at weight 0, cumulative per seat, read against capacity.
+    held at weight 0, cumulative per seat, read against capacity. A grade
+    with no `boost` record is refused by name: the launcher writes one
+    beside every grade, so its absence means another writer.
     """
     per_seed: dict[int, dict] = {}
     for seed in sorted(arm_runs):
@@ -308,6 +314,11 @@ def _boost_record(arm_runs: Runs, arm: str, *, target: int) -> dict:
         if target not in marks or PRIMARY not in marks[target]:
             continue
         entry = marks[target][PRIMARY]
+        if "boost" not in entry:
+            raise ValueError(
+                f"arm {arm!r} seed {seed} at t = {target} carries no boost record; targeting_experiment.py writes one "
+                "beside every grade, so this file came from another writer"
+            )
         rows, seconds = entry["boost"]["rows"], entry["boost"]["seconds"]
         boost_s = float(sum(seconds["boost"]))
         refresh_s = float(seconds["refresh"])

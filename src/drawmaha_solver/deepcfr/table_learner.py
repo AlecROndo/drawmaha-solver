@@ -34,7 +34,12 @@ calls `write(table, models)` before every fit of every phase, a resumed run
 included (the first write carries the loaded models). So the models `write`
 last saw are the two seats' current totals, and `fit` continues the one at
 `seed[2]`'s seat. A fit before any write is refused: a bank with no total to
-continue is a bug in the caller, not an empty start.
+continue is a bug in the caller, not an empty start. A model also keeps the
+(row, t) of the last row it banked, and a fit whose memory holds anything
+else at that position is refused: the O(1) check that a total continues
+the memory it was banked from, since `save_run` and `load_run` keep a
+mark's models and memories together and only a hand-mixed directory, or a
+direct caller, could pair them otherwise.
 
 The learner knows nothing of the targeted-sampling boost: a boosted row
 arrives like any other, with its weight in the column, and banks
@@ -65,11 +70,14 @@ class TableModel:
     `regret` is float64 over every regret slot of the whole-game table (the
     other seat's slots stay zero, so the two seats' models add); `seen` is
     the count of the seat's memory rows banked so far, the offset the next
-    fit continues from.
+    fit continues from; `last` is the (row, t) at position `seen − 1`, None
+    while nothing has been banked, which the next fit checks against the
+    memory it is handed.
     """
 
     regret: np.ndarray  # float64 (table.cumulative_regret.size,)
     seen: int
+    last: tuple[int, int] | None = None
 
 # ---------------------------------------------------------------------------
 # The learner
@@ -101,7 +109,7 @@ class TableLearner:
         *,
         seed: tuple[int, int, int],
     ) -> Fitted:
-        """Seat `seed[2]`'s total continued over `rows[seen:]`; refused on a full or a shrunk memory."""
+        """Seat `seed[2]`'s total continued over `rows[seen:]`; refused on a full, a shrunk or a replaced memory."""
         if self._last is None or self._layout is None:
             raise ValueError("fit before any write: the table learner continues the model write last saw, and none has")
         seat = int(seed[2])
@@ -122,6 +130,13 @@ class TableLearner:
                 f"seat {seat}'s memory holds {rows.shape[0]:,} rows, fewer than the {seen:,} already banked (seen): "
                 "a memory never shrinks, so this is not the memory the model was built from"
             )
+        if previous is not None and previous.last is not None:
+            found = (int(rows[seen - 1]), int(t[seen - 1]))
+            if found != tuple(previous.last):
+                raise ValueError(
+                    f"seat {seat}'s memory holds (row {found[0]}, t {found[1]}) at position {seen - 1:,}, where the model "
+                    f"banked (row {previous.last[0]}, t {previous.last[1]}): this is not the memory the model was built from"
+                )
         new = slice(seen, rows.shape[0])
         rows_new = rows[new].astype(np.int64)
         if rows_new.size:
@@ -131,10 +146,17 @@ class TableLearner:
             scale = np.asarray(t[new], dtype=np.float64) * np.asarray(weight[new], dtype=np.float64)
             values = np.asarray(targets[new], dtype=np.float64)[legal] * np.repeat(scale, width)
             np.add.at(regret, columns, values)  # `_columns` lists the legal slots end to end, as `legal` reads the targets
-        return Fitted(TableModel(regret=regret, seen=int(rows.shape[0])), None)
+        last = (int(rows[-1]), int(t[-1])) if rows.shape[0] else None
+        return Fitted(TableModel(regret=regret, seen=int(rows.shape[0]), last=last), None)
 
     def write(self, table: PackedTable, models) -> None:
-        """Assign the models' totals into the table's regret slots, never rebinding them, and remember the models."""
+        """Assign the models' totals into the table's regret slots, never rebinding them, and remember the models.
+
+        The row starts and widths are read off the table the first time and
+        again whenever a table of another slot count arrives (the tests pass
+        restricted deals); the slot count is the key because one game has
+        one layout per count.
+        """
         if self._layout is None or self._layout[2] != table.cumulative_regret.size:
             widths = table.widths()
             self._layout = (np.cumsum(widths) - widths, widths, int(table.cumulative_regret.size))
@@ -147,9 +169,15 @@ class TableLearner:
 
     def save(self, model: TableModel, path: Path) -> None:
         # Through an open file, so NumPy does not append `.npz` to the name.
+        last = np.asarray(model.last if model.last is not None else (-1, -1), dtype=np.int64)
         with Path(path).open("wb") as file:
-            np.savez(file, regret=model.regret, seen=np.int64(model.seen))
+            np.savez(file, regret=model.regret, seen=np.int64(model.seen), last=last)
 
     def load(self, path: Path) -> TableModel:
         with np.load(Path(path), allow_pickle=False) as saved:
-            return TableModel(regret=np.asarray(saved["regret"], dtype=np.float64), seen=int(saved["seen"]))
+            row, t = (int(v) for v in saved["last"])
+            return TableModel(
+                regret=np.asarray(saved["regret"], dtype=np.float64),
+                seen=int(saved["seen"]),
+                last=None if row < 0 else (row, t),
+            )

@@ -78,7 +78,7 @@ def test_the_table_learner_banks_a_rows_weight():
     weight = np.array([1.0, 0.0, 2.5], dtype=np.float32)
     fitted = learner.fit(rows, t, targets, weight, seed=(0, 2, 0))
     model = fitted.model
-    assert isinstance(model, TableModel) and fitted.loss is None and model.seen == 3
+    assert isinstance(model, TableModel) and fitted.loss is None and model.seen == 3 and model.last == (row, 2)
     cols = columns_of(table, row)
     expected = np.zeros(table.cumulative_regret.size)
     expected[cols[0]] = 2 * (1.0 * 1.0 + 0.0 * 10.0 + 2.5 * 100.0)
@@ -124,6 +124,31 @@ def test_a_shrunk_memory_is_refused_by_name():
     with pytest.raises(ValueError, match="seen"):
         learner.fit(np.full(3, row, np.int32), np.ones(3, np.int32), np.zeros((3, TARGET_WIDTH), np.float32), np.ones(3, np.float32), seed=(0, 2, 0))
 
+def test_a_replaced_memory_of_the_same_size_is_refused_by_name():
+    table = a_table()
+    learner = TableLearner(capacity=100)
+    learner.write(table, (None, None))
+    row, other = (int(r) for r in row_offsets()[:2])
+    zeros, ones = np.zeros((6, TARGET_WIDTH), np.float32), np.ones(6, np.float32)
+    five = learner.fit(np.full(5, row, np.int32), np.ones(5, np.int32), zeros[:5], ones[:5], seed=(0, 1, 0)).model
+    assert five.last == (row, 1)
+    learner.write(table, (five, None))
+    # Another memory of six rows: a different row at the last banked position.
+    swapped = np.full(6, row, np.int32)
+    swapped[4] = other
+    with pytest.raises(ValueError, match="built from"):
+        learner.fit(swapped, np.ones(6, np.int32), zeros, ones, seed=(0, 2, 0))
+    # And one with the same row but another t there.
+    later = np.ones(6, np.int32)
+    later[4] = 2
+    with pytest.raises(ValueError, match="built from"):
+        learner.fit(np.full(6, row, np.int32), later, zeros, ones, seed=(0, 2, 0))
+    # The same memory grown by one row is continued, and the model's last moves to the new end.
+    grown = np.ones(6, np.int32)
+    grown[5] = 2
+    six = learner.fit(np.full(6, row, np.int32), grown, zeros, ones, seed=(0, 2, 0)).model
+    assert six.seen == 6 and six.last == (row, 2)
+
 def test_a_bad_capacity_is_refused_by_name():
     for bad in (0, -1, 2.5, True, None):
         with pytest.raises(ValueError, match="capacity"):
@@ -146,11 +171,13 @@ def test_write_sums_both_seats_and_plays_uniform_for_none():
 
 def test_a_model_round_trips_through_its_file(tmp_path):
     learner = TableLearner(capacity=10)
-    model = TableModel(regret=np.array([0.5, -1.25, 3.0]), seen=7)
+    model = TableModel(regret=np.array([0.5, -1.25, 3.0]), seen=7, last=(41, 3))
     learner.save(model, tmp_path / "net")
     back = learner.load(tmp_path / "net")
-    assert back.seen == 7 and back.regret.dtype == np.float64
+    assert back.seen == 7 and back.regret.dtype == np.float64 and back.last == (41, 3)
     np.testing.assert_array_equal(back.regret, model.regret)
+    learner.save(TableModel(regret=np.zeros(3), seen=0), tmp_path / "empty")
+    assert learner.load(tmp_path / "empty").last is None
 
 # ---------------------------------------------------------------------------
 # Inside the loop: a resume continues the bank
