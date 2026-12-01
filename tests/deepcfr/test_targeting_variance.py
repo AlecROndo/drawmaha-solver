@@ -75,7 +75,7 @@ def test_a_row_the_walk_cannot_reach_reads_nan_and_is_not_counted(variance, exac
     assert (stage == "round 1").all()
     assert variance.summary(stage, out)["round 1"] == {
         "n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None,
-        "zero_sigma_b2": 0, "zero_sigma_w2": 0,
+        "zero_sigma_b2": 0, "zero_sigma_w2": 0, "zero_both": 0,
     }
 
 def test_fewer_than_two_playouts_are_refused(variance, exact):
@@ -96,20 +96,20 @@ def test_the_summary_counts_rows_under_one_per_stage(variance):
     out = variance.summary(stage, measured)
     # Round 1: ratios 0.5, 2, ∞, 1 → median 1.5, one of four under 1; the geometric mean is the two ordinary rows' √(1/4 · 1).
     assert out["round 1"] == {"n": 4, "median_ratio": 1.5, "share_under_one": 0.25, "geomean_b2_over_w2": pytest.approx(0.5),
-                              "zero_sigma_b2": 1, "zero_sigma_w2": 2}
+                              "zero_sigma_b2": 1, "zero_sigma_w2": 2, "zero_both": 1}  # the tie is in all three counts
     # A stage whose only reached row has σ_b² = 0: counted, in the median and the share, no geometric mean to take.
     assert out["draw"] == {"n": 1, "median_ratio": 0.0, "share_under_one": 1.0, "geomean_b2_over_w2": None,
-                           "zero_sigma_b2": 1, "zero_sigma_w2": 0}
+                           "zero_sigma_b2": 1, "zero_sigma_w2": 0, "zero_both": 0}
     # The zero row is in n, the median and the share, and out of the geometric mean, which stays the other two's.
     assert out["round 2"] == {"n": 3, "median_ratio": pytest.approx(0.1), "share_under_one": 1.0,
-                              "geomean_b2_over_w2": pytest.approx(2.0), "zero_sigma_b2": 1, "zero_sigma_w2": 0}
+                              "geomean_b2_over_w2": pytest.approx(2.0), "zero_sigma_b2": 1, "zero_sigma_w2": 0, "zero_both": 0}
     # A stage the walk settles outright: the median is ∞, written as None.
     walk = variance.summary(np.array(["draw", "draw"]), {
         "ratio": np.array([np.inf, np.inf]), "reached": np.array([True, True]),
         "sigma_b2": np.array([1.0, 2.0]), "sigma_w2": np.array([0.0, 0.0]),
     })
     assert walk["draw"] == {"n": 2, "median_ratio": None, "share_under_one": 0.0, "geomean_b2_over_w2": None,
-                            "zero_sigma_b2": 0, "zero_sigma_w2": 2}
+                            "zero_sigma_b2": 0, "zero_sigma_w2": 2, "zero_both": 0}
 
 class SettledOracle:
     """A stand-in `BoostTargets`: at row 0 the walk's sample is exact and the range's is not; at row 1 both are exact; row 2 is unreached."""

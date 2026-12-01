@@ -49,20 +49,27 @@ ignores that term, so it understates the boost's advantage where the row
 is rarest — the conservative direction. M = 16 play-outs a row (the
 pre-registration's figure) makes each row's two variances noisy; the
 per-stage median and the share under 1 are robust to that, the geometric
-mean less so. A row one sampling settles exactly has a zero variance, and
-a zero is kept, never dropped, because each is one side's best case:
-σ_b² = 0 with σ_w² > 0 is the boost's (ratio 0), σ_w² = 0 with σ_b² > 0
-is the walk's (ratio ∞, the walk's samples agree and the boost's do not),
-and both zero is a tie (ratio 1, neither quieter). All three count in n,
-the median and the share under 1; none has a log for the geometric mean,
-which is over the rows with both variances positive; and each kind is
-counted on its own per stage (`zero_sigma_b2`, `zero_sigma_w2`, a tie in
-both). Only a row the walk cannot reach (arrival 0) is left out.
+mean less so. A row whose M play-outs under one sampling all agree reads a
+zero variance — sampling's reading at that M, not a proof the row is
+settled: at a low-entropy row the walk's one dealt hand can agree across
+16 draws by chance — and a zero is kept, never dropped, because each is
+one side's best case: σ_b² = 0 with σ_w² > 0 is the boost's (ratio 0),
+σ_w² = 0 with σ_b² > 0 is the walk's (ratio ∞, the walk's samples agree
+and the boost's do not; a chance zero here pulls the share under 1 down,
+against the boost), and both zero is a tie (ratio 1, neither quieter).
+All three count in n, the median and the share under 1; none has a log
+for the geometric mean, which is over the rows with both variances
+positive; and each kind is counted per stage (`zero_sigma_b2`,
+`zero_sigma_w2`, and the ties as `zero_both`, which sit in all three
+counts). Only a row the walk cannot reach (arrival 0) is left out.
 
 **What is written.** Per sampled row: the seat, the stage, the arrival,
-σ_b², σ_w², K · p and the ratio; per stage: the count, the median ratio,
-the share of rows under 1, the geometric mean of σ_b² / σ_w² over the rows
-with both variances positive and how many read σ_b² = 0 or σ_w² = 0; and the
+σ_b², σ_w², K · p and the ratio (None in the file where the row is
+unreached or the ratio is ∞, JSON having no ∞: the arrival and σ_w² tell
+the two apart); per stage: the count, the median ratio (None when there
+is no row and when the median is ∞), the share of rows under 1, the
+geometric mean of σ_b² / σ_w² over the rows with both variances positive
+and how many read σ_b² = 0, σ_w² = 0, or both; and the
 figure, σ_b² against σ_w² / (K · p) on log axes with the diagonal, one ink
 a stage. The rows are the mark's own targets (`TargetSet.rows_for` at the
 mark's iteration), up to `--per-stage` of each stage, so the check reads
@@ -113,8 +120,8 @@ def ratios(
     m drawn at `seed + m`; both variances at the column of the largest |mean|
     of the range play-outs; `kp` is `walks` × arrival and `ratio`
     σ_b² / (σ_w² / kp): NaN where the row is unreached, ∞ where the walk's
-    samples agree exactly (σ_w² = 0) and the boost's do not, 1 where both
-    settle the row (a tie), so a settled row is never dropped.
+    M samples all agree (σ_w² reads 0) and the boost's do not, 1 where both
+    read zero (a tie), so a row that reads settled is never dropped.
     """
     rows = np.asarray(rows, dtype=np.int64)
     if playouts < 2:
@@ -157,16 +164,19 @@ def sample_rows(targets: TargetSet, *, t: int, seat: int, seed: int, per_stage: 
     return drawn[np.sort(keep)]
 
 def summary(stage: np.ndarray, measured: dict[str, np.ndarray]) -> dict:
-    """Per stage over the reached rows: n, the median ratio, the share under 1, the geometric mean of σ_b² / σ_w² over the rows with both variances positive, and the counts with σ_b² = 0 and with σ_w² = 0.
+    """Per stage over the reached rows: n, the median ratio, the share under 1, the geometric mean of σ_b² / σ_w² over the rows with both variances positive, and the counts with σ_b² = 0, with σ_w² = 0, and with both.
 
-    A zero variance is a row one sampling settles exactly, and each kind is
+    A zero variance is a row whose M play-outs under one sampling all
+    agree (sampling's reading at that M, not a proof), and each kind is
     one side's best case, so neither is dropped: σ_b² = 0 reads ratio 0
     (the boost's), σ_w² = 0 reads ∞ (the walk's), both read 1 (a tie). All
     are in n, the median and the share; none has a log, so the geometric
-    mean is over the rows with both positive; `zero_sigma_b2` and
-    `zero_sigma_w2` count them, a tie in both. The median is None only when
-    `n` is 0; with ∞ among the ratios it is read as NumPy's median, ∞ when
-    more than half the rows are settled by the walk.
+    mean is over the rows with both positive. `zero_sigma_b2` and
+    `zero_sigma_w2` count them and a tie is in both, so `zero_both` says
+    how many: the rows settled by either sampling are the two counts less
+    the ties. `median_ratio` is None when n is 0 and also when the median
+    is ∞ (more than half the stage's rows read settled by the walk); n
+    tells the two apart, and `main` prints the second as ∞.
     """
     out = {}
     ratio = measured["ratio"]
@@ -177,7 +187,7 @@ def summary(stage: np.ndarray, measured: dict[str, np.ndarray]) -> dict:
         if n == 0:
             out[name] = {
                 "n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None,
-                "zero_sigma_b2": 0, "zero_sigma_w2": 0,
+                "zero_sigma_b2": 0, "zero_sigma_w2": 0, "zero_both": 0,
             }
             continue
         positive = at & (measured["sigma_b2"] > 0) & (measured["sigma_w2"] > 0)
@@ -190,6 +200,7 @@ def summary(stage: np.ndarray, measured: dict[str, np.ndarray]) -> dict:
             "geomean_b2_over_w2": float(np.exp(np.mean(np.log(b2w2)))) if b2w2.size else None,
             "zero_sigma_b2": int((at & (measured["sigma_b2"] == 0)).sum()),
             "zero_sigma_w2": int((at & (measured["sigma_w2"] == 0)).sum()),
+            "zero_both": int((at & (measured["sigma_b2"] == 0) & (measured["sigma_w2"] == 0)).sum()),
         }
     return out
 
@@ -271,9 +282,10 @@ def measure_mark(
 def fig_ratio(record: dict, out: Path) -> None:
     """σ_b² against σ_w² / (K · p), log-log, one ink a stage, the diagonal where the boosted row is as noisy as the walk's.
 
-    A row either sampling settles exactly (σ_b² = 0 or σ_w² = 0) has no
-    place on a log axis; such rows are counted in the title and not drawn,
-    and a row the walk settles counts as not quieter.
+    A row either sampling reads as settled (σ_b² = 0 or σ_w² = 0) has no
+    place on a log axis; such rows are counted in the title, named in the
+    panel's lower-left corner so a sparse panel explains itself, and not
+    drawn; a row the walk settles counts as not quieter.
     """
     measured = [row for row in record["rows"] if row["arrival"] > 0]
     under = sum(row["ratio"] is not None and row["ratio"] < 1 for row in measured)
@@ -294,6 +306,12 @@ def fig_ratio(record: dict, out: Path) -> None:
         lo, hi = min(lo, min(x), min(y)), max(hi, max(x), max(y))
     if rows:
         ax.plot([lo, hi], [lo, hi], color=MUTED, linewidth=0.8, linestyle="--", label="σ_b² = σ_w² / (K · p)")
+    if zero_b2 or zero_w2:
+        ax.text(
+            0.02, 0.02,
+            f"off the axis: {zero_w2} rows the walk's samples settled (ratio ∞), {zero_b2} the boost's (ratio 0)",
+            transform=ax.transAxes, color=MUTED, fontsize=8, ha="left", va="bottom",
+        )
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("σ_w² / (K · p): the variance of the walk's mean at the row", color=MUTED, fontsize=9)
