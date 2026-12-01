@@ -827,6 +827,7 @@ def run_deep(
     log: Callable[[str], None] = print,
     observers: Sequence[Observer] = (),
     boost: Boost | None = None,
+    keep_nets: bool = True,
 ) -> DeepRun:
     """Train `out`'s run up to `target` iterations, or until `deadline_s` or a signal.
 
@@ -835,7 +836,11 @@ def run_deep(
     targeted-sampling stage (`boost.Boost`, built by the script layer with
     the grader-backed refresher), required when `config.target` is set and
     refused when it is not, so an aim is never silently unserved and a
-    boost never silently idle. The deadline counts from
+    boost never silently idle. `keep_nets` keeps every iteration's two
+    models under `nets/`, as a Deep CFR run does (a net is about a megabyte);
+    False writes a model at the marks and the resume only, for a learner
+    whose model is a whole regret table (`table_learner.TableLearner`, 200
+    MB a seat). The deadline counts from
     once the run is open, worker startup included, and is read before each
     iteration and after it, as a signal is. Raises whatever the collector or
     the learner raises, without saving: the last commit stands.
@@ -899,6 +904,7 @@ def run_deep(
             opened_t=run.t,
             resumed=time.monotonic(),
             resume_t=run.t if (out / RESUME / STATE).exists() else -1,
+            keep_nets=bool(keep_nets),
         )
         with _stop_on_signals() as stop:
             _train(
@@ -976,7 +982,7 @@ def _train(
 ) -> str:
     """Step until `target`, the deadline or a signal; return why it stopped.
 
-    Every iteration keeps its two nets. A grid mark keeps a full save under
+    Every iteration keeps its two nets (unless `saves.keep_nets` is off). A grid mark keeps a full save under
     `marks/` and rewrites the resume state; so does the clock
     (`save_every_s` since the last resume save) and the stop itself. The
     stop is read after each iteration and again before the next.
@@ -1020,6 +1026,7 @@ class _Saves:
     opened_t: int  # the iteration it opened at
     resumed: float  # monotonic seconds of the last resume save
     resume_t: int  # the iteration the resume state on disk holds; -1 for none
+    keep_nets: bool = True  # every iteration's two models under `nets/`, or marks and resume only
 
     def due(self, every_s: float) -> bool:
         """Whether the clock asks for a resume save."""
@@ -1030,11 +1037,12 @@ class _Saves:
     ) -> None:
         """Keep the nets, save what is due, append the progress line, commit once."""
         wrote = []
-        nets = self.out / NETS
-        nets.mkdir(exist_ok=True)
-        for seat, net in enumerate(run.nets):
-            _atomically(self.learner.save, net, nets / net_name(seat, run.t))
-            wrote.append(f"{NETS}/{net_name(seat, run.t)}")
+        if self.keep_nets:
+            nets = self.out / NETS
+            nets.mkdir(exist_ok=True)
+            for seat, net in enumerate(run.nets):
+                _atomically(self.learner.save, net, nets / net_name(seat, run.t))
+                wrote.append(f"{NETS}/{net_name(seat, run.t)}")
         if kept:
             save_run(
                 run, self.out / MARKS / mark_name(run.t), learner=self.learner, observers=self.observers

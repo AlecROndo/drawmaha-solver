@@ -54,6 +54,16 @@ carried. What remains of that plan is the race (its PR 5).
   walk rows from boosted rows by weight alone, and half a treatment would
   bias the row. σ for the boost is read from the collector's table right
   after the phase's `learner.write`, the same array the walks read.
+- **The table learner is the race's table tier, and it equals the oracle
+  only while nothing is evicted.** `table_learner.TableLearner` keeps
+  LCFR's running total and banks only the rows appended to a seat's
+  memory since its last fit (continuing the model `write` last saw, which
+  the loop writes before every fit, a resume included); `OracleLearner`
+  re-sums the whole memory every phase, 23 s at 34M rows, and stays the
+  tests' pin. Once a memory is full the reservoir overwrites rows and an
+  appended-rows bank is wrong, so `fit` refuses a memory at its capacity by
+  name. Its model is a 200 MB regret array, so a table run passes
+  `run_deep(keep_nets=False)`: models at the marks and the resume only.
 - **torch is optional and stays optional.** The loop never names torch;
   `NetLearner` imports `fit`, `materialise` and `net` inside its methods.
   Every test that needs torch opens with `pytest.importorskip("torch")`, and
