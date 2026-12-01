@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from drawmaha_solver.deepcfr.boost import Boost
+from drawmaha_solver.deepcfr.reservoir import TARGET_WIDTH
 from drawmaha_solver.deepcfr.table_learner import TableLearner
 from drawmaha_solver.deepcfr.targeting import TargetSet, TargetSpec, row_offsets
 from drawmaha_solver.deepcfr.train import DeepConfig, run_deep
@@ -73,7 +74,8 @@ def test_a_row_the_walk_cannot_reach_reads_nan_and_is_not_counted(variance, exac
     stage = variance.stage_of_rows(unreached)
     assert (stage == "round 1").all()
     assert variance.summary(stage, out)["round 1"] == {
-        "n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None, "zero_sigma_b2": 0
+        "n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None,
+        "zero_sigma_b2": 0, "zero_sigma_w2": 0,
     }
 
 def test_fewer_than_two_playouts_are_refused(variance, exact):
@@ -81,23 +83,50 @@ def test_fewer_than_two_playouts_are_refused(variance, exact):
         variance.ratios(exact, "σ", seat=0, rows=np.array([0]), walks=1, playouts=1, seed=0, t=1)
 
 def test_the_summary_counts_rows_under_one_per_stage(variance):
-    # The last two rows: a draw row the range play-out settles exactly (σ_b² = 0, the boost's best case), and a
-    # round-2 row like it beside two ordinary ones.
-    stage = np.array(["round 1", "round 1", "draw", "round 2", "round 2", "draw", "round 2"])
+    # The settled rows: a draw row the range play-out settles exactly (σ_b² = 0, the boost's best case, ratio 0), a
+    # round-2 row like it beside two ordinary ones, a round-1 row the walk settles and the boost does not (σ_w² = 0,
+    # the walk's best case, ratio ∞), and a round-1 tie both settle (ratio 1).
+    stage = np.array(["round 1", "round 1", "draw", "round 2", "round 2", "draw", "round 2", "round 1", "round 1"])
     measured = {
-        "ratio": np.array([0.5, 2.0, np.nan, 0.1, 0.2, 0.0, 0.0]),
-        "reached": np.array([True, True, False, True, True, True, True]),
-        "sigma_b2": np.array([1.0, 4.0, 1.0, 1.0, 4.0, 0.0, 0.0]),
-        "sigma_w2": np.array([4.0, 4.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
+        "ratio": np.array([0.5, 2.0, np.nan, 0.1, 0.2, 0.0, 0.0, np.inf, 1.0]),
+        "reached": np.array([True, True, False, True, True, True, True, True, True]),
+        "sigma_b2": np.array([1.0, 4.0, 1.0, 1.0, 4.0, 0.0, 0.0, 2.0, 0.0]),
+        "sigma_w2": np.array([4.0, 4.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]),
     }
     out = variance.summary(stage, measured)
-    assert out["round 1"] == {"n": 2, "median_ratio": 1.25, "share_under_one": 0.5, "geomean_b2_over_w2": pytest.approx(0.5),
-                              "zero_sigma_b2": 0}
+    # Round 1: ratios 0.5, 2, ∞, 1 → median 1.5, one of four under 1; the geometric mean is the two ordinary rows' √(1/4 · 1).
+    assert out["round 1"] == {"n": 4, "median_ratio": 1.5, "share_under_one": 0.25, "geomean_b2_over_w2": pytest.approx(0.5),
+                              "zero_sigma_b2": 1, "zero_sigma_w2": 2}
     # A stage whose only reached row has σ_b² = 0: counted, in the median and the share, no geometric mean to take.
-    assert out["draw"] == {"n": 1, "median_ratio": 0.0, "share_under_one": 1.0, "geomean_b2_over_w2": None, "zero_sigma_b2": 1}
+    assert out["draw"] == {"n": 1, "median_ratio": 0.0, "share_under_one": 1.0, "geomean_b2_over_w2": None,
+                           "zero_sigma_b2": 1, "zero_sigma_w2": 0}
     # The zero row is in n, the median and the share, and out of the geometric mean, which stays the other two's.
     assert out["round 2"] == {"n": 3, "median_ratio": pytest.approx(0.1), "share_under_one": 1.0,
-                              "geomean_b2_over_w2": pytest.approx(2.0), "zero_sigma_b2": 1}
+                              "geomean_b2_over_w2": pytest.approx(2.0), "zero_sigma_b2": 1, "zero_sigma_w2": 0}
+    # A stage the walk settles outright: the median is ∞, written as None.
+    walk = variance.summary(np.array(["draw", "draw"]), {
+        "ratio": np.array([np.inf, np.inf]), "reached": np.array([True, True]),
+        "sigma_b2": np.array([1.0, 2.0]), "sigma_w2": np.array([0.0, 0.0]),
+    })
+    assert walk["draw"] == {"n": 2, "median_ratio": None, "share_under_one": 0.0, "geomean_b2_over_w2": None,
+                            "zero_sigma_b2": 0, "zero_sigma_w2": 2}
+
+class SettledOracle:
+    """A stand-in `BoostTargets`: at row 0 the walk's sample is exact and the range's is not; at row 1 both are exact; row 2 is unreached."""
+
+    def targets(self, sigma, *, seat, rows, sampling, seed, t):
+        walk = sampling.opponent_range == 1
+        draws = np.zeros((rows.size, TARGET_WIDTH))
+        draws[:, 0] = [3.0, 3.0, 3.0]
+        if not walk:
+            draws[0, 0] += (seed % 2) - 0.5  # the range play-out at row 0 moves with the seed
+        return draws, np.array([0.2, 0.2, 0.0])
+
+def test_a_row_either_sampling_settles_is_kept_with_the_walks_as_infinite_and_a_tie_as_one(variance):
+    out = variance.ratios(SettledOracle(), "σ", seat=0, rows=np.array([5, 6, 7]), walks=10, playouts=4, seed=0, t=1)
+    assert out["sigma_w2"][0] == 0 and out["sigma_b2"][0] > 0 and out["ratio"][0] == np.inf
+    assert out["sigma_w2"][1] == 0 and out["sigma_b2"][1] == 0 and out["ratio"][1] == 1.0
+    assert not out["reached"][2] and np.isnan(out["ratio"][2])
 
 def test_sample_rows_takes_up_to_per_stage_of_each_stage(variance):
     offsets = row_offsets()
