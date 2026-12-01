@@ -36,13 +36,22 @@ interpolation between the two marks that bracket that clock:
 
     log e(τ) = log e(tₖ) + (log e(tₖ₊₁) − log e(tₖ)) · (τ − cₖ) / (cₖ₊₁ − cₖ)
 
-Log-linear because exploitability falls roughly as a power of the hands
-seen, so a straight line in log e is the shape between marks; linear in e
-would read every mid-point too high. Past the last mark the last value is
-used and the seed is flagged. The reading is reported beside the primary
+Log-linear in the clock — exponential decay between marks — because the
+curve is closer to a straight line in log e than in e: linear in e would
+read every mid-point too high. It is a local stand-in for the power law
+exploitability roughly follows, e ∝ t^(−γ), which is straight in log e
+against log t, not against t. Over the grid's gaps the two readings stay
+close, and the stand-in always reads high: log t is concave, so the chord
+of −γ log t between two marks lies above it, by at most 3% over a 2× gap
+and 5% over the 2.5× gap from 20 to 50 when γ = ½ (twice that at γ = 1).
+A reading that errs high never flatters the arm it is taken on. Past the
+last mark the arm reached its last mark inside the baseline's clock; its
+last value is the reading, a floor on what the unspent clock would have
+bought it, and the seed is flagged. The reading is reported beside the primary
 and is not the verdict unless Alec promotes it (open item 3 of the
-pre-registration): the clock depends on this Mac's load and on the
-refresh's unexplained 1,380 s, while the mark does not.
+pre-registration): the clock depends on this Mac's load (the
+pre-registration's amendment measured a refresh and a grade a third to
+several-fold slower beside other work), while the mark does not.
 
 **Qualifiers.** `none`, `random`, and the boosted arms that beat `none` by
 the rule, ranked by mean gain, at most two; these are the net tier's arms.
@@ -179,6 +188,8 @@ def pairwise(a: Mapping[int, float], b: Mapping[int, float]) -> dict:
     least `WIN_MARGIN`. Incomplete (`status`, `missing`, `wins` False) when
     a seed is graded on one side only or fewer than `MIN_SEEDS` are paired:
     the rule is never applied to the seeds present as if they were three.
+    Refuses a reference of zero or negative exploitability by name: the
+    relative gain divides by it, and a graded exact average is never zero.
     """
     seeds = sorted(set(a) & set(b))
     missing = sorted(set(a) ^ set(b))
@@ -188,6 +199,10 @@ def pairwise(a: Mapping[int, float], b: Mapping[int, float]) -> dict:
             else f"{len(seeds)} seeds paired; {MIN_SEEDS} are the fewest"
         )
         return {"status": "incomplete", "missing": missing, "seeds": seeds, "wins": False, "reason": reason}
+    if any(b[seed] <= 0 for seed in seeds):
+        raise ValueError(
+            f"the reference's exploitability must be positive to read a relative gain; got {dict((s, b[s]) for s in seeds)}"
+        )
     gains = {seed: (b[seed] - a[seed]) / b[seed] for seed in seeds}
     lower_pairs = sum(a[seed] < b[seed] for seed in seeds)
     mean_gain = float(np.mean(list(gains.values())))
@@ -209,14 +224,21 @@ def at_clock(curve: Mapping[int, tuple[float, float]], clock_s: float) -> float 
 
     `curve` is t → (clock through mark t, exploitability there). None before
     the first mark (nothing to read); past the last mark, the last value —
-    the caller flags that seed. Log-linear because exploitability falls as a
-    power of the hands seen, so log e is the straight line between marks.
+    the arm finished inside that clock, so its last value is a floor on the
+    reading — and the caller flags that seed. Log-linear in the clock is a
+    local stand-in for the power law in t that exploitability roughly
+    follows (straight in log e against log t); the module docstring says
+    why it reads a few percent high and so never flatters the arm. Refuses
+    an exploitability that is not positive: there is no log to interpolate,
+    and a graded exact average of a finite run is never zero.
     """
     marks = sorted(curve)
     clocks = [float(curve[t][0]) for t in marks]
     values = [float(curve[t][1]) for t in marks]
     if any(later <= earlier for earlier, later in zip(clocks, clocks[1:])):
         raise ValueError(f"the training clock does not increase mark by mark: {dict(zip(marks, clocks))}")
+    if any(value <= 0 for value in values):
+        raise ValueError(f"exploitability must be positive to interpolate in log e; the curve holds {dict(zip(marks, values))}")
     if not marks or clock_s < clocks[0]:
         return None
     if clock_s >= clocks[-1]:
@@ -237,8 +259,9 @@ def _equal_clock(arm_runs: Runs, none_runs: Runs, *, target: int) -> dict:
     """The arm against `none` at equal training clock: each seed's arm read at that seed's `none` clock at `target`.
 
     A `pairwise` result with the clocks, the readings and the seeds flagged
-    past the arm's last mark (read as the last value) or before its first
-    (unreadable, so left out and reported missing).
+    past the arm's last mark (read as the last value, a floor: the arm
+    finished inside that clock) or before its first (unreadable, so left
+    out and reported missing).
     """
     none_values = _at_mark(none_runs, target)
     clocks: dict[int, float] = {}

@@ -154,6 +154,10 @@ def test_a_mean_gain_under_ten_percent_is_not_a_win_even_when_lower_everywhere(a
     assert result["mean_gain"] == pytest.approx(0.08)
     assert result["wins"] is False
 
+def test_a_reference_of_zero_exploitability_is_refused_rather_than_divided_by(analysis):
+    with pytest.raises(ValueError, match="positive"):
+        analysis.pairwise(WORKED_ARM, {0: 0.086, 1: 0.0, 2: 0.083})
+
 def test_a_missing_seed_reads_incomplete_and_never_as_a_win(analysis):
     short = {0: 0.074, 1: 0.080}                          # seed 2 not graded on the arm's side
     result = analysis.pairwise(short, WORKED_NONE)
@@ -182,6 +186,17 @@ def test_the_equal_clock_reading_interpolates_log_linearly_between_marks(analysi
     assert analysis.at_clock({}, 1.0) is None
     with pytest.raises(ValueError, match="clock"):
         analysis.at_clock({50: (2000.0, 0.4), 100: (1000.0, 0.1)}, 1500.0)
+    with pytest.raises(ValueError, match="positive"):                  # a zero has no log to interpolate
+        analysis.at_clock({50: (1000.0, 0.4), 100: (2000.0, 0.0)}, 1500.0)
+
+def test_the_log_linear_reading_sits_above_the_power_law_it_stands_in_for(analysis):
+    # e = 0.1 · (t / 200)^-0.5 at 22 s an iteration. Between the marks at 100 and 200 the chord in log e
+    # against the clock lies above the power law (log t is concave): the reading errs high, by 3% here,
+    # and so never flatters the arm it is taken on.
+    curve = {100: (2200.0, 0.1 * 2 ** 0.5), 200: (4400.0, 0.1)}
+    exact = 0.1 * (150 / 200) ** -0.5
+    reading = analysis.at_clock(curve, 3300.0)
+    assert exact < reading < exact * 1.035
 
 def test_the_verdict_reads_each_seed_at_its_own_baseline_clock(analysis, tmp_path):
     # none's clock to t = 200 is 4,400 s; the boosted arm, at 71 s an iteration, is between its marks 50
