@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import os
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -83,13 +84,14 @@ def main() -> None:
         for arm in arms():
             print(shlex.join(command(arm, args.out)))
         return
-    running = {}
-    for arm in arms():
-        with (args.out / f"{arm.name}.log").open("w") as log:
-            running[arm.name] = subprocess.Popen(
-                command(arm, args.out), stdout=log, stderr=subprocess.STDOUT, env=env)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # unwind into `finally` too
+    running: dict[str, subprocess.Popen] = {}
     failed = []
     try:
+        for arm in arms():
+            with (args.out / f"{arm.name}.log").open("w") as log:
+                running[arm.name] = subprocess.Popen(
+                    command(arm, args.out), stdout=log, stderr=subprocess.STDOUT, env=env)
         while running:
             for name, proc in list(running.items()):
                 if proc.poll() is not None:
@@ -98,9 +100,11 @@ def main() -> None:
                         failed.append(name)
                         print(f"{name} exited {proc.returncode}; see {name}.log", flush=True)
             time.sleep(30)
-    finally:  # a Ctrl-C or crash of the launcher takes the arms down with it
+    finally:  # Ctrl-C, SIGTERM or a crash of the launcher takes the arms down with it
         for proc in running.values():
             proc.terminate()
+        for proc in running.values():
+            proc.wait(timeout=60)
     if failed:
         raise SystemExit(f"failed: {', '.join(failed)}")
 
