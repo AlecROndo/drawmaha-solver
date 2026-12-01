@@ -1,20 +1,38 @@
-"""One arm of the friction mini experiment: lockstep MCCFR, with or without RTCFR+-style friction.
+"""One arm of the friction experiment: lockstep MCCFR, with or without RTCFR+-style friction.
 
-    uv run python scripts/minidrawmaha/friction_experiment.py --rule cfr+ --workers 10 --mu 0.1 \
-        --out runs/friction-mini/cfrplus-w10-mu0.1.jsonl
+    uv run python scripts/minidrawmaha/friction_experiment.py --rule cfr+ --workers 10 --mu 10 \
+        --reset-hands 10000 --out runs/friction-10m/cfrplus-mu10-r10k-s0.jsonl \
+        --dynamics runs/friction-10m/cfrplus-mu10-r10k-s0.dynamics.jsonl
 
 Trains one run in this process (`train_lockstep`; friction is not parallelised) up
-to the last of `--marks` hands per seat, where it stops. Every `--reset-hands` hands per seat it moves the friction's
-reference to the current strategy (RTCFR+'s r ← x̂; see `solver/friction.py`). At each
-mark it grades BOTH the current strategy (what the friction is meant to make converge)
-and the linear average (what plain CFR ships) with the exact meter, and appends one
-JSON line: hands per seat, iteration, the two exploitabilities in chips per hand, and
-the seconds so far. `--mu 0` trains plain MCCFR, the arm's no-friction control.
+to the last of `--marks` hands per seat, where it stops. Every `--reset-hands` hands
+per seat it moves the friction's reference to the current strategy (RTCFR+'s
+r ← x̂; see `solver/friction.py`).
+
+Three records, all JSON lines:
+
+- `--out`, one line per mark: the exact exploitability of BOTH the current strategy
+  (what friction is meant to make converge) and the linear average (what plain CFR
+  ships), in chips per hand, and the seconds so far.
+- `--dynamics` (optional), the cheap readouts that show how play moves between
+  marks, with no grading. A `"log"` line every `--log-hands`: how far the current
+  strategy moved since the last log line, and how far it sits from the average and
+  from the reference. A `"reset"` line at every reset: how far play drifted from the
+  reference over the period that just ended. A μ = 0 arm keeps a shadow snapshot on
+  the same cadence, so its drift per period is measured the same way and the
+  controls can be compared with the friction arms.
+- `--save-table` (optional), the table's arrays at each of `--save-at` (default: the
+  last mark), for row-level analysis.
+
+Distances are total variation per row (half the L1, in [0, 1]), averaged two ways:
+over rows that have been averaged at least once ("rows"), and weighted by each row's
+share of the strategy-sum mass ("weighted"), a proxy for how often play reaches the row.
 
 Costs: about 0.3 GB for the table and as much again for the reference, plus the
-meter's 1.5 GB; about 200 hands per seat per second at W = 10 on one core, and two
-grades of about two minutes each per mark. No checkpoint is written: a friction
-run's reference is not saved, so an interrupted run is rerun.
+meter's 1.5 GB while grading; about 200 hands per seat per second at W = 10 on one
+core, two grades of about two minutes each per mark, under a second per dynamics
+line. No checkpoint is written: a friction run's reference is not saved, so an
+interrupted run is rerun.
 """
 
 from __future__ import annotations
@@ -27,58 +45,172 @@ from pathlib import Path
 import numpy as np
 
 from drawmaha_solver.minidrawmaha.exploitability import exploitability, minidrawmaha_game
-from drawmaha_solver.minidrawmaha.solver.friction import Friction
+from drawmaha_solver.minidrawmaha.solver.friction import (
+    Friction,
+    packed_average_strategy,
+    packed_current_strategy,
+    row_total_variation,
+)
 from drawmaha_solver.minidrawmaha.solver.infoset_table import (
     average_strategy,
     current_strategy,
 )
 from drawmaha_solver.minidrawmaha.solver.lockstep import new_lockstep, train_lockstep
+from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 DEFAULT_MARKS = (50_000, 100_000, 250_000, 500_000, 1_000_000)
 
+# ---------------------------------------------------------------------------
+# The run
+# ---------------------------------------------------------------------------
+
 def main() -> None:
-    """Train one arm to its last mark, resetting the reference and grading on the way."""
+    """Train one arm to its last mark, resetting, logging, grading and saving on the way."""
     args = _parse()
-    reset_every = _iterations(args.reset_hands, args.workers, "--reset-hands")
-    marks = sorted({_iterations(m, args.workers, "--marks") for m in args.marks})
-    solve = new_lockstep(args.seed, workers=args.workers, rule=args.rule)
+    w = args.workers
+    reset_every = iterations(args.reset_hands, w, "--reset-hands")
+    marks = sorted({iterations(m, w, "--marks") for m in args.marks})
+    logs = (
+        list(range(iterations(args.log_hands, w, "--log-hands"), marks[-1] + 1,
+                   args.log_hands // w))
+        if args.dynamics is not None else []
+    )
+    saves = sorted({iterations(h, w, "--save-at") for h in (args.save_at or [args.marks[-1]])})
+    saves = saves if args.save_table is not None else []
+
+    solve = new_lockstep(args.seed, workers=w, rule=args.rule)
     if args.mu > 0:
         solve.friction = Friction.new(solve.table, args.mu)
+    snapshot = packed_current_strategy(solve.table)  # the reference, or the control's shadow
+    previous = snapshot
     game = minidrawmaha_game()
-    args.out.parent.mkdir(parents=True, exist_ok=True)
+    for path in (args.out, args.dynamics, args.save_table):
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
+    common = {"rule": args.rule, "workers": w, "mu": args.mu,
+              "reset_hands": args.reset_hands, "seed": args.seed}
 
-    for t in _events(reset_every, marks):
+    def stamp(t: int) -> dict:
+        return {**common, "iteration": t, "hands_per_seat": t * w,
+                "seconds": round(time.perf_counter() - started, 1)}
+
+    for t in events(reset_every, marks, logs, saves):
         train_lockstep(solve, t - solve.iteration)
-        if solve.friction is not None and t % reset_every == 0:
-            solve.friction.reset()
+        if t in logs:
+            line = dynamics_line(solve.table, previous=previous, reference=snapshot)
+            _append(args.dynamics, {"kind": "log", **stamp(t), **line})
+            previous = packed_current_strategy(solve.table)
+        if t % reset_every == 0:
+            if args.dynamics is not None:
+                _append(args.dynamics, {"kind": "reset", **stamp(t),
+                                        **drift_line(solve.table, snapshot)})
+            if solve.friction is not None:
+                solve.friction.reset()
+                snapshot = solve.friction.reference
+            elif args.dynamics is not None:
+                snapshot = packed_current_strategy(solve.table)
         if t in marks:
-            line = {
-                "rule": args.rule,
-                "workers": args.workers,
-                "mu": args.mu,
-                "reset_hands": args.reset_hands,
-                "seed": args.seed,
-                "iteration": t,
-                "hands_per_seat": t * args.workers,
-                "current": exploitability(current_strategy(solve.table), game=game),
-                "average": exploitability(average_strategy(solve.table), game=game),
-                "seconds": round(time.perf_counter() - started, 1),
-            }
-            with args.out.open("a") as file:
-                file.write(json.dumps(line) + "\n")
+            line = {**stamp(t),
+                    "current": exploitability(current_strategy(solve.table), game=game),
+                    "average": exploitability(average_strategy(solve.table), game=game)}
+            line["seconds"] = round(time.perf_counter() - started, 1)
+            _append(args.out, line)
             print(json.dumps(line), flush=True)
-    if args.save_table is not None:
-        _save_table(solve, args.save_table)
+        if t in saves:
+            _save_table(solve, _save_path(args.save_table, t * w, len(saves)))
+
+# ---------------------------------------------------------------------------
+# The dynamics readouts
+# ---------------------------------------------------------------------------
+
+def dynamics_line(table: PackedTable, *, previous: np.ndarray, reference: np.ndarray) -> dict:
+    """How play moves at one log point: movement, gap to the average, gap to the reference.
+
+    In: the table now, the current strategy at the last log point, and the reference
+    (or the control's shadow snapshot), all flat and column-aligned. Out: a dict of
+    total-variation distances, each averaged over averaged rows (`*_rows`) and
+    weighted by strategy-sum mass (`*_weighted`), plus the share of rows averaged so
+    far. Purpose: whether the current strategy is still circling (large movement,
+    a gap to the average that does not close) or settling is read from these lines.
+    """
+    widths = table.widths()
+    current = packed_current_strategy(table)
+    visited, weight = _row_weights(table, widths)
+    out = {"visited_rows": round(float(visited.mean()), 6)}
+    for name, other in (("move", previous), ("avg_gap", packed_average_strategy(table)),
+                        ("ref_gap", reference)):
+        tv = row_total_variation(current, other, widths)
+        out[f"{name}_rows"] = _mean(tv, visited)
+        out[f"{name}_weighted"] = round(float(np.dot(tv, weight)), 6)
+    return out
+
+def drift_line(table: PackedTable, reference: np.ndarray) -> dict:
+    """How far play drifted from the reference over the period that is ending.
+
+    In: the table just before a reset and the reference set at the last reset. Out:
+    the drift averaged over averaged rows and weighted by strategy-sum mass. Purpose:
+    with friction the pull should hold this down; in a control it measures how far
+    plain play travels in one reset period.
+    """
+    widths = table.widths()
+    visited, weight = _row_weights(table, widths)
+    tv = row_total_variation(packed_current_strategy(table), reference, widths)
+    return {"drift_rows": _mean(tv, visited), "drift_weighted": round(float(np.dot(tv, weight)), 6)}
+
+def _row_weights(table: PackedTable, widths: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Which rows have been averaged, and each row's share of the strategy-sum mass.
+
+    In: the table and its widths. Out: a boolean per row and a weight per row
+    summing to 1 (all zeros before any averaging). Purpose: the two averages every
+    dynamics distance is reported under.
+    """
+    starts = np.concatenate(([0], np.cumsum(widths)[:-1]))
+    mass = np.add.reduceat(table.strategy_sum, starts)
+    total = mass.sum()
+    return mass > 0.0, (mass / total if total > 0 else np.zeros_like(mass))
+
+def _mean(values: np.ndarray, mask: np.ndarray) -> float:
+    """The mean of `values` over the rows `mask` keeps, 0 when it keeps none."""
+    return round(float(values[mask].mean()), 6) if mask.any() else 0.0
+
+# ---------------------------------------------------------------------------
+# Schedule, files, command line
+# ---------------------------------------------------------------------------
+
+def events(reset_every: int, marks: list[int], logs: list[int], saves: list[int]) -> list[int]:
+    """Every iteration at which training must pause, in order, up to the last mark.
+
+    In: the reset cadence and the mark, log and save iterations. Out: the sorted
+    union. Purpose: `main` trains from one pause to the next, so each reset, grade,
+    log line and save sees the table exactly as of its iteration.
+    """
+    last = marks[-1]
+    points = set(range(reset_every, last + 1, reset_every)) | set(marks) | set(logs) | set(saves)
+    return sorted(p for p in points if p <= last)
+
+def iterations(hands: int, workers: int, flag: str) -> int:
+    """Hands per seat as lockstep iterations (W hands per seat each); refused unless exact.
+
+    Purpose: arms at different W are compared at equal hands, so a mark, reset, log
+    point or save that does not land on a whole iteration would compare unequal amounts.
+    """
+    if hands <= 0 or hands % workers:
+        raise SystemExit(f"{flag}: {hands:,} hands is not a positive multiple of W = {workers}")
+    return hands // workers
+
+def _save_path(path: Path, hands: int, n_saves: int) -> Path:
+    """`path` itself for a single save, else `path` with the hand count before the suffix."""
+    return path if n_saves == 1 else path.with_name(f"{path.stem}-{hands}h{path.suffix}")
 
 def _save_table(solve, path: Path) -> None:
-    """The finished run's regrets, strategy sums and reference, for the row-level analysis.
+    """The run's regrets, strategy sums and reference now, for the row-level analysis.
 
     In: the trained run and a `.npz` path. Out: nothing; writes the packed table's
     `cumulative_regret` and `strategy_sum` (one entry per column), its row widths
-    and, under friction, the last reference. Purpose: which rows were never
-    sampled, which sit uniform, and how far play sits from the reference are read
-    from these arrays after the run; this is not a resumable checkpoint.
+    and, under friction, the reference. Purpose: which rows were never sampled,
+    which sit uniform, and how far play sits from the reference are read from these
+    arrays after the run; this is not a resumable checkpoint.
     """
     arrays = {
         "cumulative_regret": solve.table.cumulative_regret,
@@ -87,31 +219,15 @@ def _save_table(solve, path: Path) -> None:
     }
     if solve.friction is not None:
         arrays["reference"] = solve.friction.reference
-    path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(path, **arrays)
 
-def _events(reset_every: int, marks: list[int]) -> list[int]:
-    """Every iteration at which training must pause: each reset and each mark, in order.
-
-    In: the reset cadence and the mark iterations. Out: the sorted union up to the
-    last mark. Purpose: `main` trains from one pause to the next, so a reset lands
-    exactly on its iteration and a grade sees the table as of its mark.
-    """
-    last = marks[-1]
-    return sorted(set(range(reset_every, last + 1, reset_every)) | set(marks))
-
-def _iterations(hands: int, workers: int, flag: str) -> int:
-    """Hands per seat as lockstep iterations (W hands per seat each); refused unless exact.
-
-    Purpose: arms at different W are compared at equal hands, so a mark or a
-    reset that does not land on a whole iteration would compare unequal amounts.
-    """
-    if hands <= 0 or hands % workers:
-        raise SystemExit(f"{flag}: {hands:,} hands is not a positive multiple of W = {workers}")
-    return hands // workers
+def _append(path: Path, line: dict) -> None:
+    """One JSON line appended to `path`."""
+    with path.open("a") as file:
+        file.write(json.dumps(line) + "\n")
 
 def _parse() -> argparse.Namespace:
-    """The command line: rule, W, μ, reset cadence, budget, seed and output file."""
+    """The command line: rule, W, μ, reset cadence, marks, seed and the three outputs."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rule", choices=["lcfr", "cfr+"], required=True)
     parser.add_argument("--workers", type=int, default=10, help="W: hands per seat per iteration")
@@ -122,8 +238,14 @@ def _parse() -> argparse.Namespace:
                         help="hands per seat at which to grade")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--dynamics", type=Path, default=None,
+                        help="write the movement / gap / drift lines here (.jsonl)")
+    parser.add_argument("--log-hands", type=int, default=50_000,
+                        help="hands per seat between dynamics log lines")
     parser.add_argument("--save-table", type=Path, default=None,
-                        help="write the final table's arrays here (.npz) for row-level analysis")
+                        help="write the table's arrays here (.npz) for row-level analysis")
+    parser.add_argument("--save-at", type=int, nargs="+", default=None,
+                        help="hands per seat at which to save (default: the last mark)")
     return parser.parse_args()
 
 if __name__ == "__main__":

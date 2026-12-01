@@ -110,10 +110,39 @@ def packed_current_strategy(table: PackedTable) -> np.ndarray:
     the same numbers `RegretMatcher.strategy` gives row by row, without building
     6.2 million ledgers.
     """
-    widths = table.widths()
-    starts = np.concatenate(([0], np.cumsum(widths)[:-1]))
-    positive = np.maximum(table.cumulative_regret, 0.0)
-    totals = np.repeat(np.add.reduceat(positive, starts), widths)
+    return _normalised_rows(np.maximum(table.cumulative_regret, 0.0), table.widths())
+
+def packed_average_strategy(table: PackedTable) -> np.ndarray:
+    """Every row's average strategy at once, flat and column-aligned with the table.
+
+    In: a packed table. Out: per row, the strategy sum normalised, or uniform
+    where the row was never averaged — what `RegretMatcher.average_strategy`
+    gives. Purpose: the friction sweep's dynamics log reads how far play sits
+    from the average without walking the table ledger by ledger.
+    """
+    return _normalised_rows(table.strategy_sum, table.widths())
+
+def row_total_variation(a: np.ndarray, b: np.ndarray, widths: np.ndarray) -> np.ndarray:
+    """Per row, half the L1 distance between two flat strategy arrays.
+
+    In: two column-aligned strategy arrays and the rows' widths. Out: one number
+    per row in [0, 1]: 0 when the row plays the same, 1 when the two put their
+    weight on disjoint actions. Purpose: the yardstick of the dynamics log
+    (how far play moved, how far it sits from the average or the reference).
+    """
+    return 0.5 * np.add.reduceat(np.abs(a - b), _row_starts(widths))
+
+def _normalised_rows(values: np.ndarray, widths: np.ndarray) -> np.ndarray:
+    """Non-negative column values divided by their row's total, uniform where it is 0.
+
+    In: flat non-negative values and the rows' widths. Out: a flat array of
+    per-row distributions. Purpose: the one normalisation both readouts share.
+    """
+    totals = np.repeat(np.add.reduceat(values, _row_starts(widths)), widths)
     sizes = np.repeat(widths, widths).astype(float)
     with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(totals > 0.0, positive / totals, 1.0 / sizes)
+        return np.where(totals > 0.0, values / totals, 1.0 / sizes)
+
+def _row_starts(widths: np.ndarray) -> np.ndarray:
+    """Each row's first column in a flat array: the running sum of the widths before it."""
+    return np.concatenate(([0], np.cumsum(widths)[:-1]))
