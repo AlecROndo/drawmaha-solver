@@ -31,14 +31,32 @@ walk's own sample at a row — one dealt opponent hand, one board card, one
 replacement a throw, one opponent line — so M play-outs under it at the
 mark's σ give σ_w² with no drift, and M under `Sampling()` give σ_b² under
 the same σ; `BoostTargets.targets` draws play-out m from the row's own
-stream at `seed + m`, independent of the others. p is the exact arrival the
-same call returns, not a count from the memory. The variance is read at the
-column of largest |mean| of the range play-outs, the action the row's
-regret is about; a row the walk cannot reach (arrival 0) is left out.
+stream at `seed + m`, independent of the others under the same sampling
+(the two samplings reuse the seeds, which does not touch two variances
+read separately). p is the exact arrival the same call returns, not a
+count from the memory. The variance is read at the column of largest
+|mean| of the range play-outs, the action the row's regret is about; the
+column is picked from the same draws σ_b² is then read from, a selection
+on the mean and not on the variance, and it is one column, so "quieter"
+is a claim about the action that matters at the row, not every action. A
+row the walk cannot reach (arrival 0) is left out.
+
+**What the ratio leaves out, and in which direction.** K · p is the walk's
+expected number of arrivals; the count is Binomial(K, p), so plain
+sampling's mean carries the count's own variance on top of σ_w² / (K · p),
+and at K · p ≲ 1 some iterations bank nothing at the row at all. The ratio
+ignores that term, so it understates the boost's advantage where the row
+is rarest — the conservative direction. M = 16 play-outs a row (the
+pre-registration's figure) makes each row's two variances noisy; the
+per-stage median and the share under 1 are robust to that, the geometric
+mean less so. A row whose range play-out is deterministic reads σ_b² = 0,
+the best case for the boost: it counts in the median and the share, is
+left out of the geometric mean (no log), and is counted on its own.
 
 **What is written.** Per sampled row: the seat, the stage, the arrival,
 σ_b², σ_w², K · p and the ratio; per stage: the count, the median ratio,
-the share of rows under 1 and the geometric mean of σ_b² / σ_w²; and the
+the share of rows under 1, the geometric mean of σ_b² / σ_w² over the rows
+with σ_b² > 0 and how many read σ_b² = 0; and the
 figure, σ_b² against σ_w² / (K · p) on log axes with the diagonal, one ink
 a stage. The rows are the mark's own targets (`TargetSet.rows_for` at the
 mark's iteration), up to `--per-stage` of each stage, so the check reads
@@ -130,21 +148,28 @@ def sample_rows(targets: TargetSet, *, t: int, seat: int, seed: int, per_stage: 
     return drawn[np.sort(keep)]
 
 def summary(stage: np.ndarray, measured: dict[str, np.ndarray]) -> dict:
-    """Per stage over the reached rows: n, the median ratio, the share under 1, the geometric mean of σ_b² / σ_w²."""
+    """Per stage over the reached rows: n, the median ratio, the share under 1, the geometric mean of σ_b² / σ_w² over the rows with σ_b² > 0, and the count with σ_b² = 0.
+
+    A zero σ_b² is a row the range play-out settles exactly, the boost's
+    best case: it is in the median and the share (ratio 0), has no log for
+    the geometric mean, and is counted in `zero_sigma_b2` rather than dropped.
+    """
     out = {}
     ratio, reached = measured["ratio"], measured["reached"] & np.isfinite(measured["ratio"])
     for name in STAGES:
         at = reached & (stage == name)
         n = int(at.sum())
         if n == 0:
-            out[name] = {"n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None}
+            out[name] = {"n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None, "zero_sigma_b2": 0}
             continue
-        b2w2 = measured["sigma_b2"][at] / measured["sigma_w2"][at]
+        positive = at & (measured["sigma_b2"] > 0)
+        b2w2 = measured["sigma_b2"][positive] / measured["sigma_w2"][positive]
         out[name] = {
             "n": n,
             "median_ratio": float(np.median(ratio[at])),
             "share_under_one": float(np.mean(ratio[at] < 1.0)),
-            "geomean_b2_over_w2": float(np.exp(np.mean(np.log(b2w2)))),
+            "geomean_b2_over_w2": float(np.exp(np.mean(np.log(b2w2)))) if b2w2.size else None,
+            "zero_sigma_b2": int(n - positive.sum()),
         }
     return out
 
@@ -223,10 +248,18 @@ def measure_mark(
 # ---------------------------------------------------------------------------
 
 def fig_ratio(record: dict, out: Path) -> None:
-    """σ_b² against σ_w² / (K · p), log-log, one ink a stage, the diagonal where the boosted row is as noisy as the walk's."""
-    rows = [row for row in record["rows"] if row["ratio"] is not None]
-    under = sum(row["ratio"] < 1 for row in rows)
-    title = f"{record['run']} at t = {record['mark']}: {under} of {len(rows)} boosted rows are quieter than the walk's samples"
+    """σ_b² against σ_w² / (K · p), log-log, one ink a stage, the diagonal where the boosted row is as noisy as the walk's.
+
+    A row with σ_b² = 0 has no place on a log axis; it is counted in the
+    title and not drawn.
+    """
+    measured = [row for row in record["rows"] if row["ratio"] is not None]
+    under = sum(row["ratio"] < 1 for row in measured)
+    rows = [row for row in measured if row["sigma_b2"] > 0]
+    zeros = len(measured) - len(rows)
+    title = f"{record['run']} at t = {record['mark']}: {under} of {len(measured)} boosted rows are quieter than the walk's samples"
+    if zeros:
+        title += f" ({zeros} with σ_b² = 0, off the axis)"
     fig, ax = new_axes(title, figsize=(7, 6))
     lo, hi = math.inf, 0.0
     for ink, name in zip(CATEGORICAL, STAGES, strict=True):
@@ -267,9 +300,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     record = measure_mark(args.run_dir, args.mark, tier=tier, per_stage=args.per_stage, playouts=args.playouts)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(record, indent=2) + "\n")
+    print(f"{record['playouts']} play-outs a row under each sampling, up to {record['per_stage']} rows a stage a seat")
     for name, stat in record["by_stage"].items():
         if stat["n"]:
-            print(f"{name:>8}: {stat['n']:>4} rows, median ratio {stat['median_ratio']:.3g}, {100 * stat['share_under_one']:.0f}% under 1")
+            zeros = f", {stat['zero_sigma_b2']} with σ_b² = 0" if stat["zero_sigma_b2"] else ""
+            print(f"{name:>8}: {stat['n']:>4} rows, median ratio {stat['median_ratio']:.3g}, {100 * stat['share_under_one']:.0f}% under 1{zeros}")
     print(f"wrote {args.out.resolve()}")
     if args.figure is not None:
         fig_ratio(record, args.figure)

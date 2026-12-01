@@ -72,24 +72,32 @@ def test_a_row_the_walk_cannot_reach_reads_nan_and_is_not_counted(variance, exac
     assert not out["reached"].any() and np.isnan(out["ratio"]).all()
     stage = variance.stage_of_rows(unreached)
     assert (stage == "round 1").all()
-    assert variance.summary(stage, out)["round 1"] == {"n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None}
+    assert variance.summary(stage, out)["round 1"] == {
+        "n": 0, "median_ratio": None, "share_under_one": None, "geomean_b2_over_w2": None, "zero_sigma_b2": 0
+    }
 
 def test_fewer_than_two_playouts_are_refused(variance, exact):
     with pytest.raises(ValueError, match="playouts"):
         variance.ratios(exact, "σ", seat=0, rows=np.array([0]), walks=1, playouts=1, seed=0, t=1)
 
 def test_the_summary_counts_rows_under_one_per_stage(variance):
-    stage = np.array(["round 1", "round 1", "draw", "round 2", "round 2"])
+    # The last two rows: a draw row the range play-out settles exactly (σ_b² = 0, the boost's best case), and a
+    # round-2 row like it beside two ordinary ones.
+    stage = np.array(["round 1", "round 1", "draw", "round 2", "round 2", "draw", "round 2"])
     measured = {
-        "ratio": np.array([0.5, 2.0, np.nan, 0.1, 0.2]),
-        "reached": np.array([True, True, False, True, True]),
-        "sigma_b2": np.array([1.0, 4.0, 1.0, 1.0, 4.0]),
-        "sigma_w2": np.array([4.0, 4.0, 1.0, 1.0, 1.0]),
+        "ratio": np.array([0.5, 2.0, np.nan, 0.1, 0.2, 0.0, 0.0]),
+        "reached": np.array([True, True, False, True, True, True, True]),
+        "sigma_b2": np.array([1.0, 4.0, 1.0, 1.0, 4.0, 0.0, 0.0]),
+        "sigma_w2": np.array([4.0, 4.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
     }
     out = variance.summary(stage, measured)
-    assert out["round 1"] == {"n": 2, "median_ratio": 1.25, "share_under_one": 0.5, "geomean_b2_over_w2": pytest.approx(0.5)}
-    assert out["draw"]["n"] == 0
-    assert out["round 2"] == {"n": 2, "median_ratio": pytest.approx(0.15), "share_under_one": 1.0, "geomean_b2_over_w2": pytest.approx(2.0)}
+    assert out["round 1"] == {"n": 2, "median_ratio": 1.25, "share_under_one": 0.5, "geomean_b2_over_w2": pytest.approx(0.5),
+                              "zero_sigma_b2": 0}
+    # A stage whose only reached row has σ_b² = 0: counted, in the median and the share, no geometric mean to take.
+    assert out["draw"] == {"n": 1, "median_ratio": 0.0, "share_under_one": 1.0, "geomean_b2_over_w2": None, "zero_sigma_b2": 1}
+    # The zero row is in n, the median and the share, and out of the geometric mean, which stays the other two's.
+    assert out["round 2"] == {"n": 3, "median_ratio": pytest.approx(0.1), "share_under_one": 1.0,
+                              "geomean_b2_over_w2": pytest.approx(2.0), "zero_sigma_b2": 1}
 
 def test_sample_rows_takes_up_to_per_stage_of_each_stage(variance):
     offsets = row_offsets()
