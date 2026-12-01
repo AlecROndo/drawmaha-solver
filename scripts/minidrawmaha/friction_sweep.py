@@ -101,10 +101,14 @@ def main() -> None:
                         print(f"{name} exited {proc.returncode}; see {name}.log", flush=True)
             time.sleep(30)
     finally:  # Ctrl-C, SIGTERM or a crash of the launcher takes the arms down with it
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)  # a second SIGTERM must not cut cleanup short
         for proc in running.values():
             proc.terminate()
         for proc in running.values():
-            proc.wait(timeout=60)
+            try:
+                proc.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                proc.kill()
     if failed:
         raise SystemExit(f"failed: {', '.join(failed)}")
 
