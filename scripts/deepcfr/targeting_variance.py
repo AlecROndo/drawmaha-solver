@@ -279,13 +279,29 @@ def measure_mark(
 # The figure
 # ---------------------------------------------------------------------------
 
+def off_axis_note(rows: Sequence[dict]) -> str | None:
+    """The corner note of `fig_ratio`: the reached rows off the log axis by what they read — the walk's samples settled (ratio ∞), the boost's (ratio 0), a tie (ratio 1) — or None when none is.
+
+    A tie has both variances at zero, so it is taken out of the walk's and
+    the boost's counts and named on its own; the title's counts name the
+    variances and keep the tie in both.
+    """
+    both = sum(row["sigma_b2"] == 0 and row["sigma_w2"] == 0 for row in rows)
+    walk = sum(row["sigma_w2"] == 0 for row in rows) - both
+    boost = sum(row["sigma_b2"] == 0 for row in rows) - both
+    if not (walk or boost or both):
+        return None
+    return f"off the axis — the walk's samples settled {walk} (ratio ∞), the boost's {boost} (ratio 0), ties {both} (ratio 1)"
+
 def fig_ratio(record: dict, out: Path) -> None:
     """σ_b² against σ_w² / (K · p), log-log, one ink a stage, the diagonal where the boosted row is as noisy as the walk's.
 
     A row either sampling reads as settled (σ_b² = 0 or σ_w² = 0) has no
-    place on a log axis; such rows are counted in the title, named in the
-    panel's lower-left corner so a sparse panel explains itself, and not
-    drawn; a row the walk settles counts as not quieter.
+    place on a log axis; such rows are counted in the title by variance,
+    named in the panel's lower-left corner by what they read
+    (`off_axis_note`, ties on their own) so a sparse panel explains
+    itself, and not drawn; a row the walk settles, or a tie, counts as not
+    quieter.
     """
     measured = [row for row in record["rows"] if row["arrival"] > 0]
     under = sum(row["ratio"] is not None and row["ratio"] < 1 for row in measured)
@@ -306,12 +322,9 @@ def fig_ratio(record: dict, out: Path) -> None:
         lo, hi = min(lo, min(x), min(y)), max(hi, max(x), max(y))
     if rows:
         ax.plot([lo, hi], [lo, hi], color=MUTED, linewidth=0.8, linestyle="--", label="σ_b² = σ_w² / (K · p)")
-    if zero_b2 or zero_w2:
-        ax.text(
-            0.02, 0.02,
-            f"off the axis: {zero_w2} rows the walk's samples settled (ratio ∞), {zero_b2} the boost's (ratio 0)",
-            transform=ax.transAxes, color=MUTED, fontsize=8, ha="left", va="bottom",
-        )
+    note = off_axis_note(measured)
+    if note:
+        ax.text(0.02, 0.02, note, transform=ax.transAxes, color=MUTED, fontsize=8, ha="left", va="bottom")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("σ_w² / (K · p): the variance of the walk's mean at the row", color=MUTED, fontsize=9)

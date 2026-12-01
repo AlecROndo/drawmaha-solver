@@ -111,6 +111,18 @@ def test_the_summary_counts_rows_under_one_per_stage(variance):
     assert walk["draw"] == {"n": 2, "median_ratio": None, "share_under_one": 0.0, "geomean_b2_over_w2": None,
                             "zero_sigma_b2": 0, "zero_sigma_w2": 2, "zero_both": 0}
 
+def test_the_figures_corner_note_tells_a_tie_from_the_rows_one_sampling_settled(variance):
+    rows = [
+        {"sigma_b2": 1.0, "sigma_w2": 2.0},  # drawn
+        {"sigma_b2": 0.0, "sigma_w2": 2.0},  # the boost's samples settled: ratio 0
+        {"sigma_b2": 1.0, "sigma_w2": 0.0},  # the walk's: ratio ∞
+        {"sigma_b2": 0.0, "sigma_w2": 0.0},  # both: a tie at 1, in neither of the other two counts
+    ]
+    assert variance.off_axis_note(rows) == (
+        "off the axis — the walk's samples settled 1 (ratio ∞), the boost's 1 (ratio 0), ties 1 (ratio 1)"
+    )
+    assert variance.off_axis_note(rows[:1]) is None
+
 class SettledOracle:
     """A stand-in `BoostTargets`: at row 0 the walk's sample is exact and the range's is not; at row 1 both are exact; row 2 is unreached."""
 
