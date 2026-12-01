@@ -72,7 +72,9 @@ hand (the number every rung-4 arm is scored on in `docs/notes/rung4-run-log.md`)
 
   with cₖ the training clock through mark tₖ (each iteration's seconds summed, saves excluded,
   refreshes included) and e(tₖ) the exact average's exploitability there. Past the last mark the
-  last value is used and flagged. The same win rule is then applied to those readings.
+  last value is used and flagged, and the flagged seed still counts: the arm finished inside
+  that clock, so its last value is a floor on what the unspent clock would have read. The same
+  win rule is then applied to those readings.
 - The current iterate at every mark, and at the net tier Π.
 - The whole curve, exact average against hands and against clock, every mark, every seed.
 
@@ -84,7 +86,10 @@ seed pairs and the mean relative gain, the mean over seeds of (B − A) / B, is 
 is the fewest that make "all pairs" mean anything. Check case (the plan's): baseline 0.086,
 0.091, 0.083 against 0.074, 0.080, 0.075 is a win — lower in every pair, 12.0% on average,
 though one pair alone gains 9.6%. Lower in two pairs of three is not a win; lower everywhere by
-8% is not a win.
+8% is not a win. The mean is the mean of the three per-seed ratios, not a ratio of means. Three
+seeds make this a screen, not a significance test: lower in three of three pairs happens one
+time in eight with no effect at all, before the 10% margin, so a pass says "worth the net tier",
+and the per-seed values are reported beside every mean so the spread is read, not inferred.
 
 Every boosted arm is judged twice: against `none` (does the boost help) and against `random`
 (does the aim help beyond boosting anywhere). An arm that beats `none` and not `random` is

@@ -5,8 +5,11 @@
     caffeinate -i uv run --extra deep python scripts/deepcfr/targeting_experiment.py --tier net \\
         --arms none,random,line --seeds 0,1,2 --device mps --workers 16                           # the final, once the table tier has picked the arms
 
-Three launcher processes with disjoint `--seeds` run three seeds at once;
-each run is one directory under `--out`, resumable by re-running the same
+Three launcher processes with disjoint `--seeds` run three seeds at once
+(the budget below is for one at a time: the pre-registration's amendment
+measured the refresh and the grader a third to several-fold slower beside
+other work, and a pair has not been timed); each run is one directory
+under `--out`, resumable by re-running the same
 command, and each is graded into one file under `--grades` as soon as it
 reaches its target, marks the file already holds skipped. `--grade-only`
 grades without training.
