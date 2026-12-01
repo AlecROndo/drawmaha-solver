@@ -119,6 +119,8 @@ negative result, which is a result.
 
 ## Budget, from measurements, not grades
 
+*Superseded in part by the amendment of 2026-12-01 below, which has the launcher's own measurements.*
+
 Timings, not grades, so none of them is read from a committed file; the grade files will carry
 the measured clock. The handoff's numbers were measured by the previous agent on 2026-11-09 at
 K = 10,000 with the oracle learner at low t (its logs were lost with its workspace); the rest
@@ -175,4 +177,47 @@ of 486 GB free today; a graded run's marks can go.
 
 ## Amendments
 
-(none yet)
+**2026-12-01, after the launcher's whole-game smoke (before any graded run; the budget above is
+superseded by this table).** One boosted `line` iteration at K = 10,000, W = 8, on this Mac with
+nothing else running (`scripts/deepcfr/targeting_experiment.py --tier table --arms line --seeds 0
+--target 1 --grid 1 --walks 10000 --capacity 5000000`), then its mark graded:
+
+| what | seconds |
+|---|---|
+| the refresh at t = 1 (`leak = average`, two grader walks + the line pool's arrivals) | 205.5 |
+| the walks, seat 0 / seat 1 | 14.3 / 8.8 |
+| the boost, seat 0 / seat 1 (500 rows each, none skipped) | 40.5 / 24.5 |
+| one boosted iteration, refresh excluded | ≈ 90 |
+| a plain iteration (the walks and the merge) | ≈ 24 |
+| one exact grade (`exact` / `current` at t = 1) | 289 / 245 |
+| the leak by line at the last mark (`gains_by_row`) | ≈ 190 |
+
+Rows an iteration: seat 0 offers 173,115 advantage rows, seat 1 100,367 (34.6M and 20.1M by
+t = 200 against 50M, so no advantage memory evicts); the policy memory takes 438,250 a seat
+pair, so it fills at t ≈ 114 and evicts from there, which is its normal operation and touches
+nothing the table tier reads. Turned-down rows: 2,656 and 1,901 an iteration, about 0.5M by
+t = 200. The grades of the same run made twice agree to every printed digit (4.8826 exact,
+4.6959 current at t = 1), as the loop's determinism promises.
+
+**The handoff's 1,380 s first refresh is explained: concurrent load.** The same refresh read
+1,386.5 s in a first smoke run while other test runs shared the machine, and 205.5 s alone;
+a `current` grade read 1,435 s beside a profiled process and 245 s alone; two grader walks run
+at once cost 242 s each against 188 s alone. So the grader and the refresh slow by a third
+with one neighbour and several-fold under a heavier mix. (BLAS threads are not it: pinning
+Apple's Accelerate to one thread made a walk slower, 248 s alone and 440–500 s in a pair.)
+
+Per run at the table tier, 200 iterations, 8 refreshes, 5 marks graded on two columns:
+
+| run | hours |
+|---|---|
+| `table-none` | 200 × 24 s + 10 grades ≈ 1.3 + 0.8 |
+| `table-infoset`, `-line`, `-line_class` | 200 × 90 s + 8 × 206 s + 10 grades + the leak ≈ 5.5 + 0.8 |
+| `table-random` | 200 × 90 s + 8 × 1,020 s + 10 grades + the leak ≈ 7.3 + 0.8 |
+| the matrix, 15 runs, one launcher at a time | ≈ 75 training + 12 grading ≈ 87, about 3.6 days |
+
+The earlier "≈ 23 hours with three launcher processes" is withdrawn: today's readings say
+concurrent work slows the refresh and the grader by a third to several-fold, so three at once
+would have to be measured as a pair first. `--grade-only` in a second process can grade a
+finished run while the next trains, which overlaps the 12 grading hours with training at the
+cost of that slowdown. The net tier's hours above stand, each run plus about 5 marks × 3
+grades × 4.5 min ≈ 1.1 h of grading.

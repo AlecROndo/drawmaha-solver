@@ -210,14 +210,17 @@ def test_the_budget_counts_refreshes_and_offers_against_capacity(experiment):
     assert budget["runs"]["table-line-s0"]["hours"] == pytest.approx((200 * spi["boosted"] + first + (refreshes - 1) * every["other"]) / 3600)
     assert budget["runs"]["table-random-s0"]["hours"] == pytest.approx((200 * spi["boosted"] + refreshes * every["random"]) / 3600)
     assert budget["hours"] == pytest.approx(sum(r["hours"] for r in budget["runs"].values()))
+    grading = 5 * 2 * experiment.GRADE_S + experiment.LEAK_S  # five marks, two columns at the table tier, the leak once
+    assert budget["runs"]["table-line-s0"]["grading_hours"] == pytest.approx(grading / 3600)
+    assert budget["grading_hours"] == pytest.approx(3 * grading / 3600)
     assert budget["offers_per_seat"] == 200 * experiment.OFFERS_PER_ITERATION
-    assert budget["capacity"] == 50_000_000 and budget["offers_share_of_capacity"] == pytest.approx(200 * 172_000 / 50e6)
+    assert budget["capacity"] == 50_000_000 and budget["offers_share_of_capacity"] == pytest.approx(200 * experiment.OFFERS_PER_ITERATION / 50e6)
 
 def test_dry_run_prints_the_matrix_and_starts_nothing(experiment, capsys, monkeypatch, tmp_path):
     monkeypatch.setattr(experiment, "run_deep", lambda *a, **k: pytest.fail("a dry run trained"))
     experiment.main(["--tier", "table", "--arms", "none,line", "--seeds", "0,1", "--dry-run", "--out", str(tmp_path)])
     out = capsys.readouterr().out
-    assert "table-line-s1" in out and "hours" in out and "capacity" in out
+    assert "table-line-s1" in out and "hours training" in out and "grading" in out and "capacity" in out
     assert not any(tmp_path.iterdir())
 
 def test_main_trains_then_grades_each_run_in_order(experiment, monkeypatch, tmp_path):

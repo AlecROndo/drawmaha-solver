@@ -124,15 +124,20 @@ GRADES = Path("figures/rung4/targeting")
 # The net tier's refit: the ÷ √pot arm's, rung 4's best config to date.
 NET = dict(width=256, depth=4, steps=16_000, lr=5e-4, pot_power=0.5)
 
-# The budget's inputs, seconds, from the pre-registration's table: measured
-# 2026-11-09 at K = 10,000 (the table tier's plain and line iterations) and
-# the run log's net iterations (175–240 s on mps; boosted adds the ~35 s
-# boost and the refresh's share). A refresh is two grader walks and the
-# pool's arrivals; the random arm's arrivals cover a whole seat.
-SECONDS_PER_ITERATION = {"table": {"plain": 22.0, "boosted": 71.0}, "net": {"plain": 200.0, "boosted": 249.0}}
-REFRESH_S = {"random": 1_020.0, "other": 300.0}
-FIRST_REFRESH_S = 1_400.0  # the handoff's unexplained first refresh, kept as an allowance
-OFFERS_PER_ITERATION = 172_000  # seat 0's advantage rows an iteration at K = 10,000
+# The budget's inputs, seconds, from the pre-registration's amendment of
+# 2026-12-01: this launcher's own whole-game smoke at K = 10,000 on this Mac
+# with nothing else running (a plain table iteration is the walks and the
+# merge; a boosted one adds the ~65 s boost; a refresh is two grader walks
+# and the pool's arrivals, the random arm's arrivals covering a whole seat,
+# #93's 16 min 52 s), and the run log's net iterations (175–240 s on mps).
+# Under concurrent load the refresh and the grader read a third to
+# several-fold slower, so the hours are for one launcher at a time.
+SECONDS_PER_ITERATION = {"table": {"plain": 24.0, "boosted": 90.0}, "net": {"plain": 200.0, "boosted": 265.0}}
+REFRESH_S = {"random": 1_020.0, "other": 206.0}
+FIRST_REFRESH_S = 206.0  # the first refresh costs what the others do; the handoff's 1,380 s was concurrent load
+GRADE_S = 270.0  # one exact grade of one column at one mark
+LEAK_S = 190.0  # the leak by line at the last mark
+OFFERS_PER_ITERATION = 173_115  # seat 0's advantage rows an iteration at K = 10,000 (seat 1 offers 100,367)
 
 @dataclass(frozen=True)
 class Run:
@@ -321,9 +326,10 @@ def budget(runs: Sequence[Run], *, target: int) -> dict:
 
     A run with an aim refreshes at t = 1 and every R after (R its spec's),
     the first at `FIRST_REFRESH_S`, the rest at the arm's `REFRESH_S`; a
-    plain run never refreshes. The offers line is the eviction check: the
-    table learner refuses once a memory is full, and the pairing with the
-    baseline breaks there.
+    plain run never refreshes. `grading_hours` is a grade per column per
+    mark plus the leak at the last one, outside `hours`. The offers line is
+    the eviction check: the table learner refuses once a memory is full,
+    and the pairing with the baseline breaks there.
     """
     per_run = {}
     for run in runs:
@@ -335,12 +341,14 @@ def budget(runs: Sequence[Run], *, target: int) -> dict:
             every = REFRESH_S["random" if run.config.target.granularity == "random" else "other"]
             first = every if run.config.target.granularity == "random" else FIRST_REFRESH_S
             s = target * seconds["boosted"] + first + (refreshes - 1) * every
-        per_run[run.name] = {"hours": s / 3600, "refreshes": refreshes}
+        grading = len(run.config.grid) * len(columns_for(run.tier)) * GRADE_S + LEAK_S
+        per_run[run.name] = {"hours": s / 3600, "refreshes": refreshes, "grading_hours": grading / 3600}
     capacity = runs[0].config.capacity if runs else CAPACITY
     offers = target * OFFERS_PER_ITERATION
     return {
         "runs": per_run,
         "hours": sum(r["hours"] for r in per_run.values()),
+        "grading_hours": sum(r["grading_hours"] for r in per_run.values()),
         "offers_per_seat": offers,
         "capacity": capacity,
         "offers_share_of_capacity": offers / capacity,
@@ -393,8 +401,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.dry_run:
         plan = budget(runs, target=args.target)
         for run in runs:
-            print(f"{run.name}: {plan['runs'][run.name]['hours']:.1f} hours, {plan['runs'][run.name]['refreshes']} refreshes")
-        print(f"{len(runs)} runs, {plan['hours']:.1f} hours in sequence")
+            cell = plan["runs"][run.name]
+            print(f"{run.name}: {cell['hours']:.1f} hours training, {cell['refreshes']} refreshes, {cell['grading_hours']:.1f} hours grading")
+        print(f"{len(runs)} runs, {plan['hours']:.1f} hours training and {plan['grading_hours']:.1f} grading, one launcher at a time")
         print(
             f"seat 0 offers about {plan['offers_per_seat']:,} rows through t = {args.target} against a capacity of "
             f"{plan['capacity']:,} ({100 * plan['offers_share_of_capacity']:.0f}%); the table learner refuses a full memory"
