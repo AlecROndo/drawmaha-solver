@@ -14,7 +14,8 @@ questions, and each arm answers one of them at 10M hands per seat:
 W = 10 throughout: W = 100 tracked W = 10 within 1.6% at 1M. Every arm writes its
 grades, its dynamics log and its table at 1M, 5M and 10M hands under `--out`.
 Each process needs about 0.6 GB, plus 1.5 GB while it grades; sixteen fit in 48 GB.
-Launches and waits; `--dry-run` prints the commands instead.
+Launches and waits; `--dry-run` prints the commands instead. Stopping the launcher
+stops every arm, and a rerun needs a fresh `--out` (an arm never appends to old files).
 """
 
 from __future__ import annotations
@@ -88,14 +89,18 @@ def main() -> None:
             running[arm.name] = subprocess.Popen(
                 command(arm, args.out), stdout=log, stderr=subprocess.STDOUT, env=env)
     failed = []
-    while running:
-        for name, proc in list(running.items()):
-            if proc.poll() is not None:
-                del running[name]
-                if proc.returncode != 0:
-                    failed.append(name)
-                    print(f"{name} exited {proc.returncode}; see {name}.log", flush=True)
-        time.sleep(30)
+    try:
+        while running:
+            for name, proc in list(running.items()):
+                if proc.poll() is not None:
+                    del running[name]
+                    if proc.returncode != 0:
+                        failed.append(name)
+                        print(f"{name} exited {proc.returncode}; see {name}.log", flush=True)
+            time.sleep(30)
+    finally:  # a Ctrl-C or crash of the launcher takes the arms down with it
+        for proc in running.values():
+            proc.terminate()
     if failed:
         raise SystemExit(f"failed: {', '.join(failed)}")
 

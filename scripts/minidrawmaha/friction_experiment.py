@@ -96,7 +96,7 @@ def main() -> None:
         _save_path(args.save_table, t * w, len(saves)) for t in saves]
     for path in filter(None, outputs):
         if path.exists():
-            raise SystemExit(f"{path} exists; a rerun writes to new files, never appends")
+            raise SystemExit(f"{path} exists; delete it or pick a new --out (a run never appends)")
         path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     common = {"rule": args.rule, "workers": w, "mu": args.mu,
