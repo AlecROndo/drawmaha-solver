@@ -10,6 +10,9 @@
   visited rows and weighted by the row's averaging mass.
 * **Sweep.** Sixteen arms with unique names; μ = 10 at half, base and double
   reset; μ = 0 and μ = 10 repeated on seed 1.
+* **The run loop.** Each log line comes before the drift taken at the same
+  reset and reads the same snapshot, for a friction arm and a control alike; a
+  rerun into existing files, a negative μ and a save past the last mark are refused.
 * **Schedule.** Every reset, mark, log point and save lands on its own
   iteration; a hand count that is not a whole iteration is refused.
 """
@@ -17,6 +20,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -72,9 +76,16 @@ def test_the_dynamics_line_reads_movement_and_gaps():
     assert line["ref_gap_rows"] == 0.0
     assert 0.0 < line["avg_gap_rows"] <= 1.0
     assert line["visited_rows"] == pytest.approx(39 / 40)
-    shifted = np.roll(current, 1)
-    moved = script.dynamics_line(table, previous=shifted, reference=shifted)
-    assert moved["move_rows"] > 0.0 and moved["ref_gap_weighted"] > 0.0
+    moved = current.copy()
+    key = next(iter(table))
+    _, start, width = table.slot_of(key)
+    moved[start : start + width] = np.eye(width)[0]  # one row moved, every other row still
+    expected_tv = 0.5 * np.abs(current[start : start + width] - moved[start : start + width]).sum()
+    mass = np.array([table.strategy_sum[table.slot_of(k)[1] : table.slot_of(k)[1] + table.slot_of(k)[2]].sum()
+                     for k in table])
+    line = script.dynamics_line(table, previous=moved, reference=moved)
+    assert line["move_rows"] == pytest.approx(expected_tv / 39, abs=1e-6)
+    assert line["move_weighted"] == pytest.approx(expected_tv * mass[0] / mass.sum(), abs=1e-6)
 
 def test_the_schedule_holds_every_event_and_refuses_partial_iterations():
     script = load_script()
@@ -97,3 +108,33 @@ def test_the_sweep_holds_half_and_double_resets_paired_seeds_and_unique_names():
         assert {(a.mu, a.seed) for a in arms if a.rule == rule and a.seed == 1} == {(0.0, 1), (10.0, 1)}
     cmd = sweep.command(arms[0], Path("out"))
     assert cmd[cmd.index("--marks") + 1:cmd.index("--out")][-1] == "10000000"
+
+
+def run_main(script, monkeypatch, tmp_path, *extra):
+    monkeypatch.setattr(script, "exploitability", lambda strategy, game: 1.0)
+    monkeypatch.setattr(script, "minidrawmaha_game", lambda: None)
+    monkeypatch.setattr("sys.argv", ["friction_experiment.py", "--rule", "cfr+", "--marks", "400",
+                                     "--reset-hands", "200", "--log-hands", "200",
+                                     "--out", str(tmp_path / "a.jsonl"),
+                                     "--dynamics", str(tmp_path / "a.dyn.jsonl"), *extra])
+    script.main()
+    return [json.loads(line) for line in (tmp_path / "a.dyn.jsonl").read_text().splitlines()]
+
+@pytest.mark.parametrize("mu", ["0", "5"])
+def test_main_logs_then_takes_the_drift_before_each_reset(monkeypatch, tmp_path, mu):
+    script = load_script()
+    lines = run_main(script, monkeypatch, tmp_path, "--mu", mu)
+    assert [line["kind"] for line in lines] == ["log", "reset", "log", "reset"]
+    for log, reset in zip(lines[0::2], lines[1::2]):  # same table, same snapshot
+        assert log["ref_gap_rows"] == reset["drift_rows"]
+    assert lines[2]["move_rows"] > 0.0
+    with pytest.raises(SystemExit):  # a rerun never appends to the first run's files
+        run_main(script, monkeypatch, tmp_path, "--mu", mu)
+
+def test_a_negative_mu_or_a_save_past_the_last_mark_is_refused(monkeypatch, tmp_path):
+    script = load_script()
+    with pytest.raises(SystemExit):
+        run_main(script, monkeypatch, tmp_path, "--mu", "-1")
+    with pytest.raises(SystemExit):
+        run_main(script, monkeypatch, tmp_path / "b", "--save-table", str(tmp_path / "t.npz"),
+                 "--save-at", "600")

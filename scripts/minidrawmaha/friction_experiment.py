@@ -26,7 +26,13 @@ Three records, all JSON lines:
 
 Distances are total variation per row (half the L1, in [0, 1]), averaged two ways:
 over rows that have been averaged at least once ("rows"), and weighted by each row's
-share of the strategy-sum mass ("weighted"), a proxy for how often play reaches the row.
+share of the strategy-sum mass ("weighted"). That mass is banked at a row when the
+other seat traverses (`mccfr.py`): Σ t·σ over arrivals, and arrivals follow the row
+owner's own reach and the deck's (the traverser's actions are enumerated, not
+sampled). So "weighted" counts most the rows their owner plays into often, and late.
+
+Every output must be new: a rerun into existing files is refused rather than
+appended to, so no file ever mixes two runs.
 
 Costs: about 0.3 GB for the table and as much again for the reference, plus the
 meter's 1.5 GB while grading; about 200 hands per seat per second at W = 10 on one
@@ -75,8 +81,10 @@ def main() -> None:
                    args.log_hands // w))
         if args.dynamics is not None else []
     )
-    saves = sorted({iterations(h, w, "--save-at") for h in (args.save_at or [args.marks[-1]])})
+    saves = sorted({iterations(h, w, "--save-at") for h in (args.save_at or [max(args.marks)])})
     saves = saves if args.save_table is not None else []
+    if saves and saves[-1] > marks[-1]:
+        raise SystemExit(f"--save-at: {saves[-1] * w:,} hands is past the last mark")
 
     solve = new_lockstep(args.seed, workers=w, rule=args.rule)
     if args.mu > 0:
@@ -84,9 +92,12 @@ def main() -> None:
     snapshot = packed_current_strategy(solve.table)  # the reference, or the control's shadow
     previous = snapshot
     game = minidrawmaha_game()
-    for path in (args.out, args.dynamics, args.save_table):
-        if path is not None:
-            path.parent.mkdir(parents=True, exist_ok=True)
+    outputs = [args.out, args.dynamics] + [
+        _save_path(args.save_table, t * w, len(saves)) for t in saves]
+    for path in filter(None, outputs):
+        if path.exists():
+            raise SystemExit(f"{path} exists; a rerun writes to new files, never appends")
+        path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     common = {"rule": args.rule, "workers": w, "mu": args.mu,
               "reset_hands": args.reset_hands, "seed": args.seed}
@@ -130,7 +141,8 @@ def dynamics_line(table: PackedTable, *, previous: np.ndarray, reference: np.nda
     In: the table now, the current strategy at the last log point, and the reference
     (or the control's shadow snapshot), all flat and column-aligned. Out: a dict of
     total-variation distances, each averaged over averaged rows (`*_rows`) and
-    weighted by strategy-sum mass (`*_weighted`), plus the share of rows averaged so
+    weighted by strategy-sum mass (`*_weighted`; see the module docstring for
+    what that mass counts), plus the share of rows averaged so
     far. Purpose: whether the current strategy is still circling (large movement,
     a gap to the average that does not close) or settling is read from these lines.
     """
@@ -231,7 +243,8 @@ def _parse() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rule", choices=["lcfr", "cfr+"], required=True)
     parser.add_argument("--workers", type=int, default=10, help="W: hands per seat per iteration")
-    parser.add_argument("--mu", type=float, default=0.0, help="friction strength in chips; 0 = none")
+    parser.add_argument("--mu", type=_non_negative, default=0.0,
+                        help="friction strength in chips; 0 = none")
     parser.add_argument("--reset-hands", type=int, default=10_000,
                         help="hands per seat between reference resets")
     parser.add_argument("--marks", type=int, nargs="+", default=list(DEFAULT_MARKS),
@@ -247,6 +260,13 @@ def _parse() -> argparse.Namespace:
     parser.add_argument("--save-at", type=int, nargs="+", default=None,
                         help="hands per seat at which to save (default: the last mark)")
     return parser.parse_args()
+
+def _non_negative(text: str) -> float:
+    """μ from the command line: a finite number ≥ 0, else argparse's usage error."""
+    value = float(text)
+    if not np.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"must be a finite number ≥ 0, got {text}")
+    return value
 
 if __name__ == "__main__":
     main()

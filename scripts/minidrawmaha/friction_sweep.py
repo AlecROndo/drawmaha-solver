@@ -24,6 +24,7 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,24 +68,36 @@ def command(arm: Arm, out: Path) -> list[str]:
             "--save-table", f"{stem}.npz", "--save-at", *map(str, SAVES)]
 
 def main() -> None:
-    """Start every arm as its own process, logging to `<out>/<arm>.log`, and wait."""
+    """Start every arm as its own process, logging to `<out>/<arm>.log`, and wait.
+
+    A failed arm is reported by name as soon as it exits, not after the others finish.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "OMP_NUM_THREADS": "1"}
-    procs = []
+    if args.dry_run:
+        for arm in arms():
+            print(shlex.join(command(arm, args.out)))
+        return
+    running = {}
     for arm in arms():
-        cmd = command(arm, args.out)
-        if args.dry_run:
-            print(shlex.join(cmd))
-            continue
-        log = (args.out / f"{arm.name}.log").open("w")
-        procs.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env))
-    failed = [p.args for p in procs if p.wait() != 0]
+        with (args.out / f"{arm.name}.log").open("w") as log:
+            running[arm.name] = subprocess.Popen(
+                command(arm, args.out), stdout=log, stderr=subprocess.STDOUT, env=env)
+    failed = []
+    while running:
+        for name, proc in list(running.items()):
+            if proc.poll() is not None:
+                del running[name]
+                if proc.returncode != 0:
+                    failed.append(name)
+                    print(f"{name} exited {proc.returncode}; see {name}.log", flush=True)
+        time.sleep(30)
     if failed:
-        raise SystemExit(f"{len(failed)} arm(s) failed; see their .log files")
+        raise SystemExit(f"failed: {', '.join(failed)}")
 
 if __name__ == "__main__":
     main()
