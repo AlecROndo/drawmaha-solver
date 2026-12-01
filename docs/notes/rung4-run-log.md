@@ -320,3 +320,6 @@ catalogue edit and a re-export.
   in the training.
 - A second seed for any arm. Every comparison above is one seed, so differences under ~10% are
   suggestive, not settled.
+- The targeted-sampling race: five arms × three seeds, a table screen then the network final,
+  pre-registered in `docs/notes/targeting-preregistration.md` (the launcher is
+  `scripts/deepcfr/targeting_experiment.py`). Nothing has been raced with the boost yet.

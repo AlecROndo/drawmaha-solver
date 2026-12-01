@@ -44,6 +44,9 @@ claim in place. Every number in them is read from a committed file under
 - `notes/rung4-run-log.md` — every Deep CFR arm trained so far (where, which
   net, which refit), its graded marks, what the arms say, the running arm and
   its pre-registered stop rule. Add a row when an arm is graded.
+- `notes/targeting-preregistration.md` — the targeted-sampling race, pre-registered
+  before any run: arms, tiers, metrics, the win rule, the diagnostics read before the
+  verdict, the budget; amendments are dated and appended, never edited in.
 - `notes/regret-rules-dcfr-cfrplus.md` — why DCFR and CFR+ lost to linear
   weighting at both rung 3 (the discount's clock) and rung 4 (no running total
   to take a sign from), and the rule that follows for sampled trainers.
