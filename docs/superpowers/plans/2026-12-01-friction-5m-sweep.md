@@ -43,6 +43,12 @@ hands, it was cut to 5M and moved to Modal, resuming each arm from its 1M table.
   continue a run exactly; each arm resumed on Modal from its 1M table:
   `scripts/minidrawmaha/modal_friction.py` (2026-12-01). The local records to
   3–4M stay in `runs/friction-10m` as a cross-check of Modal's 1M–4M segments.
+  The 1M tables predate the saved run record, so Modal resumes them with
+  `--trust-unrecorded`. Checked before upload, for all sixteen: each arm's 1M
+  grade line in `runs/friction-10m/<arm>.jsonl` reads the arm's rule, W = 10, μ,
+  reset and seed at iteration 100,000, and every friction table's saved
+  reference equals its current strategy (a reset point), while no μ = 0 table
+  holds a reference. The tables uploaded are those same files.
 - [ ] Commit the grades and dynamics under `figures/rung3/friction_5m/` (stitched:
   local to 1M, Modal past it), naming the writing command in `figures/AGENTS.md`,
   and rewrite the PR title and body from the findings when the runs finish.

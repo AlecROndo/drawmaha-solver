@@ -337,7 +337,8 @@ def _parse() -> argparse.Namespace:
     parser.add_argument("--resume-hands", type=int, default=None,
                         help="hands per seat at which --resume-from was saved")
     parser.add_argument("--trust-unrecorded", action="store_true",
-                        help="resume from a file saved before tables recorded their run")
+                        help="resume from a file saved before tables recorded their run "
+                             "(the sweep's 1M tables, checked by hand; see the 5M plan)")
     return parser.parse_args()
 
 def _non_negative(text: str) -> float:
