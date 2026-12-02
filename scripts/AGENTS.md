@@ -13,7 +13,10 @@ docstring opens with the exact command to run it.
   (regenerates `tests/minidrawmaha/census.json`), `run_lockstep.py` (one
   rule on this machine), `modal_rung3.py` (the four-rule race on Modal),
   `grade_checkpoint.py` (the exact meter on a checkpoint),
-  `freeze_strategy.py` (one averaging column into the release file).
+  `freeze_strategy.py` (one averaging column into the release file),
+  `friction_experiment.py` (one friction arm, resumable from a saved table),
+  `friction_sweep.py` (its sixteen arms on this machine) and
+  `modal_friction.py` (the same arms on Modal, in 1M-hand segments).
 - `deepcfr/` — `run_deep_cfr.py`, Deep CFR on this machine, resumable;
   `modal_rung4.py`, the same run on Modal (`train`), one grader per grid
   mark (`grade`, writes `figures/rung4/grades.json`), the `smoke`, the

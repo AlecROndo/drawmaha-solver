@@ -1,0 +1,160 @@
+"""The friction sweep on Modal: each arm resumed from a saved table and run in 1M-hand segments.
+
+    uv run --with modal modal deploy scripts/minidrawmaha/modal_friction.py             # once, and after any code change
+    uv run --with modal modal volume put drawmaha-friction runs/friction-10m/<arm>-1000000h.npz <arm>/table-1000000h.npz
+    uv run --with modal modal run scripts/minidrawmaha/modal_friction.py::main          # spawn every unfinished arm
+    uv run --with modal modal run scripts/minidrawmaha/modal_friction.py::status        # where each arm stands
+    uv run --with modal modal volume get drawmaha-friction <arm>/ runs/friction-modal/
+
+Deploy first: `main` spawns on the DEPLOYED app, so the calls outlive this terminal.
+
+One container per arm (`friction_sweep.arms()`), one core, because friction is not
+parallelised. An arm's state on the `drawmaha-friction` Volume is its tables,
+`<arm>/table-<hands>h.npz`; a call resumes from the latest one and trains to the
+next segment end (`friction_experiment.py --resume-from`, which continues the
+uninterrupted run exactly). Each segment writes into the container's own disk and
+is copied to the Volume and committed only when it finishes, as
+`<arm>/seg-<hands>h.jsonl`, `.dynamics.jsonl` and the next table. So a container
+that dies loses at most the segment it was in, and a rerun repeats that segment
+cleanly. Before starting a segment a call checks it can finish inside Modal's
+24-hour cap (at 1.25 times its slowest segment so far, or 8 hours before it has
+timed one); if not it spawns its own continuation and returns.
+
+Measured 2026-09-30 (`modal_rung3.py`): a Modal core walks about 4.4 times slower
+than an M5 Pro core, so a 1M-hand segment takes roughly 6–8 hours here.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import modal
+
+APP = "drawmaha-friction"
+ROOT = Path("/runs")
+EXPERIMENT = Path("/root/friction_experiment.py")
+SEGMENT_HANDS = 1_000_000
+TARGET_HANDS = 5_000_000
+MODAL_CAP_S = 24 * 3600
+DEADLINE_S = MODAL_CAP_S - 1800  # room to copy, commit and spawn
+FIRST_SEGMENT_GUESS_S = 8 * 3600
+
+app = modal.App(APP)
+volume = modal.Volume.from_name(APP, create_if_missing=True)
+_HERE = Path(__file__).resolve().parent
+image = (
+    modal.Image.debian_slim(python_version="3.13")
+    .pip_install("numpy==2.5.2")
+    .add_local_python_source("drawmaha_solver")
+    .add_local_file(_HERE / "friction_experiment.py", str(EXPERIMENT))
+)
+
+# ---------------------------------------------------------------------------
+# One arm, segment by segment
+# ---------------------------------------------------------------------------
+
+@app.function(image=image, cpu=1.0, memory=6144, timeout=MODAL_CAP_S, volumes={str(ROOT): volume})
+def run_arm(arm: dict, marks: list[int]) -> str:
+    """Train one arm from its latest table to `TARGET_HANDS`, a segment at a time.
+
+    In: the arm (`name`, `rule`, `mu`, `reset_hands`, `seed`, as `friction_sweep.Arm`)
+    and the sweep's grading marks in hands per seat. Out: a one-line summary.
+    Purpose: the container body; it spawns its own continuation when the next
+    segment would not finish inside the cap.
+    """
+    started = time.monotonic()
+    slowest: float | None = None
+    while True:
+        volume.reload()
+        start = latest_table(ROOT / arm["name"])
+        if start is None:
+            return f"{arm['name']}: no table on the Volume to resume from"
+        if start >= TARGET_HANDS:
+            return f"{arm['name']}: done at {start:,} hands"
+        if time.monotonic() - started + 1.25 * (slowest or FIRST_SEGMENT_GUESS_S) > DEADLINE_S:
+            run_arm.spawn(arm, marks)
+            return f"{arm['name']}: continued in a new call from {start:,} hands"
+        segment_started = time.monotonic()
+        stop = min(start + SEGMENT_HANDS, TARGET_HANDS)
+        _train_segment(arm, marks, start, stop)
+        slowest = max(slowest or 0.0, time.monotonic() - segment_started)
+
+def _train_segment(arm: dict, marks: list[int], start: int, stop: int) -> None:
+    """Run `friction_experiment.py` from `start` to `stop` hands locally, then publish it.
+
+    In: the arm, the marks, and the segment's ends in hands per seat. Out: nothing;
+    the segment's records and its end table land on the Volume, committed, only
+    once the run exits cleanly. Purpose: a half-finished segment never reaches the
+    Volume, so the next call resumes from the last whole one.
+    """
+    directory = ROOT / arm["name"]
+    inside = [m for m in marks if start < m <= stop]
+    if not inside or inside[-1] != stop:
+        inside.append(stop)
+    with tempfile.TemporaryDirectory() as scratch:
+        work = Path(scratch)
+        names = {"out": f"seg-{stop}h.jsonl", "dynamics": f"seg-{stop}h.dynamics.jsonl",
+                 "table": f"table-{stop}h.npz"}
+        subprocess.run(
+            [sys.executable, str(EXPERIMENT), "--rule", arm["rule"], "--workers", "10",
+             "--mu", str(arm["mu"]), "--reset-hands", str(arm["reset_hands"]),
+             "--seed", str(arm["seed"]), "--marks", *map(str, inside),
+             "--out", str(work / names["out"]), "--dynamics", str(work / names["dynamics"]),
+             "--save-table", str(work / names["table"]),
+             "--resume-from", str(directory / f"table-{start}h.npz"),
+             "--resume-hands", str(start)],
+            check=True,
+        )
+        for name in names.values():
+            shutil.copyfile(work / name, directory / (name + ".tmp"))
+            (directory / (name + ".tmp")).rename(directory / name)
+    volume.commit()
+    print(json.dumps({"arm": arm["name"], "segment_done": stop}), flush=True)
+
+def latest_table(directory: Path) -> int | None:
+    """The hand count of the newest `table-<hands>h.npz` in `directory`, None when there is none."""
+    hands = [int(p.name[len("table-"):-len("h.npz")]) for p in directory.glob("table-*h.npz")]
+    return max(hands) if hands else None
+
+# ---------------------------------------------------------------------------
+# Entry points
+# ---------------------------------------------------------------------------
+
+def _sweep():
+    """The local `friction_sweep` module, loaded by path (it is not in the image)."""
+    spec = importlib.util.spec_from_file_location("friction_sweep", _HERE / "friction_sweep.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look their module up by name
+    spec.loader.exec_module(module)
+    return module
+
+@app.local_entrypoint()
+def main() -> None:
+    """Spawn one call per arm on the deployed app; an arm already at the target returns at once."""
+    sweep = _sweep()
+    deployed = modal.Function.from_name(APP, "run_arm")
+    for arm in sweep.arms():
+        payload = {"name": arm.name, "rule": arm.rule, "mu": arm.mu,
+                   "reset_hands": arm.reset_hands, "seed": arm.seed}
+        call = deployed.spawn(payload, list(sweep.MARKS))
+        print(f"{arm.name}: spawned {call.object_id}")
+
+@app.local_entrypoint()
+def status() -> None:
+    """Each arm's newest table and the marks its segments have graded so far."""
+    for arm in _sweep().arms():
+        entries = [e.path for e in volume.listdir(arm.name)] if _exists(arm.name) else []
+        tables = sorted(int(Path(p).name[6:-5]) for p in entries if Path(p).name.startswith("table-"))
+        print(f"{arm.name:24} newest table: {tables[-1] if tables else '—':>9}  segments: "
+              f"{sum(Path(p).name.endswith('h.jsonl') for p in entries)}")
+
+def _exists(name: str) -> bool:
+    """Whether the Volume has a top-level entry called `name`."""
+    return any(e.path == name for e in volume.listdir("/"))

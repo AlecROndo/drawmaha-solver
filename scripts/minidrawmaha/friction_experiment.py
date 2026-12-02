@@ -34,11 +34,19 @@ sampled). So "weighted" counts most the rows their owner plays into often, and l
 Every output must be new: a rerun into existing files is refused rather than
 appended to, so no file ever mixes two runs.
 
+Resuming: `--resume-from <a --save-table file> --resume-hands <its hand count>`
+continues a run from a saved table, and continues it exactly. The streams carry no
+state (`lockstep.py`), the saved arrays are the whole table, and a save taken on a
+reset and log point fixes the rest: the reference (or the control's shadow) and the
+last log snapshot are both the current strategy there. So the resumed records equal
+the uninterrupted run's after that point, apart from `seconds`, which restart, and
+a `resumed_from_hands` field on every line. A resume point off a reset or log point
+is refused, since the state between them is not in the file.
+
 Costs: about 0.3 GB for the table and as much again for the reference, plus the
 meter's 1.5 GB while grading; about 200 hands per seat per second at W = 10 on one
 core, two grades of about two minutes each per mark, under a second per dynamics
-line. No checkpoint is written: a friction run's reference is not saved, so an
-interrupted run is rerun.
+line. An interrupted run restarts from its last `--save-table` file.
 """
 
 from __future__ import annotations
@@ -86,7 +94,10 @@ def main() -> None:
     if saves and saves[-1] > marks[-1]:
         raise SystemExit(f"--save-at: {saves[-1] * w:,} hands is past the last mark")
 
+    start = _resume_point(args, reset_every, marks)
     solve = new_lockstep(args.seed, workers=w, rule=args.rule)
+    if args.resume_from is not None:
+        _restore(solve, args.resume_from, start)
     if args.mu > 0:
         solve.friction = Friction.new(solve.table, args.mu)
     snapshot = packed_current_strategy(solve.table)  # the reference, or the control's shadow
@@ -101,12 +112,14 @@ def main() -> None:
     started = time.perf_counter()
     common = {"rule": args.rule, "workers": w, "mu": args.mu,
               "reset_hands": args.reset_hands, "seed": args.seed}
+    if start:
+        common["resumed_from_hands"] = start * w
 
     def stamp(t: int) -> dict:
         return {**common, "iteration": t, "hands_per_seat": t * w,
                 "seconds": round(time.perf_counter() - started, 1)}
 
-    for t in events(reset_every, marks, logs, saves):
+    for t in (t for t in events(reset_every, marks, logs, saves) if t > start):
         train_lockstep(solve, t - solve.iteration)
         if t in logs:
             line = dynamics_line(solve.table, previous=previous, reference=snapshot)
@@ -233,6 +246,41 @@ def _save_table(solve, path: Path) -> None:
         arrays["reference"] = solve.friction.reference
     np.savez(path, **arrays)
 
+def _resume_point(args: argparse.Namespace, reset_every: int, marks: list[int]) -> int:
+    """The iteration a resumed run starts after, 0 for a fresh run; refused off a clean point.
+
+    In: the parsed flags, the reset cadence and the mark iterations. Out: the saved
+    table's iteration. Purpose: only at a reset and log point is the whole run's
+    state in the saved arrays (see the module docstring), and a resume with no mark
+    after it would write nothing.
+    """
+    if (args.resume_from is None) != (args.resume_hands is None):
+        raise SystemExit("--resume-from and --resume-hands go together")
+    if args.resume_from is None:
+        return 0
+    start = iterations(args.resume_hands, args.workers, "--resume-hands")
+    if start % reset_every or (args.dynamics is not None and args.resume_hands % args.log_hands):
+        raise SystemExit(f"--resume-hands: {args.resume_hands:,} is not on a reset and log point")
+    if start >= marks[-1]:
+        raise SystemExit(f"--resume-hands: {args.resume_hands:,} is not before the last mark")
+    return start
+
+def _restore(solve, path: Path, start: int) -> None:
+    """Pour a `--save-table` file into a fresh run and set it to iteration `start`.
+
+    In: a run fresh from `new_lockstep`, the saved `.npz` and its iteration. Out:
+    nothing; the table's regrets and strategy sums are replaced in place. Purpose:
+    those two arrays and the iteration are a CFR+ or LCFR run's whole state (DCFR's
+    stamps are not saved, and this script does not run DCFR); a file for another
+    table shape is refused.
+    """
+    with np.load(path, allow_pickle=False) as saved:
+        if not np.array_equal(saved["widths"], solve.table.widths()):
+            raise SystemExit(f"{path} was saved from a different table")
+        solve.table.cumulative_regret[:] = saved["cumulative_regret"]
+        solve.table.strategy_sum[:] = saved["strategy_sum"]
+    solve.iteration = start
+
 def _append(path: Path, line: dict) -> None:
     """One JSON line appended to `path`."""
     with path.open("a") as file:
@@ -259,6 +307,10 @@ def _parse() -> argparse.Namespace:
                         help="write the table's arrays here (.npz) for row-level analysis")
     parser.add_argument("--save-at", type=int, nargs="+", default=None,
                         help="hands per seat at which to save (default: the last mark)")
+    parser.add_argument("--resume-from", type=Path, default=None,
+                        help="continue from this --save-table file")
+    parser.add_argument("--resume-hands", type=int, default=None,
+                        help="hands per seat at which --resume-from was saved")
     return parser.parse_args()
 
 def _non_negative(text: str) -> float:

@@ -1,9 +1,9 @@
-"""The 10M-hand friction sweep: sixteen arms of `friction_experiment.py`, one process each.
+"""The 5M-hand friction sweep: sixteen arms of `friction_experiment.py`, one process each.
 
     caffeinate -i uv run python scripts/minidrawmaha/friction_sweep.py --out runs/friction-10m
 
 Why these arms. The 1M-hand runs (figures/rung3/friction_mini.jsonl) left four open
-questions, and each arm answers one of them at 10M hands per seat:
+questions, and each arm answers one of them at 5M hands per seat:
 
 - Does the late gain at μ = 10 grow, hold or vanish? μ = 0 against μ = 10 under CFR+
   and LCFR, at the 10k-hand reset the 1M runs used.
@@ -12,7 +12,9 @@ questions, and each arm answers one of them at 10M hands per seat:
 - Is a 2–4% gap bigger than seed noise? μ = 0 and μ = 10 again on seed 1, paired.
 
 W = 10 throughout: W = 100 tracked W = 10 within 1.6% at 1M. Every arm writes its
-grades, its dynamics log and its table at 1M, 5M and 10M hands under `--out`.
+grades, its dynamics log and its table at 1M and 5M hands under `--out`.
+(The sweep first ran to 10M on this machine; it was cut to 5M on 2026-12-01 and
+moved to Modal from the 1M tables: `modal_friction.py`.)
 Each process needs about 0.6 GB, plus 1.5 GB while it grades; sixteen fit in 48 GB.
 Launches and waits; `--dry-run` prints the commands instead. Stopping the launcher
 stops every arm, and a rerun needs a fresh `--out` (an arm never appends to old files).
@@ -32,9 +34,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("friction_experiment.py")
 MARKS = (50_000, 100_000, 250_000, 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000,
-         3_000_000, 4_000_000, 5_000_000, 6_000_000, 7_000_000, 8_000_000, 9_000_000,
-         10_000_000)
-SAVES = (1_000_000, 5_000_000, 10_000_000)
+         3_000_000, 4_000_000, 5_000_000)
+SAVES = (1_000_000, 5_000_000)
 
 @dataclass(frozen=True, slots=True)
 class Arm:
