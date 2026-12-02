@@ -179,3 +179,17 @@ def test_a_resume_off_a_reset_or_log_point_or_past_the_marks_is_refused(monkeypa
         with pytest.raises(SystemExit):
             run_arm(script, monkeypatch, tmp_path / f"r{hands}-{marks}", "--marks", marks,
                     "--resume-from", str(whole / "t.npz"), "--resume-hands", hands)
+
+def test_a_resume_that_disagrees_with_the_saved_run_is_refused(monkeypatch, tmp_path):
+    script = load_script()
+    whole = tmp_path / "whole"
+    run_arm(script, monkeypatch, whole, "--marks", "200", "400", "--mu", "5",
+            "--save-table", str(whole / "t.npz"), "--save-at", "200", "400")
+    with np.load(whole / "t-200h.npz") as saved:
+        assert int(saved["iteration"]) == 20 and float(saved["mu"]) == 5.0
+    for wrong in (["--mu", "5", "--resume-hands", "400", "--marks", "600"],
+                  ["--mu", "3", "--resume-hands", "200", "--marks", "400"],
+                  ["--mu", "5", "--seed", "1", "--resume-hands", "200", "--marks", "400"]):
+        with pytest.raises(SystemExit, match="saved"):
+            run_arm(script, monkeypatch, tmp_path / "-".join(wrong), "--resume-from",
+                    str(whole / "t-200h.npz"), *wrong)

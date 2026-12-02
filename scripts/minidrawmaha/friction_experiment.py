@@ -35,13 +35,18 @@ Every output must be new: a rerun into existing files is refused rather than
 appended to, so no file ever mixes two runs.
 
 Resuming: `--resume-from <a --save-table file> --resume-hands <its hand count>`
-continues a run from a saved table, and continues it exactly. The streams carry no
+continues a run from a saved table, and on the same machine and NumPy build it
+continues it exactly. The streams carry no
 state (`lockstep.py`), the saved arrays are the whole table, and a save taken on a
 reset and log point fixes the rest: the reference (or the control's shadow) and the
 last log snapshot are both the current strategy there. So the resumed records equal
 the uninterrupted run's after that point, apart from `seconds`, which restart, and
-a `resumed_from_hands` field on every line. A resume point off a reset or log point
-is refused, since the state between them is not in the file.
+a `resumed_from_hands` field on every line. On another CPU or library build a
+last-bit difference in a reduction can send the sampled walk elsewhere, so a
+resumed run there is the same run statistically, not bit for bit. A resume point
+off a reset or log point is refused, since the state between them is not in the
+file, and so is one whose hand count, rule, W, μ, reset or seed disagrees with
+what the file records.
 
 Costs: about 0.3 GB for the table and as much again for the reference, plus the
 meter's 1.5 GB while grading; about 200 hands per seat per second at W = 10 on one
@@ -97,7 +102,7 @@ def main() -> None:
     start = _resume_point(args, reset_every, marks)
     solve = new_lockstep(args.seed, workers=w, rule=args.rule)
     if args.resume_from is not None:
-        _restore(solve, args.resume_from, start)
+        _restore(solve, args.resume_from, start, _run_record(args))
     if args.mu > 0:
         solve.friction = Friction.new(solve.table, args.mu)
     snapshot = packed_current_strategy(solve.table)  # the reference, or the control's shadow
@@ -142,7 +147,7 @@ def main() -> None:
             _append(args.out, line)
             print(json.dumps(line), flush=True)
         if t in saves:
-            _save_table(solve, _save_path(args.save_table, t * w, len(saves)))
+            _save_table(solve, _save_path(args.save_table, t * w, len(saves)), _run_record(args))
 
 # ---------------------------------------------------------------------------
 # The dynamics readouts
@@ -228,14 +233,20 @@ def _save_path(path: Path, hands: int, n_saves: int) -> Path:
     """`path` itself for a single save, else `path` with the hand count before the suffix."""
     return path if n_saves == 1 else path.with_name(f"{path.stem}-{hands}h{path.suffix}")
 
-def _save_table(solve, path: Path) -> None:
+def _run_record(args: argparse.Namespace) -> dict:
+    """The settings a saved table must agree with to be resumed: rule, W, μ, reset, seed."""
+    return {"rule": args.rule, "workers": args.workers, "mu": float(args.mu),
+            "reset_hands": args.reset_hands, "seed": args.seed}
+
+def _save_table(solve, path: Path, record: dict) -> None:
     """The run's regrets, strategy sums and reference now, for the row-level analysis.
 
     In: the trained run and a `.npz` path. Out: nothing; writes the packed table's
     `cumulative_regret` and `strategy_sum` (one entry per column), its row widths
-    and, under friction, the reference. Purpose: which rows were never sampled,
-    which sit uniform, and how far play sits from the reference are read from these
-    arrays after the run; this is not a resumable checkpoint.
+    and, under friction, the reference, plus the iteration and the run's settings
+    (`record`). Purpose: the row-level analysis reads these arrays after the run,
+    and `--resume-from` continues the run from them, checking the iteration and
+    settings first.
     """
     arrays = {
         "cumulative_regret": solve.table.cumulative_regret,
@@ -244,7 +255,8 @@ def _save_table(solve, path: Path) -> None:
     }
     if solve.friction is not None:
         arrays["reference"] = solve.friction.reference
-    np.savez(path, **arrays)
+    np.savez(path, iteration=np.int64(solve.iteration), **arrays,
+             **{key: np.asarray(value) for key, value in record.items()})
 
 def _resume_point(args: argparse.Namespace, reset_every: int, marks: list[int]) -> int:
     """The iteration a resumed run starts after, 0 for a fresh run; refused off a clean point.
@@ -265,18 +277,25 @@ def _resume_point(args: argparse.Namespace, reset_every: int, marks: list[int]) 
         raise SystemExit(f"--resume-hands: {args.resume_hands:,} is not before the last mark")
     return start
 
-def _restore(solve, path: Path, start: int) -> None:
+def _restore(solve, path: Path, start: int, record: dict) -> None:
     """Pour a `--save-table` file into a fresh run and set it to iteration `start`.
 
     In: a run fresh from `new_lockstep`, the saved `.npz` and its iteration. Out:
     nothing; the table's regrets and strategy sums are replaced in place. Purpose:
     those two arrays and the iteration are a CFR+ or LCFR run's whole state (DCFR's
-    stamps are not saved, and this script does not run DCFR); a file for another
-    table shape is refused.
+    stamps are not saved, and this script does not run DCFR). Refused: a file for
+    another table shape, and one whose recorded iteration or run settings
+    (`record`) disagree with this run's; a file written before those were recorded
+    is trusted on the flags alone.
     """
     with np.load(path, allow_pickle=False) as saved:
         if not np.array_equal(saved["widths"], solve.table.widths()):
             raise SystemExit(f"{path} was saved from a different table")
+        if "iteration" in saved.files:
+            expected = {"iteration": start, **record}
+            found = {key: saved[key].item() for key in expected}
+            if found != expected:
+                raise SystemExit(f"{path} was saved by another run: {found}, this run is {expected}")
         solve.table.cumulative_regret[:] = saved["cumulative_regret"]
         solve.table.strategy_sum[:] = saved["strategy_sum"]
     solve.iteration = start

@@ -20,12 +20,24 @@ cleanly. Before starting a segment a call checks it can finish inside Modal's
 24-hour cap (at 1.25 times its slowest segment so far, or 8 hours before it has
 timed one); if not it spawns its own continuation and returns.
 
+Each call writes its id to `<arm>/claim.json` when it starts. `main` skips an arm
+whose claimed call is still running, so a second launch never doubles an arm, and
+`status` reports a claimed call that failed (a segment's run exiting non-zero
+raises, ending the call with no continuation; the arm then waits for a relaunch,
+which repeats the failed segment).
+
+The segments continue each run on Modal's x86 CPUs from a table trained on an
+Apple CPU, so past 1M a run is the same run statistically, not bit for bit
+(`friction_experiment.py`). NumPy in the image is pinned to the local install's
+version, so the sampling code is the same.
+
 Measured 2026-09-30 (`modal_rung3.py`): a Modal core walks about 4.4 times slower
 than an M5 Pro core, so a 1M-hand segment takes roughly 6–8 hours here.
 """
 
 from __future__ import annotations
 
+import importlib.metadata
 import importlib.util
 import json
 import shutil
@@ -51,7 +63,7 @@ volume = modal.Volume.from_name(APP, create_if_missing=True)
 _HERE = Path(__file__).resolve().parent
 image = (
     modal.Image.debian_slim(python_version="3.13")
-    .pip_install("numpy==2.5.2")
+    .pip_install(f"numpy=={importlib.metadata.version('numpy')}")
     .add_local_python_source("drawmaha_solver")
     .add_local_file(_HERE / "friction_experiment.py", str(EXPERIMENT))
 )
@@ -71,6 +83,7 @@ def run_arm(arm: dict, marks: list[int]) -> str:
     """
     started = time.monotonic()
     slowest: float | None = None
+    _claim(ROOT / arm["name"])
     while True:
         volume.reload()
         start = latest_table(ROOT / arm["name"])
@@ -118,6 +131,32 @@ def _train_segment(arm: dict, marks: list[int], start: int, stop: int) -> None:
     volume.commit()
     print(json.dumps({"arm": arm["name"], "segment_done": stop}), flush=True)
 
+def _claim(directory: Path) -> None:
+    """Record this call's id as the arm's owner, committed, so `main` and `status` can find it."""
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "claim.json").write_text(json.dumps(
+        {"call": modal.current_function_call_id(), "at": time.time()}))
+    volume.commit()
+
+def claim_state(directory: Path) -> str:
+    """Whether the arm's claimed call is "running", "finished", "failed: …" or "unclaimed".
+
+    In: the arm's directory (on the Volume, or a local copy of it). Out: the state
+    word. Purpose: `main` must not spawn a second call beside a live one, and
+    `status` must show an arm whose call died.
+    """
+    path = directory / "claim.json"
+    if not path.exists():
+        return "unclaimed"
+    call = modal.FunctionCall.from_id(json.loads(path.read_text())["call"])
+    try:
+        call.get(timeout=0)
+    except TimeoutError:
+        return "running"
+    except Exception as error:  # the call's own failure, re-raised by get()
+        return f"failed: {error}"
+    return "finished"
+
 def latest_table(directory: Path) -> int | None:
     """The hand count of the newest `table-<hands>h.npz` in `directory`, None when there is none."""
     hands = [int(p.name[len("table-"):-len("h.npz")]) for p in directory.glob("table-*h.npz")]
@@ -141,6 +180,10 @@ def main() -> None:
     sweep = _sweep()
     deployed = modal.Function.from_name(APP, "run_arm")
     for arm in sweep.arms():
+        state = _remote_claim_state(arm.name)
+        if state == "running":
+            print(f"{arm.name}: a call is already running; skipped")
+            continue
         payload = {"name": arm.name, "rule": arm.rule, "mu": arm.mu,
                    "reset_hands": arm.reset_hands, "seed": arm.seed}
         call = deployed.spawn(payload, list(sweep.MARKS))
@@ -153,7 +196,18 @@ def status() -> None:
         entries = [e.path for e in volume.listdir(arm.name)] if _exists(arm.name) else []
         tables = sorted(int(Path(p).name[6:-5]) for p in entries if Path(p).name.startswith("table-"))
         print(f"{arm.name:24} newest table: {tables[-1] if tables else '—':>9}  segments: "
-              f"{sum(Path(p).name.endswith('h.jsonl') for p in entries)}")
+              f"{sum(Path(p).name.endswith('h.jsonl') for p in entries)}  "
+              f"call: {_remote_claim_state(arm.name)}")
+
+def _remote_claim_state(name: str) -> str:
+    """`claim_state` for an arm on the Volume, read from this machine."""
+    with tempfile.TemporaryDirectory() as scratch:
+        local = Path(scratch)
+        try:
+            (local / "claim.json").write_bytes(b"".join(volume.read_file(f"{name}/claim.json")))
+        except FileNotFoundError:
+            pass
+        return claim_state(local)
 
 def _exists(name: str) -> bool:
     """Whether the Volume has a top-level entry called `name`."""
