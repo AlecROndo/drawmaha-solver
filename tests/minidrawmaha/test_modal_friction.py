@@ -38,6 +38,7 @@ def launcher(monkeypatch, tmp_path):
     fake_modal = mock.MagicMock()
     fake_modal.App = FakeApp
     fake_modal.current_function_call_id.return_value = "fc-test"
+    fake_modal.exception.TimeoutError = type("ModalTimeoutError", (Exception,), {})
     monkeypatch.setitem(sys.modules, "modal", fake_modal)
     spec = importlib.util.spec_from_file_location("modal_friction_under_test", SCRIPT)
     module = importlib.util.module_from_spec(spec)
@@ -45,7 +46,7 @@ def launcher(monkeypatch, tmp_path):
     module.ROOT = tmp_path
     module.volume = mock.MagicMock()
     module.modal = fake_modal
-    module.run_arm.spawn = mock.MagicMock()
+    module.run_arm.spawn = mock.MagicMock(return_value=mock.Mock(object_id="fc-next"))
     clock = {"now": 0.0}
     monkeypatch.setattr(module, "time", mock.Mock(monotonic=lambda: clock["now"], time=lambda: 0.0))
     module.clock = clock
@@ -92,15 +93,18 @@ def test_a_call_hands_over_before_a_segment_would_cross_the_cap(launcher, monkey
     assert "continued" in launcher.run_arm(ARM, [5_000_000])
     assert launcher.latest_table(launcher.ROOT / ARM["name"]) == 3_000_000
     launcher.run_arm.spawn.assert_called_once()
+    claim = json.loads((launcher.ROOT / ARM["name"] / "claim.json").read_text())
+    assert claim["call"] == "fc-next"
 
 def test_main_skips_an_arm_whose_claimed_call_is_still_running(launcher, monkeypatch):
     directory = launcher.ROOT / ARM["name"]
     directory.mkdir()
     (directory / "claim.json").write_text(json.dumps({"call": "fc-live"}))
     running = mock.MagicMock()
-    running.get.side_effect = TimeoutError
     launcher.modal.FunctionCall.from_id.return_value = running
-    assert launcher.claim_state(directory) == "running"
+    for timeout in (TimeoutError, launcher.modal.exception.TimeoutError):
+        running.get.side_effect = timeout
+        assert launcher.claim_state(directory) == "running"
     running.get.side_effect = RuntimeError("container crashed")
     assert launcher.claim_state(directory) == "failed: container crashed"
     running.get.side_effect = None

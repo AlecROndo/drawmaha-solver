@@ -187,6 +187,15 @@ def test_a_resume_that_disagrees_with_the_saved_run_is_refused(monkeypatch, tmp_
             "--save-table", str(whole / "t.npz"), "--save-at", "200", "400")
     with np.load(whole / "t-200h.npz") as saved:
         assert int(saved["iteration"]) == 20 and float(saved["mu"]) == 5.0
+    unrecorded = tmp_path / "old.npz"
+    with np.load(whole / "t-200h.npz") as saved:
+        np.savez(unrecorded, **{k: saved[k] for k in
+                                ("cumulative_regret", "strategy_sum", "widths", "reference")})
+    with pytest.raises(SystemExit, match="does not record"):
+        run_arm(script, monkeypatch, tmp_path / "old", "--mu", "5", "--marks", "400",
+                "--resume-from", str(unrecorded), "--resume-hands", "200")
+    run_arm(script, monkeypatch, tmp_path / "trusted", "--mu", "5", "--marks", "400",
+            "--resume-from", str(unrecorded), "--resume-hands", "200", "--trust-unrecorded")
     for wrong in (["--mu", "5", "--resume-hands", "400", "--marks", "600"],
                   ["--mu", "3", "--resume-hands", "200", "--marks", "400"],
                   ["--mu", "5", "--seed", "1", "--resume-hands", "200", "--marks", "400"]):

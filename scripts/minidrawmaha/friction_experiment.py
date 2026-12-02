@@ -46,7 +46,8 @@ last-bit difference in a reduction can send the sampled walk elsewhere, so a
 resumed run there is the same run statistically, not bit for bit. A resume point
 off a reset or log point is refused, since the state between them is not in the
 file, and so is one whose hand count, rule, W, μ, reset or seed disagrees with
-what the file records.
+what the file records. A file written before those were recorded is refused too,
+unless `--trust-unrecorded` says the flags were checked against it by hand.
 
 Costs: about 0.3 GB for the table and as much again for the reference, plus the
 meter's 1.5 GB while grading; about 200 hands per seat per second at W = 10 on one
@@ -102,7 +103,7 @@ def main() -> None:
     start = _resume_point(args, reset_every, marks)
     solve = new_lockstep(args.seed, workers=w, rule=args.rule)
     if args.resume_from is not None:
-        _restore(solve, args.resume_from, start, _run_record(args))
+        _restore(solve, args.resume_from, start, _run_record(args), args.trust_unrecorded)
     if args.mu > 0:
         solve.friction = Friction.new(solve.table, args.mu)
     snapshot = packed_current_strategy(solve.table)  # the reference, or the control's shadow
@@ -277,7 +278,7 @@ def _resume_point(args: argparse.Namespace, reset_every: int, marks: list[int]) 
         raise SystemExit(f"--resume-hands: {args.resume_hands:,} is not before the last mark")
     return start
 
-def _restore(solve, path: Path, start: int, record: dict) -> None:
+def _restore(solve, path: Path, start: int, record: dict, trust_unrecorded: bool) -> None:
     """Pour a `--save-table` file into a fresh run and set it to iteration `start`.
 
     In: a run fresh from `new_lockstep`, the saved `.npz` and its iteration. Out:
@@ -285,16 +286,21 @@ def _restore(solve, path: Path, start: int, record: dict) -> None:
     those two arrays and the iteration are a CFR+ or LCFR run's whole state (DCFR's
     stamps are not saved, and this script does not run DCFR). Refused: a file for
     another table shape, and one whose recorded iteration or run settings
-    (`record`) disagree with this run's; a file written before those were recorded
-    is trusted on the flags alone.
+    (`record`) disagree with this run's. A file written before those were recorded
+    is refused unless `trust_unrecorded`, the caller's word that it checked the
+    flags against the file another way.
     """
     with np.load(path, allow_pickle=False) as saved:
         if not np.array_equal(saved["widths"], solve.table.widths()):
             raise SystemExit(f"{path} was saved from a different table")
+        expected = {"iteration": start, **record}
+        if "iteration" not in saved.files and not trust_unrecorded:
+            raise SystemExit(f"{path} does not record the run that saved it; "
+                             "pass --trust-unrecorded only after checking it by hand")
         if "iteration" in saved.files:
-            expected = {"iteration": start, **record}
-            found = {key: saved[key].item() for key in expected}
-            if found != expected:
+            missing = [key for key in expected if key not in saved.files]
+            found = {key: saved[key].item() for key in expected if key in saved.files}
+            if missing or found != expected:
                 raise SystemExit(f"{path} was saved by another run: {found}, this run is {expected}")
         solve.table.cumulative_regret[:] = saved["cumulative_regret"]
         solve.table.strategy_sum[:] = saved["strategy_sum"]
@@ -330,6 +336,8 @@ def _parse() -> argparse.Namespace:
                         help="continue from this --save-table file")
     parser.add_argument("--resume-hands", type=int, default=None,
                         help="hands per seat at which --resume-from was saved")
+    parser.add_argument("--trust-unrecorded", action="store_true",
+                        help="resume from a file saved before tables recorded their run")
     return parser.parse_args()
 
 def _non_negative(text: str) -> float:

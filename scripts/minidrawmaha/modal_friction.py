@@ -57,6 +57,9 @@ TARGET_HANDS = 5_000_000
 MODAL_CAP_S = 24 * 3600
 DEADLINE_S = MODAL_CAP_S - 1800  # room to copy, commit and spawn
 FIRST_SEGMENT_GUESS_S = 8 * 3600
+# The 1M tables were trained on this machine before tables recorded their run;
+# their flags were checked against the launch commands by hand (2026-12-01).
+UNRECORDED_HANDS = 1_000_000
 
 app = modal.App(APP)
 volume = modal.Volume.from_name(APP, create_if_missing=True)
@@ -92,7 +95,8 @@ def run_arm(arm: dict, marks: list[int]) -> str:
         if start >= TARGET_HANDS:
             return f"{arm['name']}: done at {start:,} hands"
         if time.monotonic() - started + 1.25 * (slowest or FIRST_SEGMENT_GUESS_S) > DEADLINE_S:
-            run_arm.spawn(arm, marks)
+            successor = run_arm.spawn(arm, marks)
+            _claim(ROOT / arm["name"], successor.object_id)  # no window where the arm looks free
             return f"{arm['name']}: continued in a new call from {start:,} hands"
         segment_started = time.monotonic()
         stop = min(start + SEGMENT_HANDS, TARGET_HANDS)
@@ -122,7 +126,8 @@ def _train_segment(arm: dict, marks: list[int], start: int, stop: int) -> None:
              "--out", str(work / names["out"]), "--dynamics", str(work / names["dynamics"]),
              "--save-table", str(work / names["table"]),
              "--resume-from", str(directory / f"table-{start}h.npz"),
-             "--resume-hands", str(start)],
+             "--resume-hands", str(start),
+             *(["--trust-unrecorded"] if start == UNRECORDED_HANDS else [])],
             check=True,
         )
         for name in names.values():
@@ -131,11 +136,11 @@ def _train_segment(arm: dict, marks: list[int], start: int, stop: int) -> None:
     volume.commit()
     print(json.dumps({"arm": arm["name"], "segment_done": stop}), flush=True)
 
-def _claim(directory: Path) -> None:
-    """Record this call's id as the arm's owner, committed, so `main` and `status` can find it."""
+def _claim(directory: Path, call_id: str | None = None) -> None:
+    """Record a call (this one by default) as the arm's owner, committed, for `main` and `status`."""
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "claim.json").write_text(json.dumps(
-        {"call": modal.current_function_call_id(), "at": time.time()}))
+        {"call": call_id or modal.current_function_call_id(), "at": time.time()}))
     volume.commit()
 
 def claim_state(directory: Path) -> str:
@@ -151,7 +156,7 @@ def claim_state(directory: Path) -> str:
     call = modal.FunctionCall.from_id(json.loads(path.read_text())["call"])
     try:
         call.get(timeout=0)
-    except TimeoutError:
+    except (TimeoutError, modal.exception.TimeoutError):  # Modal's is not the builtin
         return "running"
     except Exception as error:  # the call's own failure, re-raised by get()
         return f"failed: {error}"
@@ -191,13 +196,15 @@ def main() -> None:
 
 @app.local_entrypoint()
 def status() -> None:
-    """Each arm's newest table and the marks its segments have graded so far."""
+    """Each arm's newest table, its finished segments and its claimed call's state."""
+    paths = [Path(entry.path) for entry in volume.listdir("/", recursive=True)]  # one listing
     for arm in _sweep().arms():
-        entries = [e.path for e in volume.listdir(arm.name)] if _exists(arm.name) else []
-        tables = sorted(int(Path(p).name[6:-5]) for p in entries if Path(p).name.startswith("table-"))
+        names = [p.name for p in paths if p.parent.name == arm.name]
+        tables = sorted(int(n[len("table-"):-len("h.npz")]) for n in names
+                        if n.startswith("table-") and n.endswith("h.npz"))
         print(f"{arm.name:24} newest table: {tables[-1] if tables else '—':>9}  segments: "
-              f"{sum(Path(p).name.endswith('h.jsonl') for p in entries)}  "
-              f"call: {_remote_claim_state(arm.name)}")
+              f"{sum(n.startswith('seg-') and n.endswith('h.jsonl') for n in names)}  "
+              f"call: {_remote_claim_state(arm.name) if 'claim.json' in names else 'unclaimed'}")
 
 def _remote_claim_state(name: str) -> str:
     """`claim_state` for an arm on the Volume, read from this machine."""
@@ -208,7 +215,3 @@ def _remote_claim_state(name: str) -> str:
         except FileNotFoundError:
             pass
         return claim_state(local)
-
-def _exists(name: str) -> bool:
-    """Whether the Volume has a top-level entry called `name`."""
-    return any(e.path == name for e in volume.listdir("/"))
