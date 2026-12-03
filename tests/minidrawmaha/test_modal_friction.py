@@ -111,3 +111,20 @@ def test_main_skips_an_arm_whose_claimed_call_is_still_running(launcher, monkeyp
     assert launcher.claim_state(directory) == "finished"
     (directory / "claim.json").unlink()
     assert launcher.claim_state(directory) == "unclaimed"
+
+def test_a_call_trains_past_the_sweep_to_a_larger_target(launcher, monkeypatch):
+    table(launcher, 5_000_000)
+    done = []
+
+    def train(arm, marks, start, stop):
+        done.append((start, stop))
+        launcher.clock["now"] += 3600
+        table(launcher, stop)
+
+    monkeypatch.setattr(launcher, "_train_segment", train)
+    assert "done at 7,000,000" in launcher.run_arm(ARM, [5_000_000, 6_000_000, 7_000_000], 7_000_000)
+    assert done == [(5_000_000, 6_000_000), (6_000_000, 7_000_000)]
+
+def test_extended_marks_add_one_per_segment_past_the_sweep(launcher):
+    assert launcher.marks_to((1_000_000, 5_000_000), 7_000_000) == [1_000_000, 5_000_000, 6_000_000, 7_000_000]
+    assert launcher.marks_to((1_000_000, 5_000_000), 5_000_000) == [1_000_000, 5_000_000]

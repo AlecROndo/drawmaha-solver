@@ -3,6 +3,7 @@
     uv run --with modal modal deploy scripts/minidrawmaha/modal_friction.py             # once, and after any code change
     uv run --with modal modal volume put drawmaha-friction runs/friction-10m/<arm>-1000000h.npz <arm>/table-1000000h.npz
     uv run --with modal modal run scripts/minidrawmaha/modal_friction.py::main          # spawn every unfinished arm
+    uv run --with modal modal run scripts/minidrawmaha/modal_friction.py::main --rule lcfr --target 20000000   # extend one rule
     uv run --with modal modal run scripts/minidrawmaha/modal_friction.py::status        # where each arm stands
     uv run --with modal modal volume get drawmaha-friction <arm>/ runs/friction-modal/
 
@@ -76,11 +77,11 @@ image = (
 # ---------------------------------------------------------------------------
 
 @app.function(image=image, cpu=1.0, memory=6144, timeout=MODAL_CAP_S, volumes={str(ROOT): volume})
-def run_arm(arm: dict, marks: list[int]) -> str:
-    """Train one arm from its latest table to `TARGET_HANDS`, a segment at a time.
+def run_arm(arm: dict, marks: list[int], target: int = TARGET_HANDS) -> str:
+    """Train one arm from its latest table to `target` hands per seat, a segment at a time.
 
-    In: the arm (`name`, `rule`, `mu`, `reset_hands`, `seed`, as `friction_sweep.Arm`)
-    and the sweep's grading marks in hands per seat. Out: a one-line summary.
+    In: the arm (`name`, `rule`, `mu`, `reset_hands`, `seed`, as `friction_sweep.Arm`),
+    the grading marks and the target, both in hands per seat. Out: a one-line summary.
     Purpose: the container body; it spawns its own continuation when the next
     segment would not finish inside the cap.
     """
@@ -92,14 +93,14 @@ def run_arm(arm: dict, marks: list[int]) -> str:
         start = latest_table(ROOT / arm["name"])
         if start is None:
             return f"{arm['name']}: no table on the Volume to resume from"
-        if start >= TARGET_HANDS:
+        if start >= target:
             return f"{arm['name']}: done at {start:,} hands"
         if time.monotonic() - started + 1.25 * (slowest or FIRST_SEGMENT_GUESS_S) > DEADLINE_S:
-            successor = run_arm.spawn(arm, marks)
+            successor = run_arm.spawn(arm, marks, target)
             _claim(ROOT / arm["name"], successor.object_id)  # no window where the arm looks free
             return f"{arm['name']}: continued in a new call from {start:,} hands"
         segment_started = time.monotonic()
-        stop = min(start + SEGMENT_HANDS, TARGET_HANDS)
+        stop = min(start + SEGMENT_HANDS, target)
         _train_segment(arm, marks, start, stop)
         slowest = max(slowest or 0.0, time.monotonic() - segment_started)
 
@@ -179,19 +180,32 @@ def _sweep():
     spec.loader.exec_module(module)
     return module
 
+def marks_to(base: tuple[int, ...], target: int) -> list[int]:
+    """The sweep's marks, then one every segment past its last mark up to `target` (hands per seat).
+
+    Purpose: a run extended past the sweep's end is still graded at every segment end.
+    """
+    return [*base, *range(base[-1] + SEGMENT_HANDS, target + 1, SEGMENT_HANDS)]
+
 @app.local_entrypoint()
-def main() -> None:
-    """Spawn one call per arm on the deployed app; an arm already at the target returns at once."""
+def main(rule: str = "", target: int = TARGET_HANDS) -> None:
+    """Spawn one call per arm (only `rule`'s arms when given, e.g. `--rule lcfr`) to `target` hands.
+
+    An arm already at the target returns at once; one with a live call is skipped.
+    """
     sweep = _sweep()
     deployed = modal.Function.from_name(APP, "run_arm")
+    marks = marks_to(sweep.MARKS, target)
     for arm in sweep.arms():
+        if rule and arm.rule != rule:
+            continue
         state = _remote_claim_state(arm.name)
         if state == "running":
             print(f"{arm.name}: a call is already running; skipped")
             continue
         payload = {"name": arm.name, "rule": arm.rule, "mu": arm.mu,
                    "reset_hands": arm.reset_hands, "seed": arm.seed}
-        call = deployed.spawn(payload, list(sweep.MARKS))
+        call = deployed.spawn(payload, marks, target)
         print(f"{arm.name}: spawned {call.object_id}")
 
 @app.local_entrypoint()
