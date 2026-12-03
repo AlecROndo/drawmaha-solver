@@ -191,9 +191,14 @@ def marks_to(base: tuple[int, ...], target: int) -> list[int]:
 def main(rule: str = "", target: int = TARGET_HANDS) -> None:
     """Spawn one call per arm (only `rule`'s arms when given, e.g. `--rule lcfr`) to `target` hands.
 
-    An arm already at the target returns at once; one with a live call is skipped.
+    An arm already at the target returns at once; one with a live call is skipped
+    (and stays where it is), so extend a rule only after its arms finished the sweep.
+    A rule name no arm uses is refused rather than spawning nothing.
     """
     sweep = _sweep()
+    rules = {arm.rule for arm in sweep.arms()}
+    if rule and rule not in rules:
+        raise SystemExit(f"--rule {rule!r}: the sweep's rules are {sorted(rules)}")
     deployed = modal.Function.from_name(APP, "run_arm")
     marks = marks_to(sweep.MARKS, target)
     for arm in sweep.arms():

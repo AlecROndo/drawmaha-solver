@@ -128,3 +128,16 @@ def test_a_call_trains_past_the_sweep_to_a_larger_target(launcher, monkeypatch):
 def test_extended_marks_add_one_per_segment_past_the_sweep(launcher):
     assert launcher.marks_to((1_000_000, 5_000_000), 7_000_000) == [1_000_000, 5_000_000, 6_000_000, 7_000_000]
     assert launcher.marks_to((1_000_000, 5_000_000), 5_000_000) == [1_000_000, 5_000_000]
+
+def test_main_spawns_only_the_chosen_rule_to_the_target(launcher, monkeypatch):
+    monkeypatch.setattr(launcher, "_remote_claim_state", lambda name: "finished")
+    deployed = launcher.modal.Function.from_name.return_value
+    deployed.spawn.reset_mock()
+    launcher.main(rule="lcfr", target=7_000_000)
+    calls = deployed.spawn.call_args_list
+    assert calls and all(c.args[0]["rule"] == "lcfr" for c in calls)
+    assert all(c.args[2] == 7_000_000 and c.args[1][-2:] == [6_000_000, 7_000_000] for c in calls)
+
+def test_main_refuses_a_rule_no_arm_uses(launcher):
+    with pytest.raises(SystemExit, match="cfrplus"):
+        launcher.main(rule="cfrplus")

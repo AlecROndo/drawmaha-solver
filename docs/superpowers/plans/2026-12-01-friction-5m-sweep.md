@@ -52,3 +52,15 @@ hands, it was cut to 5M and moved to Modal, resuming each arm from its 1M table.
 - [ ] Commit the grades and dynamics under `figures/rung3/friction_5m/` (stitched:
   local to 1M, Modal past it), naming the writing command in `figures/AGENTS.md`,
   and rewrite the PR title and body from the findings when the runs finish.
+
+## Extension: LCFR to 20M (2026-12-03)
+
+Why: without friction, LCFR's average overtakes its current strategy between 10M and 20M hands
+(rung-3 tables, seed 0: average/current 1.22 at 10M, 0.80 at 20M). The 5M sweep ended before that
+regime, which is the one friction is designed for. So the eight LCFR arms continue from their 5M
+tables to 20M, graded (current and average) at every 1M:
+
+    uv run --with modal modal deploy scripts/minidrawmaha/modal_friction.py
+    uv run --with modal modal run scripts/minidrawmaha/modal_friction.py::main --rule lcfr --target 20000000
+
+The CFR+ arms stop at 5M.
