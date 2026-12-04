@@ -221,8 +221,10 @@ def _claim(run_dir: Path) -> None:
     _beat(run_dir)
 
 def _beat(run_dir: Path) -> None:
-    """Write this container's heartbeat: the claim, refreshed at every save."""
-    (run_dir / "owner.json").write_text(json.dumps({"task": _task_id(), "heartbeat": _now()}))
+    """Write this container's heartbeat: the claim, refreshed at every save; atomic, so a reader never sees half a file."""
+    temporary = run_dir / "owner.json.tmp"
+    temporary.write_text(json.dumps({"task": _task_id(), "heartbeat": _now()}))
+    os.replace(temporary, run_dir / "owner.json")
 
 @contextmanager
 def _heartbeat(run_dir: Path, every_s: float = BEAT_S):
@@ -249,8 +251,11 @@ def _heartbeat(run_dir: Path, every_s: float = BEAT_S):
     finally:
         done.set()
         thread.join()
-        _beat(run_dir)
-        volume.commit()
+        try:
+            _beat(run_dir)
+            volume.commit()
+        except Exception as error:  # never mask the body's own error; a lost grade is re-graded on relaunch
+            print(f"{run_dir.name}: final heartbeat failed: {error!r}")
 
 def _release(run_dir: Path) -> None:
     """Drop the claim and commit, so the continuation (or a relaunch) takes the run at once."""
@@ -286,7 +291,7 @@ def progress(text: str) -> dict:
 @app.local_entrypoint()
 def status() -> None:
     """Print every run on the Volume: its iteration, its training hours, whether it last stopped, whether it is graded."""
-    graded = {Path(entry.path).stem for entry in _listdir("grades")}
+    graded = {Path(entry.path).stem: _marks_graded(entry.path) for entry in _listdir("grades")}
     for entry in sorted(_listdir("runs"), key=lambda e: e.path):
         name = Path(entry.path).name
         try:
@@ -294,8 +299,13 @@ def status() -> None:
         except MISSING:
             text = ""
         line = progress(text)
-        flag = "graded" if name in graded else ("stopped" if line["stopped"] else "")
+        flag = f"graded {graded[name]}" if name in graded else ("stopped" if line["stopped"] else "")
         print(f"{name:24s} t = {line['t']:3d}  {line['seconds'] / 3600:5.1f} h  {line['time']}  {flag}")
+
+def _marks_graded(path: str) -> int:
+    """How many marks a grade file on the Volume holds: it is written mark by mark, so a run still grading shows fewer than five."""
+    held = json.loads(b"".join(volume.read_file(path)))
+    return len({key.split("/")[1] for key in held})
 
 def _listdir(path: str) -> list:
     """The Volume's entries under `path`, or none before the first run has written it."""

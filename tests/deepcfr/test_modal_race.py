@@ -256,6 +256,12 @@ def test_pull_writes_every_grade_file_where_the_analysis_reads_them(race, tmp_pa
     assert {p.name: p.read_bytes() for p in dest.iterdir()} == files
 
 
+def test_marks_graded_counts_distinct_marks_not_entries(race):
+    held = {"deep/10/exact": {}, "deep/10/current": {}, "deep/20/exact": {}, "deep/20/current": {}}
+    race.volume.read_file.side_effect = lambda path: iter([json.dumps(held).encode()])
+    assert race._marks_graded("grades/table-line-s0.json") == 2
+
+
 def test_pull_before_any_grade_reports_none(race, tmp_path):
     race.volume.listdir.side_effect = race.modal.exception.NotFoundError("grades")
     assert race.pull(dest=str(tmp_path / "figures")) == []
