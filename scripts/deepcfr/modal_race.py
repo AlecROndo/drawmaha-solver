@@ -24,18 +24,19 @@ net run is about thirty, past Modal's 24-hour cap, so `run_deep` stops an
 hour before it (`DEADLINE_S`), saves, and the container spawns its own
 continuation, which resumes from `resume/`. A run that reaches its target
 too late to grade inside the cap (`GRADE_BY_S`) hands the grading to a
-continuation the same way: it finds the run done and grades. Every save,
-and every ten minutes while grading (an hour at the net tier with no save
-to beat from), commits the Volume and refreshes a heartbeat in
-`owner.json`; a second container on a run with a fresh heartbeat refuses,
+continuation the same way: it finds the run done and grades. Every save
+commits the Volume and refreshes a heartbeat, and so does a thread every
+ten minutes while grading, which has no save to beat from and takes about
+an hour at the net tier. The heartbeat lives in `owner.json`; a second
+container on a run with a fresh heartbeat refuses,
 so a relaunch of a live cell is refused and a relaunch of a dead one
 resumes it. The claim is advisory, not atomic: it is a read then a write on
 a last-writer-wins Volume, so two launches of one cell within a minute of
 each other could both take it. The launcher's own continuation releases
 before it spawns, so only a hand relaunch can race, and one waits for
-`status` to show the run stopped. A crash releases the claim; a continuation that made no
-progress raises instead of respawning, so a run that cannot move never
-spends containers in a loop.
+`status` to show the run stopped. A crash releases the claim; a
+continuation that made no progress raises instead of respawning, so a run
+that cannot move never spends containers in a loop.
 
 **One shape for both tiers.** Ten cores and 32 GB: eight walk workers and
 the parent, or the net tier's eight refit threads while the workers idle,
@@ -161,7 +162,7 @@ def race_run(tier: str, arm: str, seed: int, target: int) -> int:
     releases the claim and spawns its own continuation with the same
     arguments, unless it made no progress, which raises; otherwise it grades
     every kept mark into the run's grade file under a heartbeat and
-    releases. Any crash releases the claim before it propagates.
+    releases. Any crash once the claim is committed releases it before it propagates.
     """
     run = experiment.matrix(tier, [arm], [seed], workers=WORKERS)[0]
     run_dir = _runs() / run.name
@@ -194,7 +195,10 @@ def race_run(tier: str, arm: str, seed: int, target: int) -> int:
         except Exception as error:  # a failed release must not hide why the run failed
             print(f"{run.name}: release failed after the run raised: {error!r}")
         raise
-    _release(run_dir)
+    try:
+        _release(run_dir)
+    except Exception as error:  # the grade is on the Volume already (the heartbeat's last commit); a stale claim lapses
+        print(f"{run.name}: release failed after grading: {error!r}")
     return reached
 
 def _reached(run_dir: Path) -> int:
@@ -299,7 +303,7 @@ def status() -> None:
         except MISSING:
             text = ""
         line = progress(text)
-        flag = f"graded {graded[name]}" if name in graded else ("stopped" if line["stopped"] else "")
+        flag = f"graded {graded[name]}/{len(experiment.RACE_GRID)}" if name in graded else ("stopped" if line["stopped"] else "")
         print(f"{name:24s} t = {line['t']:3d}  {line['seconds'] / 3600:5.1f} h  {line['time']}  {flag}")
 
 def _marks_graded(path: str) -> int:

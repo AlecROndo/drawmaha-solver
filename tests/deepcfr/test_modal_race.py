@@ -220,6 +220,15 @@ def test_a_failed_beat_does_not_stop_the_heartbeat(race, tmp_path):
     assert len(commits) >= 2
 
 
+def test_a_failed_final_beat_does_not_mask_the_bodys_error(race, tmp_path):
+    run_dir = tmp_path / "table-line-s0"
+    run_dir.mkdir()
+    race.volume.commit.side_effect = OSError("commit failed")
+    with pytest.raises(ValueError, match="grading broke"):
+        with race._heartbeat(run_dir, every_s=60):
+            raise ValueError("grading broke")
+
+
 def test_a_failed_release_does_not_hide_the_runs_own_error(race, monkeypatch):
     def boom(*args, **kwargs):
         raise ValueError("the real error")
