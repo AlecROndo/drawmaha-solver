@@ -15,7 +15,10 @@ loop itself is complete. On top of it sits the targeted-sampling plan's
 boost: `targeting` decides which rows to boost, and `boost` is the stage
 `train.step` runs between each seat's walks and the merge — one sampled
 boosted row per target, at the weight the walk's samples would have
-carried. What remains of that plan is the race (its PR 5).
+carried. The race (its PR 5) is pre-registered in
+`docs/notes/targeting-preregistration.md` and launched by
+`scripts/deepcfr/targeting_experiment.py`; its table tier runs the loop
+under `table_learner`, with no network.
 
 ## Rules
 
@@ -54,6 +57,16 @@ carried. What remains of that plan is the race (its PR 5).
   walk rows from boosted rows by weight alone, and half a treatment would
   bias the row. σ for the boost is read from the collector's table right
   after the phase's `learner.write`, the same array the walks read.
+- **The table learner is the race's table tier, and it equals the oracle
+  only while nothing is evicted.** `table_learner.TableLearner` keeps
+  LCFR's running total and banks only the rows appended to a seat's
+  memory since its last fit (continuing the model `write` last saw, which
+  the loop writes before every fit, a resume included); `OracleLearner`
+  re-sums the whole memory every phase, 23 s at 34M rows, and stays the
+  tests' pin. Once a memory is full the reservoir overwrites rows and an
+  appended-rows bank is wrong, so `fit` refuses a memory at its capacity by
+  name. Its model is a 200 MB regret array, so a table run passes
+  `run_deep(keep_nets=False)`: models at the marks and the resume only.
 - **torch is optional and stays optional.** The loop never names torch;
   `NetLearner` imports `fit`, `materialise` and `net` inside its methods.
   Every test that needs torch opens with `pytest.importorskip("torch")`, and
@@ -142,8 +155,11 @@ hands the loop a `boost.Boost`, which the loop requires whenever
 finishes the iteration and saves. Measured per-iteration timings are in
 `train.py`'s docstring, not here. On Modal the
 same loop is `scripts/deepcfr/modal_rung4.py`; a grid mark is graded three
-ways by its `grade_mark_dir` — the exact average's sums, Π fit fresh on the
+ways by `minidrawmaha/answer/marks.py` (`grade_mark`, which the Modal script
+still calls `grade_mark_dir`) — the exact average's sums, Π fit fresh on the
 mark's policy memory, and the current iterate over the mark's nets — into
-`figures/rung4/grades.json`, which `deep-analysis` reads. The grader needs
+`figures/rung4/grades.json`, which `deep-analysis` reads; given a table
+learner and the columns `exact` and `current`, the same grader grades a
+race's table-tier mark without torch. The grader needs
 `NetLearner.fit_config` (Π's fit shares the run's refit config) and nothing
 else of this package that the loop does not already expose.

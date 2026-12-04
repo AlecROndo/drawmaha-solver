@@ -8,7 +8,7 @@ walk itself does not change: `materialise` writes each net's outputs into
 the table's regret slots, so rung 3's `traverse` plays the net's strategy
 through the same `RegretMatcher.strategy()` it always read.
 
-Eleven modules, one concern each:
+Twelve modules, one concern each:
 
 - `net`: the MLP, chunked prediction into NumPy, and the save file.
 - `materialise`: two seats' nets into `cumulative_regret`, Deep CFR's
@@ -32,6 +32,9 @@ Eleven modules, one concern each:
 - `targeting`: which rows the targeted-sampling boost aims at — groups at
   four granularities, a leak × noise score, a frozen target set drawn
   without replacement — fed a leak it never measures itself.
+- `table_learner`: the race's table tier — LCFR's running bank over the
+  memory behind the same `Learner` seam, so the loop runs with no network
+  and only the sampling differs between arms.
 - `boost`: the stage `train.step` runs between a seat's walks and the merge —
   one sampled boosted row per targeted row, offered after the walk's rows at
   the weight they would have carried, the walk's rows there turned down to
@@ -39,7 +42,7 @@ Eleven modules, one concern each:
 
 `net`, `materialise`, `fit` and `policy` need torch, which the default
 install leaves out: install the `deep` extra (`uv sync --extra deep`).
-`reservoir`, `collect`, `train`, `average`, `targeting` and `boost` are NumPy only
+`reservoir`, `collect`, `train`, `average`, `targeting`, `boost` and `table_learner` are NumPy only
 (`train`, `policy` and `distill` import torch inside their functions, when a real
 run asks for it).
 Nothing outside this package imports torch, so the default test suite runs

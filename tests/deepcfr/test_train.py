@@ -1282,3 +1282,20 @@ def test_the_rule_is_part_of_the_run():
         DeepConfig(rule="vanilla")
     with pytest.raises(ValueError, match="rule"):
         require_same_run(DeepConfig(), DeepConfig(rule="dcfr"))
+
+# ---------------------------------------------------------------------------
+# keep_nets
+# ---------------------------------------------------------------------------
+
+def test_keep_nets_false_writes_no_net_outside_marks_and_the_resume(tmp_path):
+    run = drive(tmp_path, 5, keep_nets=False)
+    assert run.t == 5
+    assert not (tmp_path / "nets").exists()
+    mark = tmp_path / MARKS / mark_name(4)
+    assert mark.exists() and loaded(tmp_path, MARKS, mark_name(4)).nets[0] is not None
+    assert all(not any(w.startswith("nets/") for w in line["wrote"]) for line in lines(tmp_path))
+    assert (tmp_path / RESUME / STATE).exists()
+
+def test_keep_nets_defaults_to_every_iteration(tmp_path):
+    drive(tmp_path, 3)
+    assert sorted(p.name for p in (tmp_path / "nets").iterdir()) == sorted(net_name(s, t) for s in (0, 1) for t in (1, 2, 3))

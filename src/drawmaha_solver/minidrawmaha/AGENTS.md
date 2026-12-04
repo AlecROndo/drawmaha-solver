@@ -27,7 +27,11 @@ Three subpackages, and one module that stays alone on purpose:
   `deal_pack` (`minidraw-deals`, the `/rung3` trainer's pack), `range_export`
   (`minidraw-ranges`, the `/solver` export), `releases` (the catalogue both
   exporters read: every released strategy, its digest, and where its grade
-  is recorded).
+  is recorded), and `marks` (the grading of one kept mark of a rung-4 run
+  into its exact average, Π and current iterate, given the learner and the
+  columns; the Modal launcher, the local grade and the targeted-sampling race
+  all call it, and it lives here rather than under `deepcfr/` because it
+  grades).
 - `exploitability.py` — the exact meter. It imports `rules/` only, nothing
   from `solver/`, and stays at this level to make that visible.
 
