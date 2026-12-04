@@ -213,9 +213,10 @@ def _reached(run_dir: Path) -> int:
 def _claim(run_dir: Path) -> None:
     """Take the run in `run_dir`, or raise if another container's heartbeat on it is fresh.
 
-    A heartbeat older than `STALE_S`, or this container's own, is taken: a
-    container killed mid-run leaves its heartbeat behind, and a relaunch by
-    hand (no retries are configured) must be able to resume it.
+    A heartbeat older than `STALE_S`, or this call's own, is taken: Modal
+    restarts a preempted input under the same call, which resumes at once,
+    and a heartbeat left by a container killed outright lapses for a relaunch
+    by hand.
     """
     owner = run_dir / "owner.json"
     if owner.exists():
@@ -267,8 +268,15 @@ def _release(run_dir: Path) -> None:
     volume.commit()
 
 def _task_id() -> str:
-    """This container's Modal task id, the name a claim is held under; never defaulted, so two containers never share one."""
-    return os.environ["MODAL_TASK_ID"]
+    """The Modal function call this container serves: the name a claim is held under.
+
+    The call id, not the container's task id: Modal restarts a preempted
+    input in a new container under the same call, and keyed by container
+    that restart found the dead container's fresh heartbeat and refused
+    (five preemptions in the race's first three hours on 2026-12-03 left
+    four cells stopped). A continuation or a relaunch is a new call.
+    """
+    return modal.current_function_call_id()
 
 # ---------------------------------------------------------------------------
 # Status and pull

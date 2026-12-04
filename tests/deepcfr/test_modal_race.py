@@ -53,7 +53,7 @@ def race(monkeypatch, tmp_path):
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "ROOT", tmp_path)
     monkeypatch.setattr(module, "_now", lambda: NOW)
-    monkeypatch.setenv("MODAL_TASK_ID", "ta-me")
+    module.modal.current_function_call_id = lambda: "ta-me"
     yield module
     sys.modules.pop(spec.name, None)
 
@@ -103,6 +103,15 @@ def test_a_fresh_claim_by_another_container_is_refused_and_a_stale_one_taken(rac
     (run_dir / "owner.json").write_text(json.dumps({"task": "ta-other", "heartbeat": NOW - race.STALE_S - 1}))
     race._claim(run_dir)
     assert json.loads((run_dir / "owner.json").read_text()) == {"task": "ta-me", "heartbeat": NOW}
+
+
+def test_a_preempted_containers_restart_takes_its_own_fresh_claim(race, tmp_path):
+    """Modal restarts a preempted input in a new container under the same call id; the claim must not lock it out."""
+    run_dir = tmp_path / "table-line-s0"
+    run_dir.mkdir()
+    (run_dir / "owner.json").write_text(json.dumps({"task": "ta-me", "heartbeat": NOW - 60}))
+    race._claim(run_dir)
+    assert json.loads((run_dir / "owner.json").read_text())["task"] == "ta-me"
 
 
 # ---------------------------------------------------------------------------
