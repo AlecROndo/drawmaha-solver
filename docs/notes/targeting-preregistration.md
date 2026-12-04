@@ -226,3 +226,11 @@ would have to be measured as a pair first. `--grade-only` in a second process ca
 finished run while the next trains, which overlaps the 12 grading hours with training at the
 cost of that slowdown. The net tier's hours above stand, each run plus about 5 marks × 3
 grades × 4.5 min ≈ 1.1 h of grading.
+
+**2026-12-03, Alec's decisions on the open items (before any graded run).** Item 1: the race
+runs on Modal, both tiers (`scripts/deepcfr/modal_race.py`, one container per run, W = 8 as on
+the Mac so each cell is the cell the Mac would train). Item 2: `line_r2` joins the table matrix,
+so the table tier is six arms × three seeds, 18 runs. Item 5: every cell at once, one container
+each; the cross-container slowdown measured on the Mac does not arise, since no two runs share a
+machine. Items 3 and 4 are unchanged: equal wall clock stays secondary, and the LCFR 20M run is
+not waited for. The net tier runs `none`, `random` and the table tier's qualifiers, as above.

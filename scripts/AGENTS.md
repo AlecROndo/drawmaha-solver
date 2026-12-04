@@ -34,7 +34,10 @@ docstring opens with the exact command to run it.
   `deepcfr.table_learner`, the net tier the ÷ √pot config), `targeting_variance.py`,
   the per-row σ_b² against σ_w² / (K · p) at a mark's targeted rows, and
   `targeting_analysis.py`, the pre-registered verdict and figures read from
-  those files alone. The Modal launcher grades a mark through
+  those files alone; `modal_race.py`, the same cells on Modal, one
+  container per run on the Volume `drawmaha-race`, each calling
+  `targeting_experiment.py`'s own `train` and `grade`, with `status` and
+  `pull` (the grade files into figures/rung4/targeting/). The Modal launcher grades a mark through
   `src/drawmaha_solver/minidrawmaha/answer/marks.py`, which the race shares.
 
 ## Rules
@@ -42,7 +45,7 @@ docstring opens with the exact command to run it.
 - **Tests find scripts by path.** `tests/minidrawmaha/test_modal_rung3.py`,
   `tests/deepcfr/test_modal_rung4.py`, `tests/deepcfr/test_train.py`,
   `tests/deepcfr/test_targeting_refresh.py`, `tests/deepcfr/test_targeting_experiment.py`,
-  `tests/deepcfr/test_targeting_variance.py` and `tests/deepcfr/test_targeting_analysis.py` load
+  `tests/deepcfr/test_targeting_variance.py`, `tests/deepcfr/test_targeting_analysis.py` and `tests/deepcfr/test_modal_race.py` load
   a script with `importlib` (registered in `sys.modules` first when the
   script defines a dataclass, whose string annotations resolve through it), and
   `tests/test_vercel_config.py` reads the `rungs=(…)` list out of

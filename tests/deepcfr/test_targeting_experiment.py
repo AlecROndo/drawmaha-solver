@@ -93,7 +93,7 @@ def test_an_unknown_arm_or_tier_is_refused_by_name(experiment, bad):
 def test_train_hands_the_loop_a_boost_only_for_an_aimed_arm(experiment, monkeypatch, tmp_path):
     calls = []
 
-    def fake_run_deep(out, config, *, target, learner, observers, boost, keep_nets, log):
+    def fake_run_deep(out, config, *, target, learner, observers, boost, keep_nets, log, deadline_s, commit):
         calls.append(dict(out=out, config=config, target=target, learner=learner, observers=observers, boost=boost, keep_nets=keep_nets))
         return "the run"
 
@@ -109,6 +109,17 @@ def test_train_hands_the_loop_a_boost_only_for_an_aimed_arm(experiment, monkeypa
     assert refresher.spec == experiment.ARMS["line"] and refresher.walks == TINY["walks"] and refresher.seed == 0
     assert refresher.average is second["observers"][0]  # the leak is measured on the run's own exact average
     assert second["keep_nets"] is False
+
+def test_train_hands_the_deadline_and_the_commit_to_the_loop_and_defaults_to_neither(experiment, monkeypatch, tmp_path):
+    """The Modal launcher stops a run before the 24-hour cap and commits its Volume at each save; a Mac run does neither."""
+    calls = []
+    monkeypatch.setattr(experiment, "run_deep", lambda out, config, **kw: calls.append(kw))
+    run = experiment.matrix("table", ("none",), (0,), **TINY)[0]
+    experiment.train(run, tmp_path, target=2, log=lambda _: None)
+    commit = lambda: None  # noqa: E731
+    experiment.train(run, tmp_path, target=2, log=lambda _: None, deadline_s=60.0, commit=commit)
+    assert calls[0]["deadline_s"] is None
+    assert calls[1]["deadline_s"] == 60.0 and calls[1]["commit"] is commit
 
 def test_the_net_tier_keeps_every_net(experiment, monkeypatch, tmp_path):
     calls = []

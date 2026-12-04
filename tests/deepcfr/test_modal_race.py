@@ -1,0 +1,183 @@
+"""The race's Modal launcher without Modal: the launch, the claim, the train-then-grade container, the pull.
+
+`scripts/deepcfr/modal_race.py` imports `modal` at the top, so the module is
+loaded with a stand-in whose decorators hand the functions back unchanged,
+as `tests/deepcfr/test_modal_rung4.py` does (restated: test modules never
+import one another). Training and grading are `targeting_experiment`'s own
+`train` and `grade`, tested there; here they are stubbed, and what is tested
+is the launcher's bookkeeping around them: a bad arm refused before any
+spawn, one container per cell, a live claim refused, a run past the deadline
+handed to a continuation instead of graded, a finished run graded into the
+Volume's grade directory, and the pull writing those files where
+`targeting_analysis.py` reads them.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "deepcfr" / "modal_race.py"
+NOW = 1_000_000.0
+
+
+class FakeApp:
+    """`modal.App` whose decorators return the function itself."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def function(self, **options):
+        return lambda function: function
+
+    def local_entrypoint(self):
+        return lambda function: function
+
+
+@pytest.fixture
+def race(monkeypatch, tmp_path):
+    """The launcher loaded under a stand-in `modal`, its Volume root moved to a temp dir and its clock fixed."""
+    fake_modal = mock.MagicMock()
+    fake_modal.App = FakeApp
+    fake_modal.exception.NotFoundError = type("NotFoundError", (Exception,), {})
+    monkeypatch.setitem(sys.modules, "modal", fake_modal)
+    spec = importlib.util.spec_from_file_location("modal_race_under_test", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "_now", lambda: NOW)
+    monkeypatch.setenv("MODAL_TASK_ID", "ta-me")
+    yield module
+    sys.modules.pop(spec.name, None)
+
+
+# ---------------------------------------------------------------------------
+# Launching
+# ---------------------------------------------------------------------------
+
+
+def test_launch_spawns_one_container_per_cell_seed_major(race):
+    spawned = []
+    race.modal.Function.from_name.return_value.spawn.side_effect = lambda *a: spawned.append(a)
+    race.launch(tier="table", arms="none,line", seeds="0,1", target=200)
+    assert spawned == [
+        ("table", "none", 0, 200),
+        ("table", "line", 0, 200),
+        ("table", "none", 1, 200),
+        ("table", "line", 1, 200),
+    ]
+
+
+def test_launch_all_means_every_arm_including_the_round_two_line(race):
+    spawned = []
+    race.modal.Function.from_name.return_value.spawn.side_effect = lambda *a: spawned.append(a)
+    race.launch(tier="table", arms="all", seeds="0", target=200)
+    assert [arm for _, arm, _, _ in spawned] == list(race.experiment.ARMS)
+    assert "line_r2" in race.experiment.ARMS
+
+
+def test_launch_refuses_an_unknown_arm_before_any_spawn(race):
+    with pytest.raises(ValueError, match="exact"):
+        race.launch(tier="table", arms="none,exact", seeds="0", target=200)
+    race.modal.Function.from_name.return_value.spawn.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# The claim
+# ---------------------------------------------------------------------------
+
+
+def test_a_fresh_claim_by_another_container_is_refused_and_a_stale_one_taken(race, tmp_path):
+    run_dir = tmp_path / "table-line-s0"
+    run_dir.mkdir()
+    (run_dir / "owner.json").write_text(json.dumps({"task": "ta-other", "heartbeat": NOW - 60}))
+    with pytest.raises(RuntimeError, match="ta-other"):
+        race._claim(run_dir)
+    (run_dir / "owner.json").write_text(json.dumps({"task": "ta-other", "heartbeat": NOW - race.STALE_S - 1}))
+    race._claim(run_dir)
+    assert json.loads((run_dir / "owner.json").read_text()) == {"task": "ta-me", "heartbeat": NOW}
+
+
+# ---------------------------------------------------------------------------
+# The container: train, then grade or continue
+# ---------------------------------------------------------------------------
+
+
+def stub_experiment(race, monkeypatch, *, reached: int):
+    """`train` returns a run at `reached`; `grade` records its call. Returns the call log."""
+    calls = []
+
+    def train(run, out, *, target, log, deadline_s, commit):
+        calls.append(("train", run.name, out, target, deadline_s))
+        commit()
+        return SimpleNamespace(t=reached)
+
+    def grade(run, run_dir, grades_path, *, leak_at):
+        calls.append(("grade", run.name, run_dir, grades_path, leak_at))
+
+    monkeypatch.setattr(race.experiment, "train", train)
+    monkeypatch.setattr(race.experiment, "grade", grade)
+    return calls
+
+
+def test_a_run_that_reaches_its_target_is_graded_into_the_volumes_grade_directory(race, monkeypatch, tmp_path):
+    calls = stub_experiment(race, monkeypatch, reached=200)
+    race.race_run = mock.MagicMock(side_effect=race.race_run)
+    assert race.race_run("table", "line", 0, 200) == 200
+    assert calls == [
+        ("train", "table-line-s0", tmp_path / "runs", 200, race.DEADLINE_S),
+        ("grade", "table-line-s0", tmp_path / "runs" / "table-line-s0", tmp_path / "grades" / "table-line-s0.json", 200),
+    ]
+    assert not (tmp_path / "runs" / "table-line-s0" / "owner.json").exists()  # released
+    race.race_run.spawn.assert_not_called()
+
+
+def test_a_run_stopped_by_the_deadline_spawns_its_continuation_and_is_not_graded(race, monkeypatch, tmp_path):
+    calls = stub_experiment(race, monkeypatch, reached=120)
+    race.race_run = mock.MagicMock(side_effect=race.race_run)
+    assert race.race_run("net", "none", 1, 200) == 120
+    assert [c[0] for c in calls] == ["train"]
+    race.race_run.spawn.assert_called_once_with("net", "none", 1, 200)
+
+
+def test_a_run_finished_too_late_to_grade_hands_the_grading_to_a_continuation(race, monkeypatch, tmp_path):
+    calls = stub_experiment(race, monkeypatch, reached=200)
+    race.race_run = mock.MagicMock(side_effect=race.race_run)
+    clock = iter([0.0, race.GRADE_BY_S + 1])
+    monkeypatch.setattr(race.time, "monotonic", lambda: next(clock))
+    race.race_run("net", "line", 2, 200)
+    assert [c[0] for c in calls] == ["train"]
+    race.race_run.spawn.assert_called_once_with("net", "line", 2, 200)
+
+
+# ---------------------------------------------------------------------------
+# Status and pull
+# ---------------------------------------------------------------------------
+
+
+def test_progress_reads_the_last_iteration_and_whether_it_stopped(race):
+    text = "\n".join(
+        [
+            json.dumps({"t": 1, "seconds": {"iteration": 9.0}, "time": "a"}),
+            json.dumps({"t": 2, "seconds": {"iteration": 9.5}, "time": "b"}),
+            json.dumps({"stopped": True, "t": 2, "time": "c"}),
+        ]
+    )
+    assert race.progress(text) == {"t": 2, "seconds": 18.5, "stopped": True, "time": "c"}
+    assert race.progress("") == {"t": 0, "seconds": 0.0, "stopped": False, "time": None}
+
+
+def test_pull_writes_every_grade_file_where_the_analysis_reads_them(race, tmp_path):
+    files = {"table-none-s0.json": b'{"a": 1}\n', "table-line-s0.json": b'{"b": 2}\n'}
+    race.volume.listdir.return_value = [SimpleNamespace(path=f"grades/{name}") for name in files]
+    race.volume.read_file.side_effect = lambda path: iter([files[Path(path).name]])
+    dest = tmp_path / "figures"
+    assert race.pull(dest=str(dest)) == sorted(files)
+    assert {p.name: p.read_bytes() for p in dest.iterdir()} == files
