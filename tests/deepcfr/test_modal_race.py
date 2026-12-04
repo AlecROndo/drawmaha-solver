@@ -171,7 +171,7 @@ def test_a_continuation_that_made_no_progress_is_not_respawned(race, monkeypatch
     run_dir.mkdir(parents=True)
     (run_dir / "progress.jsonl").write_text(json.dumps({"t": 120, "seconds": {"iteration": 1.0}}) + "\n")
     race.race_run = mock.MagicMock(side_effect=race.race_run)
-    with pytest.raises(RuntimeError, match="no progress"):
+    with pytest.raises(RuntimeError, match="without finishing an iteration"):
         race.race_run("net", "none", 1, 200)
     race.race_run.spawn.assert_not_called()
     assert not (run_dir / "owner.json").exists()
@@ -200,6 +200,34 @@ def test_the_heartbeat_beats_and_commits_while_grading(race, monkeypatch, tmp_pa
     with race._heartbeat(run_dir, every_s=0.01):
         race.time.sleep(0.1)
     assert len(commits) >= 3 and all(commits)
+
+
+def test_a_failed_beat_does_not_stop_the_heartbeat(race, tmp_path):
+    run_dir = tmp_path / "table-line-s0"
+    run_dir.mkdir()
+    outcomes = iter([OSError("volume busy")] + [None] * 100)
+
+    def commit():
+        outcome = next(outcomes)
+        if outcome is not None:
+            raise outcome
+        commits.append(1)
+
+    commits = []
+    race.volume.commit.side_effect = commit
+    with race._heartbeat(run_dir, every_s=0.01):
+        race.time.sleep(0.1)
+    assert len(commits) >= 2
+
+
+def test_a_failed_release_does_not_hide_the_runs_own_error(race, monkeypatch):
+    def boom(*args, **kwargs):
+        raise ValueError("the real error")
+
+    monkeypatch.setattr(race.experiment, "train", boom)
+    race.volume.commit.side_effect = [None, OSError("commit failed")]
+    with pytest.raises(ValueError, match="the real error"):
+        race.race_run("table", "line", 0, 200)
 
 
 # ---------------------------------------------------------------------------

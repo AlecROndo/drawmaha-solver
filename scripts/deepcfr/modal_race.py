@@ -28,8 +28,12 @@ continuation the same way: it finds the run done and grades. Every save,
 and every ten minutes while grading (an hour at the net tier with no save
 to beat from), commits the Volume and refreshes a heartbeat in
 `owner.json`; a second container on a run with a fresh heartbeat refuses,
-so a relaunch of a live cell is harmless and a relaunch of a dead one
-resumes it. A crash releases the claim; a continuation that made no
+so a relaunch of a live cell is refused and a relaunch of a dead one
+resumes it. The claim is advisory, not atomic: it is a read then a write on
+a last-writer-wins Volume, so two launches of one cell within a minute of
+each other could both take it. The launcher's own continuation releases
+before it spawns, so only a hand relaunch can race, and one waits for
+`status` to show the run stopped. A crash releases the claim; a continuation that made no
 progress raises instead of respawning, so a run that cannot move never
 spends containers in a loop.
 
@@ -89,11 +93,14 @@ MEMORY_GIB = 32
 MODAL_CAP_S = 24 * 3600
 DEADLINE_S = MODAL_CAP_S - 3600  # run_deep stops here; the last hour saves and spawns
 # A finished run grades on the same container only if it can finish inside
-# the cap: ten grades of ~5 min and the leak, about 1.1 h at the net tier.
+# the cap: at the net tier 5 marks × 3 columns × ~4.5 min and the ~3 min
+# leak, about 1.2 h (the table tier's 5 × 2 is about 0.8 h); 2 h leaves room.
 GRADE_BY_S = MODAL_CAP_S - 2 * 3600
-# A live run saves at every mark and every 30 minutes; an hour without a
-# heartbeat is a dead container.
-STALE_S = 60 * 60
+# A live run beats at every save: each mark and every `DeepConfig.save_every_s`
+# (30 min), but only at an iteration's end, and a random-arm refresh inside
+# one iteration is about an hour on Modal (the Mac's 17 min × ~3.6). Three
+# hours without a heartbeat is a dead container.
+STALE_S = 3 * 3600
 BEAT_S = 10 * 60  # the heartbeat's period while grading, well inside STALE_S
 
 app = modal.App(APP)
@@ -171,7 +178,10 @@ def race_run(tier: str, arm: str, seed: int, target: int) -> int:
     try:
         reached = experiment.train(run, _runs(), target=target, log=print, deadline_s=DEADLINE_S, commit=commit).t
         if reached < target and reached <= before:
-            raise RuntimeError(f"{run.name} made no progress from t = {before}: not respawning")
+            raise RuntimeError(
+                f"{run.name} stopped at t = {reached} without finishing an iteration past t = {before} "
+                "(deadline or signal): not respawning; relaunch by hand once the cause is known"
+            )
         if reached < target or time.monotonic() - started > GRADE_BY_S:
             _release(run_dir)
             race_run.spawn(tier, arm, seed, target)
@@ -179,7 +189,10 @@ def race_run(tier: str, arm: str, seed: int, target: int) -> int:
         with _heartbeat(run_dir):
             experiment.grade(run, run_dir, _grades() / f"{run.name}.json", leak_at=target)
     except BaseException:
-        _release(run_dir)
+        try:
+            _release(run_dir)
+        except Exception as error:  # a failed release must not hide why the run failed
+            print(f"{run.name}: release failed after the run raised: {error!r}")
         raise
     _release(run_dir)
     return reached
@@ -223,8 +236,11 @@ def _heartbeat(run_dir: Path, every_s: float = BEAT_S):
 
     def beat() -> None:
         while not done.wait(every_s):
-            _beat(run_dir)
-            volume.commit()
+            try:
+                _beat(run_dir)
+                volume.commit()
+            except Exception as error:  # one failed beat must not end them all and lapse the claim
+                print(f"{run_dir.name}: heartbeat failed, retrying in {every_s:.0f} s: {error!r}")
 
     thread = threading.Thread(target=beat, daemon=True)
     thread.start()
