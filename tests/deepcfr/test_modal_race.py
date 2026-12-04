@@ -149,12 +149,57 @@ def test_a_run_stopped_by_the_deadline_spawns_its_continuation_and_is_not_graded
 
 def test_a_run_finished_too_late_to_grade_hands_the_grading_to_a_continuation(race, monkeypatch, tmp_path):
     calls = stub_experiment(race, monkeypatch, reached=200)
+    clock = {"now": 0.0}
+    train = race.experiment.train
+
+    def slow_train(*args, **kwargs):
+        clock["now"] = race.GRADE_BY_S + 1  # training ate the hours grading needed
+        return train(*args, **kwargs)
+
+    monkeypatch.setattr(race.experiment, "train", slow_train)
+    monkeypatch.setattr(race.time, "monotonic", lambda: clock["now"])
     race.race_run = mock.MagicMock(side_effect=race.race_run)
-    clock = iter([0.0, race.GRADE_BY_S + 1])
-    monkeypatch.setattr(race.time, "monotonic", lambda: next(clock))
     race.race_run("net", "line", 2, 200)
     assert [c[0] for c in calls] == ["train"]
     race.race_run.spawn.assert_called_once_with("net", "line", 2, 200)
+
+
+def test_a_continuation_that_made_no_progress_is_not_respawned(race, monkeypatch, tmp_path):
+    """A container stopped before a single new iteration would otherwise respawn paid containers forever."""
+    stub_experiment(race, monkeypatch, reached=120)
+    run_dir = tmp_path / "runs" / "net-none-s1"
+    run_dir.mkdir(parents=True)
+    (run_dir / "progress.jsonl").write_text(json.dumps({"t": 120, "seconds": {"iteration": 1.0}}) + "\n")
+    race.race_run = mock.MagicMock(side_effect=race.race_run)
+    with pytest.raises(RuntimeError, match="no progress"):
+        race.race_run("net", "none", 1, 200)
+    race.race_run.spawn.assert_not_called()
+    assert not (run_dir / "owner.json").exists()
+
+
+@pytest.mark.parametrize("failing", ["train", "grade"])
+def test_a_crash_in_training_or_grading_releases_the_claim(race, monkeypatch, tmp_path, failing):
+    """Without the release, a relaunch would be refused for an hour by the dead container's own claim."""
+    stub_experiment(race, monkeypatch, reached=200)
+
+    def boom(*args, **kwargs):
+        raise OSError("disk")
+
+    monkeypatch.setattr(race.experiment, failing, boom)
+    with pytest.raises(OSError):
+        race.race_run("table", "line", 0, 200)
+    assert not (tmp_path / "runs" / "table-line-s0" / "owner.json").exists()
+
+
+def test_the_heartbeat_beats_and_commits_while_grading(race, monkeypatch, tmp_path):
+    """Grading a net run takes about an hour with no save to beat from; the thread keeps the claim and the partial grades."""
+    run_dir = tmp_path / "table-line-s0"
+    run_dir.mkdir()
+    commits = []
+    race.volume.commit.side_effect = lambda: commits.append((run_dir / "owner.json").exists())
+    with race._heartbeat(run_dir, every_s=0.01):
+        race.time.sleep(0.1)
+    assert len(commits) >= 3 and all(commits)
 
 
 # ---------------------------------------------------------------------------
@@ -181,3 +226,8 @@ def test_pull_writes_every_grade_file_where_the_analysis_reads_them(race, tmp_pa
     dest = tmp_path / "figures"
     assert race.pull(dest=str(dest)) == sorted(files)
     assert {p.name: p.read_bytes() for p in dest.iterdir()} == files
+
+
+def test_pull_before_any_grade_reports_none(race, tmp_path):
+    race.volume.listdir.side_effect = race.modal.exception.NotFoundError("grades")
+    assert race.pull(dest=str(tmp_path / "figures")) == []

@@ -233,4 +233,6 @@ the Mac so each cell is the cell the Mac would train). Item 2: `line_r2` joins t
 so the table tier is six arms × three seeds, 18 runs. Item 5: every cell at once, one container
 each; the cross-container slowdown measured on the Mac does not arise, since no two runs share a
 machine. Items 3 and 4 are unchanged: equal wall clock stays secondary, and the LCFR 20M run is
-not waited for. The net tier runs `none`, `random` and the table tier's qualifiers, as above.
+not waited for. The secondary reading now uses Modal's clock, about 3.6× this Mac's per plain
+table iteration (32 s against 8.8 s at t = 5), the same for every arm, so the ratios it compares
+are unaffected; the hours are not comparable with the Mac's budget above. The net tier runs `none`, `random` and the table tier's qualifiers, as above.

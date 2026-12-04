@@ -24,15 +24,20 @@ net run is about thirty, past Modal's 24-hour cap, so `run_deep` stops an
 hour before it (`DEADLINE_S`), saves, and the container spawns its own
 continuation, which resumes from `resume/`. A run that reaches its target
 too late to grade inside the cap (`GRADE_BY_S`) hands the grading to a
-continuation the same way: it finds the run done and grades. Every save
-commits the Volume and refreshes a heartbeat in `owner.json`; a second
-container on a run with a fresh heartbeat refuses, so a relaunch of a live
-cell is harmless and a relaunch of a dead one resumes it.
+continuation the same way: it finds the run done and grades. Every save,
+and every ten minutes while grading (an hour at the net tier with no save
+to beat from), commits the Volume and refreshes a heartbeat in
+`owner.json`; a second container on a run with a fresh heartbeat refuses,
+so a relaunch of a live cell is harmless and a relaunch of a dead one
+resumes it. A crash releases the claim; a continuation that made no
+progress raises instead of respawning, so a run that cannot move never
+spends containers in a loop.
 
 **One shape for both tiers.** Ten cores and 32 GB: eight walk workers and
 the parent, or the net tier's eight refit threads while the workers idle,
-with room for two 50M-row advantage memories (1.2 GB each), the policy
-memory, the compiled game (1.5 GB) and the grader's walks.
+with room for two 50M-row advantage memories (24 bytes a row, 1.2 GB each,
+`docs/wiki/implementation/deepcfr.md`), the policy memory, the compiled
+game (1.5 GB, `modal_rung4.py`'s grader sizing) and the grader's walks.
 
 Deploy first: a launch spawns on the DEPLOYED app, whose calls outlive this
 terminal. Every launch starts paid containers; only a person starts one
@@ -45,7 +50,9 @@ import importlib.util
 import json
 import os
 import sys
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import modal
@@ -87,6 +94,7 @@ GRADE_BY_S = MODAL_CAP_S - 2 * 3600
 # A live run saves at every mark and every 30 minutes; an hour without a
 # heartbeat is a dead container.
 STALE_S = 60 * 60
+BEAT_S = 10 * 60  # the heartbeat's period while grading, well inside STALE_S
 
 app = modal.App(APP)
 volume = modal.Volume.from_name(APP, create_if_missing=True)
@@ -144,8 +152,9 @@ def race_run(tier: str, arm: str, seed: int, target: int) -> int:
     Claims the run first and refuses one another container holds. Stopped
     by the deadline, or finished too late to grade inside the cap, it
     releases the claim and spawns its own continuation with the same
-    arguments; otherwise it grades every kept mark into the run's grade
-    file and releases.
+    arguments, unless it made no progress, which raises; otherwise it grades
+    every kept mark into the run's grade file under a heartbeat and
+    releases. Any crash releases the claim before it propagates.
     """
     run = experiment.matrix(tier, [arm], [seed], workers=WORKERS)[0]
     run_dir = _runs() / run.name
@@ -153,20 +162,32 @@ def race_run(tier: str, arm: str, seed: int, target: int) -> int:
     volume.reload()
     _claim(run_dir)
     volume.commit()
-    started = time.monotonic()
+    started, before = time.monotonic(), _reached(run_dir)
 
     def commit() -> None:
         _beat(run_dir)
         volume.commit()
 
-    reached = experiment.train(run, _runs(), target=target, log=print, deadline_s=DEADLINE_S, commit=commit).t
-    if reached < target or time.monotonic() - started > GRADE_BY_S:
+    try:
+        reached = experiment.train(run, _runs(), target=target, log=print, deadline_s=DEADLINE_S, commit=commit).t
+        if reached < target and reached <= before:
+            raise RuntimeError(f"{run.name} made no progress from t = {before}: not respawning")
+        if reached < target or time.monotonic() - started > GRADE_BY_S:
+            _release(run_dir)
+            race_run.spawn(tier, arm, seed, target)
+            return reached
+        with _heartbeat(run_dir):
+            experiment.grade(run, run_dir, _grades() / f"{run.name}.json", leak_at=target)
+    except BaseException:
         _release(run_dir)
-        race_run.spawn(tier, arm, seed, target)
-        return reached
-    experiment.grade(run, run_dir, _grades() / f"{run.name}.json", leak_at=target)
+        raise
     _release(run_dir)
     return reached
+
+def _reached(run_dir: Path) -> int:
+    """The last iteration the run's progress log records, 0 before its first: what a continuation must improve on."""
+    log = run_dir / experiment.PROGRESS
+    return progress(log.read_text())["t"] if log.exists() else 0
 
 # ---------------------------------------------------------------------------
 # The claim
@@ -176,8 +197,8 @@ def _claim(run_dir: Path) -> None:
     """Take the run in `run_dir`, or raise if another container's heartbeat on it is fresh.
 
     A heartbeat older than `STALE_S`, or this container's own, is taken: a
-    container killed mid-run leaves its heartbeat behind, and Modal's retry
-    must be able to resume.
+    container killed mid-run leaves its heartbeat behind, and a relaunch by
+    hand (no retries are configured) must be able to resume it.
     """
     owner = run_dir / "owner.json"
     if owner.exists():
@@ -189,6 +210,31 @@ def _claim(run_dir: Path) -> None:
 def _beat(run_dir: Path) -> None:
     """Write this container's heartbeat: the claim, refreshed at every save."""
     (run_dir / "owner.json").write_text(json.dumps({"task": _task_id(), "heartbeat": _now()}))
+
+@contextmanager
+def _heartbeat(run_dir: Path, every_s: float = BEAT_S):
+    """Beat and commit every `every_s` seconds on a daemon thread for the body's duration, and once at its end.
+
+    Grading has no save to beat from: without this the claim lapses during a
+    net run's hour of grading, and the grade file's per-mark writes reach
+    the Volume only at the release, so a death mid-grade would lose them.
+    """
+    done = threading.Event()
+
+    def beat() -> None:
+        while not done.wait(every_s):
+            _beat(run_dir)
+            volume.commit()
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
+        _beat(run_dir)
+        volume.commit()
 
 def _release(run_dir: Path) -> None:
     """Drop the claim and commit, so the continuation (or a relaunch) takes the run at once."""
@@ -248,7 +294,7 @@ def pull(dest: str = str(experiment.GRADES)) -> list[str]:
     out = Path(dest)
     out.mkdir(parents=True, exist_ok=True)
     names = []
-    for entry in volume.listdir("grades"):
+    for entry in _listdir("grades"):
         name = Path(entry.path).name
         (out / name).write_bytes(b"".join(volume.read_file(entry.path)))
         names.append(name)
