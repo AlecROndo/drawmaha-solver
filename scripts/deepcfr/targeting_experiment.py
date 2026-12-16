@@ -194,8 +194,20 @@ def columns_for(tier: str) -> tuple[str, ...]:
 # Training one run
 # ---------------------------------------------------------------------------
 
-def train(run: Run, out: Path, *, target: int, log: Callable[[str], None] = print):
+def train(
+    run: Run,
+    out: Path,
+    *,
+    target: int,
+    log: Callable[[str], None] = print,
+    deadline_s: float | None = None,
+    commit: Callable[[], None] = lambda: None,
+):
     """Train `run` under `out/<name>` to `target`, resuming if it is there; returns what `run_deep` returns.
+
+    `deadline_s` and `commit` pass straight to `run_deep`: the Modal launcher
+    (`modal_race.py`) stops a run an hour before the 24-hour cap and commits
+    its Volume at every save, and a Mac run needs neither.
 
     The exact average rides along from iteration 1, as every rung-4 run's
     does; an aimed arm's boost measures its leak on that same average
@@ -209,7 +221,7 @@ def train(run: Run, out: Path, *, target: int, log: Callable[[str], None] = prin
         boost = Boost(GraderRefresher(config.target, walks=config.walks, average=average, seed=config.seed))
     return run_deep(
         Path(out) / run.name, config, target=target, learner=learner_for(run), observers=(average,), boost=boost,
-        keep_nets=run.tier == "net", log=log,
+        keep_nets=run.tier == "net", log=log, deadline_s=deadline_s, commit=commit,
     )
 
 # ---------------------------------------------------------------------------

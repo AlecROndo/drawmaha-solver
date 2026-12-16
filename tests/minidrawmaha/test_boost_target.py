@@ -656,6 +656,25 @@ def test_an_unreachable_row_has_zero_arrival_and_zero_regret():
     assert not arrival.any() and not regret.any()
     assert np.isfinite(regret).all()
 
+def test_arrival_clamps_a_rounding_residue_at_zero_and_refuses_a_real_negative():
+    """`total − excluded` in the compatibility sum leaves ~−1e-23 where the true arrival is 0.
+
+    Measured on the race's random arm, table-random-s2 at t = 50: 104 of seat
+    0's 3,106,630 rows, all between −2.4e-23 and −4e-25, which the target set's
+    non-negative check refused, stopping all three random cells. A residue is
+    clamped to 0; a negative beyond rounding is a bug and still raises.
+    """
+    exact = object.__new__(BoostTargets)  # only `arrivals` is exercised: no compiled game needed
+    totals = {0: 0.25, 1: -2.3e-23, 2: 0.0}
+    object.__setattr__(exact, "_rows", lambda seat, rows: np.asarray(rows, dtype=np.int64))  # frozen dataclass
+    object.__setattr__(
+        exact, "_entries", lambda sigma, seat, rows, memo: ((None,) * 5 + (totals[r],) for r in rows.tolist())
+    )
+    assert exact.arrivals(None, seat=0, rows=np.array([0, 1, 2])).tolist() == [0.25, 0.0, 0.0]
+    totals[1] = -1e-6
+    with pytest.raises(ValueError, match="negative"):
+        exact.arrivals(None, seat=0, rows=np.array([0, 1, 2]))
+
 # ---------------------------------------------------------------------------
 # (e) sampling below the row: unbiased against the exact sum, seeded per row
 # ---------------------------------------------------------------------------

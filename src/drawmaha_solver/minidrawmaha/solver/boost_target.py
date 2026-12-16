@@ -726,6 +726,10 @@ def _own_deal(weight: np.ndarray) -> dict[tuple[int, int], np.ndarray]:
 
 _Sigma = Sequence[np.ndarray]
 
+# An arrival is a probability, at most 1; float64 rounding in the
+# compatibility sum's subtraction leaves residues near 1e-23, far below this.
+ARRIVAL_ROUNDING = 1e-12
+
 @dataclass(frozen=True, eq=False)
 class BoostTargets:
     """Sampled (or exact) regret and exact arrival for any table row, under a strategy read from the materialised table.
@@ -865,12 +869,23 @@ class BoostTargets:
         return regret, arrival
 
     def arrivals(self, sigma: _Sigma, *, seat: int, rows: np.ndarray) -> np.ndarray:
-        """The arrival alone for table `rows`: the reach and the compatibility sum, no value below."""
+        """The arrival alone for table `rows`: the reach and the compatibility sum, no value below.
+
+        Clamped at zero within `ARRIVAL_ROUNDING`: the compatibility sum's
+        `total − excluded` leaves about −1e-23 where the true arrival is 0
+        (104 of 3.1M rows on the race's random arm at t = 50), which the
+        target set rightly refuses as a draw weight. A negative beyond that
+        is not rounding and raises.
+        """
         rows = self._rows(seat, rows)
         memo: dict[tuple[int, int, int], np.ndarray] = {}
-        return np.fromiter(
+        arrival = np.fromiter(
             (total for *_, total in self._entries(sigma, seat, rows, memo)), dtype=np.float64, count=rows.size
         )
+        if arrival.size and arrival.min() < -ARRIVAL_ROUNDING:
+            worst = int(np.argmin(arrival))
+            raise ValueError(f"row {int(rows[worst])} has a negative arrival {arrival[worst]!r}, beyond rounding")
+        return np.maximum(arrival, 0.0)
 
     def reach(self, sigma: _Sigma, *, carried: int, point: int, board: int) -> np.ndarray:
         """Seat `carried`'s reach at `point` on one board, over its physical states: deal weight × chance × its own σ along the path.
