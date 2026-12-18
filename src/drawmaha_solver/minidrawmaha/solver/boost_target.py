@@ -1013,8 +1013,10 @@ class BoostTargets:
         correlated, each still unbiased, and a spot's sample depends on
         `[seed, t, seat, spot, "PCS"]` alone, never on the rows' own streams.
         A range count (`opponent_range`) is refused: a draw of opponent hands
-        per hero entry is what sharing removes. Rows the walk cannot reach
-        get zero regret; a spot of the other seat raises.
+        per hero entry is what sharing removes. `EXACT` is allowed here as
+        the tests' oracle, as in `targets`; the boost stage (`boost.Boost.phase`)
+        refuses it before calling. Rows the walk cannot reach get zero
+        regret; a spot of the other seat raises.
         """
         if not isinstance(sampling, Sampling):
             raise TypeError(f"sampling must be a Sampling (EXACT for the exact sum), got {sampling!r}")

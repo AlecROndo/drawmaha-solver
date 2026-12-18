@@ -68,7 +68,7 @@ under `table_learner`, with no network.
   accounting are written once. The arm's `boost_sampling` must take the
   whole opponent range (`opponent_range=None`): a spot shares one opponent
   vector across every hero hand, and `DeepConfig` refuses a range count
-  under it. A drawn spot yields about 1,400 rows, correlated within the
+  under it. A drawn spot yields about 1,400–1,650 rows, correlated within the
   spot (they share the public draws, so a spot carries far fewer than its
   rows' worth of independent samples — what it adds is a row for every
   hand, not independent evidence), so a pcs run's memories need about
