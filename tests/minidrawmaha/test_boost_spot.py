@@ -282,8 +282,10 @@ def test_the_other_seats_spot_a_range_count_and_an_unnamed_seed_are_refused():
 def test_one_spot_call_costs_a_fraction_of_its_rows_per_row_calls():
     # Under the walk's sampling against a table where nothing prunes. Twelve
     # rows of each spot are timed per row and scaled to the spot's row count;
-    # the ratio is the speedup, printed, with a loose floor that a busy laptop
-    # cannot cross since both sides slow alike.
+    # the ratio is the speedup, printed. The 3× floor is a regression
+    # tripwire, not the claim (39–73× measured 2026-12-18): it catches a spot
+    # call that fell back to per-row cost, and a busy laptop cannot cross it
+    # since both sides slow alike.
     exact = BoostTargets.build()
     table = positive_table(3)
     sigma = exact.sigma(table)
