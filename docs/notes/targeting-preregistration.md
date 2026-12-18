@@ -277,7 +277,8 @@ seat at t = 200 fell in 27–29 spots, all in round 1 and the draw.
 *Equal compute, not equal rows.* B_s is set so the arm's boost costs what the `infoset` arm's did
 on this Mac — about 35 s for seat 0 and 22 s for seat 1 an iteration, 57 s in all, read off the Mac-run iterations of infoset-s0 near t = 200 — so an equal-iteration comparison with `infoset` is an
 equal-compute one by construction. Under the infoset-s0 σ a drawn spot cost 0.061 s (seat 0) and
-0.070 s (seat 1) and yielded about 1,500 rows in expectation, with the draw landing 78% in round 2,
+0.070 s (seat 1) and yielded about 1,500 rows in expectation under that σ (the runs read 1,400–1,650 a
+spot, the same quantity under their own σ), with the draw landing 78% in round 2,
 12% at the draw and 10% in round 1 (`.context/stage0/speedup.json`, outside the repo); the
 launcher's whole-game smoke of two iterations at 435 spots then read 31.0 + 19.4 s and 29.0 + 22.0 s
 for the two seats' boosts, with 730,000 and 495,000 rows boosted at t = 1 and 612,000 and
