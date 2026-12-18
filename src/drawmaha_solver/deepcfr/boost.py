@@ -87,6 +87,20 @@ this phase's `learner.write`, the same array the walks read. The boost's own
 randomness is PR 1's stream per row (`[seed, t, seat, row, "BOOST"]`) and
 the target draw PR 3's (`"TARG"`); neither touches the walk's or the
 reservoir's stream, so a boosted run's walks are the plain run's walks.
+
+**The pcs arm: the same injection, fed by spots.** Under
+`TargetSpec(granularity="pcs")` the set draws public spots, not rows
+(`TargetSet.spots_for`), and the phase computes every row of each drawn
+spot from one shared play-out (`BoostTargets.spot_targets`, its stream
+`[seed, t, seat, spot, "PCS"]`), then hands the rows, their sampled regret
+and their exact arrival to the same `inject_computed` every arm's rows go
+through: the weight rule, the all-or-nothing treatment and the skip
+accounting are one code path, so the pcs arm differs from the others in
+WHAT is drawn and how its targets are computed, never in how they enter
+the memory. Its boosted rows are correlated within a spot (they share the
+board card, the opponent's replacements and actions) and each is unbiased,
+which `boost_target`'s tests pin; the rows of the drawn spots with zero
+arrival under the phase's σ are skipped and counted like any other.
 """
 
 from __future__ import annotations
@@ -142,6 +156,16 @@ def boosted_weight(arrival: np.ndarray, *, alpha: float, walks: int) -> np.ndarr
 # The injection
 # ---------------------------------------------------------------------------
 
+def _check_sampling(sampling: Sampling) -> None:
+    """Refuse anything but a sampled `Sampling`: the boost never computes the exact sum."""
+    if not isinstance(sampling, Sampling):
+        raise ValueError(f"sampling must be a Sampling, got {type(sampling).__name__}")
+    if sampling.is_exact:
+        raise ValueError(
+            "the boost is extra sampling at high-variance nodes, never the exact sum over the tree "
+            f"below a row: {sampling!r} draws nothing; EXACT is the tests' oracle, not a run's"
+        )
+
 def inject(
     rows: np.ndarray,
     targets: np.ndarray,
@@ -169,23 +193,40 @@ def inject(
     skips its play-out, so it costs only its reach), or whose float32 weight
     would equal 1 or α, is left untreated and counted in `skipped`.
     """
-    if not isinstance(sampling, Sampling):
-        raise ValueError(f"sampling must be a Sampling, got {type(sampling).__name__}")
-    if sampling.is_exact:
-        raise ValueError(
-            "the boost is extra sampling at high-variance nodes, never the exact sum over the tree "
-            f"below a row: {sampling!r} draws nothing; EXACT is the tests' oracle, not a run's"
-        )
-    if not (_is_number(alpha) and 0.0 <= alpha < 1.0):
-        raise ValueError(f"alpha must be a number in [0, 1) — at 1 every boosted row would weigh 0 — got {alpha!r}")
-    if not _is_int(walks) or walks < 1:
-        raise ValueError(f"walks must be a positive int (K, walks per seat per iteration), got {walks!r}")
+    _check_sampling(sampling)
+    _check_weight_rule(alpha, walks)
+    drawn = _drawn_rows(drawn)
+    regret, arrival = exact.targets(sigma, seat=seat, rows=drawn, sampling=sampling, seed=seed, t=t)
+    return inject_computed(rows, targets, drawn=drawn, regret=regret, arrival=arrival, alpha=alpha, walks=walks)
+
+def inject_computed(
+    rows: np.ndarray,
+    targets: np.ndarray,
+    *,
+    drawn: np.ndarray,
+    regret: np.ndarray,
+    arrival: np.ndarray,
+    alpha: float,
+    walks: int,
+) -> Injected:
+    """`inject` with the boosted targets already computed: `regret` `(b, 4)` and `arrival` `(b,)` for the sorted, distinct `drawn` rows.
+
+    The one path every arm's boosted rows take into the memory — `inject`
+    computes per-row targets and calls it; the pcs phase computes a spot's
+    rows at once and calls it — so the weight (1 − α) · K · arrival, the
+    all-or-nothing treatment and the skip accounting are written once.
+    """
+    _check_weight_rule(alpha, walks)
     drawn = _drawn_rows(drawn)
     rows = np.asarray(rows, dtype=np.int32)
     targets = np.asarray(targets, dtype=np.float32)
-
-    regret, arrival = exact.targets(sigma, seat=seat, rows=drawn, sampling=sampling, seed=seed, t=t)
+    regret = np.asarray(regret, dtype=np.float64)
     arrival = np.asarray(arrival, dtype=np.float64)
+    if regret.shape != (drawn.size, targets.shape[1] if targets.ndim == 2 else regret.shape[1]) or arrival.shape != (drawn.size,):
+        raise ValueError(
+            f"regret {regret.shape} and arrival {arrival.shape} must hold one entry per drawn row ({drawn.size}), "
+            f"the regret {targets.shape[1] if targets.ndim == 2 else '?'} wide"
+        )
     weight = boosted_weight(arrival, alpha=alpha, walks=walks).astype(np.float32)
     # Treated: reachable, and never at a weight the noise score reads as a walk row's.
     treated = (arrival > 0.0) & (weight != np.float32(1.0)) & (weight != np.float32(alpha))
@@ -201,6 +242,12 @@ def inject(
         skipped=int(drawn.size - treated.sum()),
         turned_down=int(at_treated.sum()),
     )
+
+def _check_weight_rule(alpha: float, walks: int) -> None:
+    if not (_is_number(alpha) and 0.0 <= alpha < 1.0):
+        raise ValueError(f"alpha must be a number in [0, 1) — at 1 every boosted row would weigh 0 — got {alpha!r}")
+    if not _is_int(walks) or walks < 1:
+        raise ValueError(f"walks must be a positive int (K, walks per seat per iteration), got {walks!r}")
 
 def _drawn_rows(drawn: np.ndarray) -> np.ndarray:
     """`drawn` as a 1-D int64 array, strictly increasing: a repeat would give one row two boosted rows."""
@@ -282,8 +329,32 @@ class Boost:
         seat, seed)`: seat 0 and seat 1 draw different rows at the same t.
         `offered` is the walk's `Collected`; `table` the collector's table
         after this phase's `learner.write`, so σ is what the walks read.
+        Under the pcs arm the set's spots are drawn instead
+        (`targets.spots_for`), each computed whole by
+        `BoostTargets.spot_targets`, and every row of them is offered
+        through `inject_computed`.
         """
         sigma = self.exact.sigma(table)
+        if targets.spec.granularity == "pcs":
+            _check_sampling(sampling)
+            parts = [
+                self.exact.spot_targets(sigma, seat=seat, spot=int(spot), sampling=sampling, seed=seed, t=t)
+                for spot in targets.spots_for(t, seat, seed).tolist()
+            ]
+            if parts:
+                rows, regret, arrival = (np.concatenate(part) for part in zip(*parts, strict=True))
+            else:
+                rows, regret, arrival = np.zeros(0, np.int64), np.zeros((0, offered.advantage_targets.shape[1])), np.zeros(0)
+            order = np.argsort(rows, kind="stable")
+            return inject_computed(
+                offered.advantage_rows,
+                offered.advantage_targets,
+                drawn=rows[order],
+                regret=regret[order],
+                arrival=arrival[order],
+                alpha=alpha,
+                walks=walks,
+            )
         drawn = targets.rows_for(t, seat, seed)
         return inject(
             offered.advantage_rows,

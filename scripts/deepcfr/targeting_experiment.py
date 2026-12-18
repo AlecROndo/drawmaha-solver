@@ -22,7 +22,10 @@ would have carried, those samples turned off) lowers the exact average's
 exploitability faster than plain sampling, and how finely the aim must
 name its rows. Five arms differ only in the aim (`ARMS`): none, random,
 infoset, line, line × hand class; `line_r2` is the line arm kept to round
-2, built and not run by default.
+2, built and not run by default, and `pcs` (added 2026-12-18, the
+pre-registration's amendment of that date) boosts every row of `PCS_BUDGET`
+public spots a seat an iteration from one shared play-out each, at the
+infoset arm's boost seconds, so it is run by name too.
 
 **Two tiers.** The `table` tier is the loop with no network —
 `deepcfr.table_learner.TableLearner`, LCFR's running bank over the memory —
@@ -107,6 +110,21 @@ GraderRefresher = _sibling("targeting_refresh").GraderRefresher
 
 # Each arm's aim: `TargetSpec`'s defaults are the values settled on 2026-11-09
 # (B = 500, R = 25, leak on the exact average, draws ∝ arrival); α = 0 the same day.
+# The pcs arm's budget counts SPOTS a seat an iteration, set so its boost
+# costs what the infoset arm's did on this Mac, about 57 s an iteration for
+# both seats (35 + 22 s at t = 200): a two-iteration whole-game smoke at 435
+# spots read 31 + 19 s and 29 + 22 s (2026-12-18), so 490 lands on 57; the
+# pre-registration's amendment of that date records the calibration.
+PCS_BUDGET = 490
+# A drawn spot yields about 1,400 rows (the smoke banked 495,000–730,000 a
+# seat at 435 spots), so the pcs arm offers about 690,000 boosted rows a seat
+# an iteration on top of the walk's — 138M by t = 200 — and its memories need
+# this capacity to never evict (the table learner refuses a full memory).
+# Nothing else changes: a plain run at 50M and at 250M is the same run while
+# neither evicts, since the reservoir draws nothing before it is full.
+PCS_CAPACITY = 250_000_000
+PCS_ROWS_PER_ITERATION = 690_000
+
 ARMS: Mapping[str, TargetSpec | None] = {
     "none": None,
     "random": TargetSpec(granularity="random", alpha=0.0),
@@ -114,6 +132,7 @@ ARMS: Mapping[str, TargetSpec | None] = {
     "line": TargetSpec(granularity="line", alpha=0.0),
     "line_class": TargetSpec(granularity="line_class", alpha=0.0),
     "line_r2": TargetSpec(granularity="line", alpha=0.0, round_two_only=True),
+    "pcs": TargetSpec(granularity="pcs", alpha=0.0, budget=PCS_BUDGET),
 }
 DEFAULT_ARMS = ("none", "random", "infoset", "line", "line_class")
 TIERS = ("table", "net")
@@ -167,11 +186,18 @@ def run_config(
     grid: Sequence[int] = RACE_GRID,
     capacity: int = CAPACITY,
 ) -> DeepConfig:
-    """The config of one run: the tier's learner settings, the arm's aim, the seed; refused by name for an unknown tier or arm."""
+    """The config of one run: the tier's learner settings, the arm's aim, the seed; refused by name for an unknown tier or arm.
+
+    The pcs arm's memories are at least `PCS_CAPACITY`, since its boosted
+    rows would fill 50M before t = 200 and the table learner refuses a full
+    memory; a larger `capacity` given is kept.
+    """
     if tier not in TIERS:
         raise ValueError(f"tier must be one of {TIERS}, got {tier!r}")
     if arm not in ARMS:
         raise ValueError(f"arm must be one of {tuple(ARMS)}, got {arm!r}")
+    if arm == "pcs":
+        capacity = max(int(capacity), PCS_CAPACITY)
     refit = NET if tier == "net" else {}
     return DeepConfig(
         seed=seed, walks=walks, workers=workers, capacity=capacity, device=device, grid=tuple(grid),
@@ -344,7 +370,9 @@ def budget(runs: Sequence[Run], *, target: int) -> dict:
     plain run never refreshes. `grading_hours` is a grade per column per
     mark plus the leak at the last one, outside `hours`. The offers line is
     the eviction check: the table learner refuses once a memory is full,
-    and the pairing with the baseline breaks there.
+    and the pairing with the baseline breaks there; with the pcs arm among
+    the runs it counts that arm's boosted rows too, against the first
+    run's capacity.
     """
     per_run = {}
     for run in runs:
@@ -359,7 +387,8 @@ def budget(runs: Sequence[Run], *, target: int) -> dict:
         grading = len(run.config.grid) * len(columns_for(run.tier)) * GRADE_S + LEAK_S
         per_run[run.name] = {"hours": s / 3600, "refreshes": refreshes, "grading_hours": grading / 3600}
     capacity = runs[0].config.capacity if runs else CAPACITY
-    offers = target * OFFERS_PER_ITERATION
+    boosted = PCS_ROWS_PER_ITERATION if any(run.arm == "pcs" for run in runs) else 0
+    offers = target * (OFFERS_PER_ITERATION + boosted)
     return {
         "runs": per_run,
         "hours": sum(r["hours"] for r in per_run.values()),

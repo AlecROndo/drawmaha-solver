@@ -236,3 +236,87 @@ machine. Items 3 and 4 are unchanged: equal wall clock stays secondary, and the 
 not waited for. The secondary reading now uses Modal's clock, about 3.6× this Mac's per plain
 table iteration (32 s against 8.8 s at t = 5), the same for every arm, so the ratios it compares
 are unaffected; the hours are not comparable with the Mac's budget above. The net tier runs `none`, `random` and the table tier's qualifiers, as above.
+
+**2026-12-18, a sixth aim, `pcs`: every hero hand at a public spot from one shared play-out
+(before any graded `pcs` run; nothing above this line is edited).** The table tier's verdict of
+2026-12-06 read the boost as cutting per-visit noise, not leak: the best arm, `infoset`, was 1.2%
+under `none` at t = 200 in every seed, far short of the 10% bar, and about 3.5× worse at equal
+clock, since its boost took 83% of the training clock. Each of its boosted rows is Johanson et
+al.'s *self-public* chance sampling (2012): one hero infoset against the opponent's whole range,
+the hidden hand summed out. Their *public* chance sampling pays the same play-out once per PUBLIC
+spot and reads a row for every hero hand there, and its claimed gain is not a quieter row but
+more rows per second. The race never asked whether too few updates per hand is what limits the
+exact average at t = 200; this arm asks it.
+
+*The arm.* `TargetSpec(granularity="pcs", alpha=0.0, budget=B_s)`, the same α, R = 25, noise
+cap, pool rule (the `pool × B_s` best spots by leak × noise per reached row, whole) and leak on
+the exact average as the other aims. A spot is a public point and the suit pattern of its board
+(`boost_target.spots`: 5,185 in the game, 2,575 of seat 0's and 2,610 of seat 1's; a one-card
+spot holds 194 rows, a two-card spot 151–286 before a throw and 1,445–2,860 after one). Each
+iteration draws B_s spots of the pool without replacement ∝ the summed arrival of each spot's
+rows (`TargetSet.spots_for`), and EVERY row of a drawn spot is boosted from one play-out
+(`BoostTargets.spot_targets`, under the walk's own `Sampling()` against the whole range), at the
+unchanged weight (1 − α) · K · arrival with the walk's rows there turned to α. Within a spot the
+rows share the second board card, the opponent's replacements and the opponent's action line, so
+they are correlated; each is unbiased, and under `EXACT` the spot call equals the per-row call
+row for row (`tests/minidrawmaha/test_boost_spot.py`). Rows of a drawn spot with zero arrival
+under the phase's σ are skipped and counted; the skipped-share diagnostic for this arm is skipped
+over the rows of the drawn spots (boosted + skipped), since B_s counts spots.
+
+*Stage 0, measured before the arm was built (the gate was: stop under about 5× on either count).*
+Sharing: the walk enumerates hero's own actions, so a row's arrival carries the deck's and the
+opponent's reach and never hero's σ, and every live hero state at a spot arrives about equally;
+the effective number of rows sharing a spot, (Σa)²/Σa², read 182–186 of 194 at one-card spots,
+279–281 of 286 and 2,753–2,781 of 2,860 at two-card spots. Speedup, one spot call against its
+rows' per-row calls under the walk's sampling: 47–73× on a table where nothing prunes, 39–63×
+under the infoset-s0 run's σ at t = 200 (per spot 0.25 s in round 1, 0.04–0.09 s at the draw,
+0.006–0.07 s in round 2, against 1.4–65 ms a row). The sorted-sweep showdown of the paper was not
+built: the showdown is not where the time goes at 455 hands. The `infoset` arm's own 500 rows a
+seat at t = 200 fell in 27–29 spots, all in round 1 and the draw.
+
+*Equal compute, not equal rows.* B_s is set so the arm's boost costs what the `infoset` arm's did
+on this Mac — about 35 s for seat 0 and 22 s for seat 1 an iteration, 57 s in all, read off the Mac-run iterations of infoset-s0 near t = 200 — so an equal-iteration comparison with `infoset` is an
+equal-compute one by construction. Under the infoset-s0 σ a drawn spot cost 0.061 s (seat 0) and
+0.070 s (seat 1) and yielded about 1,500 rows in expectation, with the draw landing 78% in round 2,
+12% at the draw and 10% in round 1 (`.context/stage0/speedup.json`, outside the repo); the
+launcher's whole-game smoke of two iterations at 435 spots then read 31.0 + 19.4 s and 29.0 + 22.0 s
+for the two seats' boosts, with 730,000 and 495,000 rows boosted at t = 1 and 612,000 and
+678,000 at t = 2. B_s = 490, the budget that lands on 57 s.
+That is about 690,000 boosted rows a seat an iteration against the walk's 173,000, so the
+arm's memories are 250M rows (`PCS_CAPACITY`) where the race's are 50M: a capacity is a storage
+limit, nothing evicts in either run before t = 200, and the table learner refuses a full memory,
+so the change moves no number; it is recorded because `DeepConfig.capacity` is in every mark's
+config.
+
+*What is compared, and the win rule.* The primary reading is unchanged: the exact average's
+exploitability at t = 200, `pcs` against `none` and against `random` by the rule above (lower in
+every seed pair, 10% on average), and additionally against `infoset`, the arm it is calibrated
+to. Equal wall clock is reported beside it with this Mac's clocks: `none` is re-run here at seeds
+0, 1, 2 for its clock (and as a check that the Mac reproduces the Modal cells' grades, which
+PR #98 made bit-identical), and `pcs` is read at `none`'s clock by the log-linear rule. The
+Modal cells' grades of `none`, `random` and `infoset` are reused for the equal-iteration readings.
+A seed-swap placebo is read beside every comparison: the same rule with the reference's seeds
+rotated by one (`targeting_analysis.seed_swap`), so an effect that only the seed pairing
+manufactures shows up as one that vanishes under the swap. Abort rules as above but for the skipped
+share, which is read over the rows of the drawn spots and reported, not aborted on: the smoke
+skipped 170,000 of seat 1's 665,000 drawn rows at t = 1 and 2–9% at t = 2, and a skipped row of
+this arm is, by construction, one whose arrival is zero under the phase's σ (a float32 weight
+landing exactly on 1 or 0 at positive arrival is a measure-zero coincidence) — a hero hand that
+clashes with every opponent hand the thinning σ still reaches, which no walk can visit and
+which the spot call computes for free beside its reachable rows. The budget is spots, every
+drawn spot is paid for, so the share says where σ has moved since the refresh, not that the
+budget was short.
+
+*Venue and budget.* This Mac, one launcher at a time (`targeting_experiment.py --tier table
+--arms pcs --seeds s` then `--arms none --seeds s`, seed by seed), never Modal. A `pcs`
+iteration is about 65 s (the smoke's 59 s at 435 spots, scaled) and a refresh 116 s in the smoke
+(two grader walks and the pool's spot arrivals), so a `pcs` run is about 3.9 h of training and
+0.8 h of grading, a `none` run 0.6 h and 0.8 h; the six runs about 18 h in sequence, started
+2026-12-18 at about midnight. Disk: a `pcs` run's
+marks and resume about 30 GB.
+
+*Out of scope.* Replacing the walks themselves with public chance sampling (a PCS base learner
+at rung 3, every hero hand of every walk from one play-out) is the larger test of the same
+hypothesis and is not built here; it is the follow-up if this arm is null, since a null here
+says only that the boost's 500 spots an iteration are not where more updates per hand would
+have helped.

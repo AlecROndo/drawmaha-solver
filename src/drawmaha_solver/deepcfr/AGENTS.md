@@ -57,6 +57,19 @@ under `table_learner`, with no network.
   walk rows from boosted rows by weight alone, and half a treatment would
   bias the row. σ for the boost is read from the collector's table right
   after the phase's `learner.write`, the same array the walks read.
+- **The pcs arm boosts spots, through the same injection.** Under
+  `TargetSpec(granularity="pcs")` the budget B counts public spots a seat an
+  iteration (`boost_target.spots`, a point and its board's suit pattern);
+  the set draws B spots ∝ their summed arrival (`TargetSet.spots_for`) and
+  the phase computes every row of each from one shared play-out
+  (`BoostTargets.spot_targets`, stream `[seed, t, seat, spot, "PCS"]`),
+  then hands rows, regret and arrival to `boost.inject_computed`, the one
+  path every arm's boosted rows take, so the weight rule and the skip
+  accounting are written once. The arm's `boost_sampling` must take the
+  whole opponent range (`opponent_range=None`): a spot shares one opponent
+  vector across every hero hand, and `DeepConfig` refuses a range count
+  under it. A drawn spot yields about 1,500 rows, so a pcs run's memories
+  need about 200M rows to never evict; the race launcher sets that floor.
 - **The table learner is the race's table tier, and it equals the oracle
   only while nothing is evicted.** `table_learner.TableLearner` keeps
   LCFR's running total and banks only the rows appended to a seat's

@@ -23,8 +23,15 @@ that differ only in the GROUP they rank:
 - `random` — one group per seat: B rows drawn from the whole seat by how often
   the walk arrives there. Same boosted rows, no aim; without it a win could
   just mean "boosted rows help anywhere".
+- `pcs` — a group is a public SPOT, a public point and the suit pattern of
+  its board (`boost_target.spots`, 5,185 in the whole game), and the budget
+  B counts spots, not rows: every row of a drawn spot is boosted, from one
+  shared play-out (`BoostTargets.spot_targets`, Johanson's public chance
+  sampling). The arm asks whether the boost's compute buys more as many
+  rows at once than as one row at a time: at equal seconds it banks about a
+  thousand boosted rows for each one the other arms bank.
 
-"Off" is not a fifth granularity: a run without targeting has no `TargetSpec`.
+"Off" is not a sixth granularity: a run without targeting has no `TargetSpec`.
 
 **The score of a group** is leak × noise per reached infoset,
 
@@ -85,7 +92,11 @@ collapsing onto the top few infosets; `random` pools the whole seat. Each
 iteration then draws B rows of the pool WITHOUT replacement, with probability
 ∝ each row's weight — the walk's arrival rate, `BoostTargets.arrivals`. A
 repeated row would get two boosted rows and double its expected weight, which
-is the one bias the boost exists to avoid. The draw uses exponential keys
+is the one bias the boost exists to avoid. `pcs` pools the `pool × B` best
+spots whole — every row of each, reached or not, since one spot call computes
+them all and the walk arrives at a row whatever hero's own σ there — and each
+iteration draws B SPOTS of the pool without replacement ∝ the summed arrival
+of each spot's rows, then boosts every row of the drawn spots. The draw uses exponential keys
 (Efraimidis and Spirakis, 2006): each row gets E / w with E ~ Exp(1), and the B
 smallest win, which is the same law as drawing one row at a time ∝ w and
 removing it. Its stream is a function of (seed, t, seat, stream) alone, with
@@ -118,12 +129,13 @@ if TYPE_CHECKING:
     from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_decision_points
 from drawmaha_solver.minidrawmaha.rules.hands import inner_score, outer_score
+from drawmaha_solver.minidrawmaha.solver.boost_target import spot_of_row
 
 # The fifth word of every draw's stream: "TARG" in ASCII. A walk's stream has
 # four words, a reservoir's ends in "RESV", a sampled boost row's in "BOOST".
 _STREAM_TAG = int.from_bytes(b"TARG", "big")
 
-Granularity = Literal["random", "infoset", "line", "line_class"]
+Granularity = Literal["random", "infoset", "line", "line_class", "pcs"]
 GRANULARITIES: tuple[str, ...] = get_args(Granularity)
 # Whose leak an arm follows: the frozen exact average (what the run is graded
 # on, and what the verdict reads) or the table's current iterate (what the
@@ -143,7 +155,8 @@ class TargetSpec:
 
     `budget` (B) and `refresh` (R) default to the values settled on
     2026-11-09: 500 rows per seat per iteration and 25 iterations between
-    refreshes. B counts rows, not cost, and a boosted row's cost depends on
+    refreshes. B counts rows (spots for `pcs`, which boosts every row of
+    each), not cost, and a boosted row's cost depends on
     its stage: a few milliseconds in round 2, ten times that in round 1 and
     the draw, where the play-out below the row crosses the second board card
     and the replacements; 500 rows a seat drawn by the plan's rule measured
@@ -262,7 +275,8 @@ def groups(granularity: Granularity, seat: int) -> np.ndarray:
 
     Read-only, int64, one entry per row of the whole game. `infoset` ids are
     the rows themselves, `line` ids the public point, `line_class` ids
-    `line_class_id(point, inner, outer)`, `random` 0.
+    `line_class_id(point, inner, outer)`, `pcs` ids the spot's index among
+    `boost_target.spots()`, `random` 0.
     """
     if granularity not in GRANULARITIES:
         raise ValueError(f"granularity must be one of {GRANULARITIES}, got {granularity!r}")
@@ -279,6 +293,8 @@ def groups(granularity: Granularity, seat: int) -> np.ndarray:
             out[span] = p
         elif granularity == "random":
             out[span] = 0
+        elif granularity == "pcs":
+            out[span] = spot_of_row()[span]
         else:
             inner, outer = _classes(points[p].board_cards, points[p].discards)
             out[span] = line_class_id(p, 0, 0) | (inner << _CLASS_BITS) | outer
@@ -360,7 +376,9 @@ def choose(
     leak · noise / reached, ties to the lower id. `infoset` returns the B best
     rows as the pool; `line` and `line_class` take groups until their reached
     rows number `pool × B`, the crossing group included, and pool those
-    reached rows; `random` pools every row of the seat and reads nothing.
+    reached rows; `pcs` takes the `pool × B` best spots and pools every row
+    of each (B counts spots there); `random` pools every row of the seat and
+    reads nothing.
     With `spec.round_two_only` a row with one board card out is never
     eligible, so a group made only of them (a round-1 or draw line) is never
     chosen.
@@ -390,6 +408,11 @@ def choose(
     if spec.granularity == "infoset":
         chosen = order[: spec.budget]
         return np.sort(chosen), chosen
+    if spec.granularity == "pcs":
+        chosen = order[: spec.pool * spec.budget]
+        picked = np.zeros(n_groups, dtype=bool)
+        picked[chosen] = True
+        return mine[picked[owned] & allowed], chosen
     filled = np.cumsum(reached[order])
     chosen = order[: int(np.searchsorted(filled, spec.pool * spec.budget)) + 1]
     picked = np.zeros(n_groups, dtype=bool)
@@ -434,12 +457,14 @@ class TargetSet:
     """One refresh's choice, frozen for the `spec.refresh` iterations from `built_at` on.
 
     Per seat: `rows`, the pool (sorted table rows of that seat; for `infoset`,
-    the B rows themselves); `weight`, each pool row's draw weight — the walk's
-    arrival rate, so a row the walk cannot reach is never drawn; `groups`, the
-    group ids the pool came from, best first, kept for the record. Every array
-    is copied and made read-only.
+    the B rows themselves; for `pcs`, every row of the pooled spots); `weight`,
+    each pool row's draw weight — the walk's arrival rate, so a row the walk
+    cannot reach is never drawn, and a `pcs` spot is drawn by the sum over its
+    rows; `groups`, the group ids the pool came from, best first, kept for the
+    record. Every array is copied and made read-only.
 
-        rows = targets.rows_for(t, seat, seed)   # ≤ B distinct rows, sorted
+        rows = targets.rows_for(t, seat, seed)    # ≤ B distinct rows, sorted; for pcs every row of the B drawn spots
+        spots = targets.spots_for(t, seat, seed)  # pcs only: the ≤ B drawn spot indices, sorted
 
     `save` and `load` round-trip it through one `.npz`, so a resumed run
     draws from the set the run drew from.
@@ -495,23 +520,19 @@ class TargetSet:
         """The rows seat `seat` boosts at iteration t: B of the pool without replacement ∝ weight, sorted.
 
         Fewer when the pool has fewer than B rows of positive weight (then
-        all of them). `infoset` serves its fixed rows. Deterministic in
-        (seed, t, seat, `spec.stream`). Refuses an iteration outside
-        [built_at, built_at + refresh): a stale set is a missed refresh.
+        all of them). `infoset` serves its fixed rows; `pcs` serves every row
+        of the spots `spots_for` draws, zero-weight rows included, since the
+        spot call computes them all and the phase's own arrival decides what
+        is treated. Deterministic in (seed, t, seat, `spec.stream`). Refuses
+        an iteration outside [built_at, built_at + refresh): a stale set is a
+        missed refresh.
         """
-        if not _is_int(seat) or seat not in SEATS:
-            raise ValueError(f"seat must be one of {SEATS}, got {seat!r}")
-        for name, value in (("t", t), ("seed", seed)):
-            if not _is_int(value):
-                raise ValueError(f"{name} must be an int, got {value!r}")
-        if not (self.built_at <= t < self.built_at + self.spec.refresh):
-            raise ValueError(
-                f"this set serves iterations {self.built_at} to {self.built_at + self.spec.refresh - 1}, "
-                f"not iteration {t}: refresh it"
-            )
+        self._check_draw(t, seat, seed)
         rows, weight = self.rows[seat], self.weight[seat]
         if self.spec.granularity == "infoset":
             return rows.copy()
+        if self.spec.granularity == "pcs":
+            return rows[np.isin(spot_of_row()[rows], self.spots_for(t, seat, seed))]
         positive = weight > 0.0
         if np.count_nonzero(positive) <= self.spec.budget:
             return rows[positive]
@@ -522,6 +543,41 @@ class TargetSet:
         with np.errstate(divide="ignore"):
             keys = stream.standard_exponential(rows.size) / weight
         return np.sort(rows[np.argpartition(keys, self.spec.budget - 1)[: self.spec.budget]])
+
+    def spots_for(self, t: int, seat: int, seed: int) -> np.ndarray:
+        """The spots seat `seat` boosts at iteration t under `pcs`: B of the pool's spots without replacement ∝ summed weight, sorted.
+
+        The same exponential-key draw as `rows_for`, one key per pool spot
+        over the sum of its rows' weights, so a spot the walk cannot reach
+        (sum 0) is never drawn and fewer than B spots are served when the
+        pool has fewer with positive weight. Refused for any other
+        granularity: only `pcs` draws spots.
+        """
+        if self.spec.granularity != "pcs":
+            raise ValueError(f"spots_for draws spots for the pcs arm; this set is {self.spec.granularity!r}")
+        self._check_draw(t, seat, seed)
+        rows, weight = self.rows[seat], self.weight[seat]
+        ids, inverse = np.unique(spot_of_row()[rows], return_inverse=True)
+        total = np.bincount(inverse, weights=weight, minlength=ids.size)
+        positive = total > 0.0
+        if np.count_nonzero(positive) <= self.spec.budget:
+            return ids[positive].astype(np.int64)
+        stream = target_stream(seed=seed, t=t, seat=seat, stream=self.spec.stream)
+        with np.errstate(divide="ignore"):
+            keys = stream.standard_exponential(ids.size) / total
+        return np.sort(ids[np.argpartition(keys, self.spec.budget - 1)[: self.spec.budget]]).astype(np.int64)
+
+    def _check_draw(self, t: int, seat: int, seed: int) -> None:
+        if not _is_int(seat) or seat not in SEATS:
+            raise ValueError(f"seat must be one of {SEATS}, got {seat!r}")
+        for name, value in (("t", t), ("seed", seed)):
+            if not _is_int(value):
+                raise ValueError(f"{name} must be an int, got {value!r}")
+        if not (self.built_at <= t < self.built_at + self.spec.refresh):
+            raise ValueError(
+                f"this set serves iterations {self.built_at} to {self.built_at + self.spec.refresh - 1}, "
+                f"not iteration {t}: refresh it"
+            )
 
     # -- the file ------------------------------------------------------------
 
@@ -584,7 +640,9 @@ def target_set(
     own seat's gain and frequency); `random` reads neither and may be given
     None. `memories` are the two seats' advantage memories and `walks` the
     walks per iteration, K. `arrival(seat, rows)` is asked once per seat for
-    the pool's rows only, and never for `infoset`, whose rows are not drawn.
+    the pool's rows only, and never for `infoset`, whose rows are not drawn;
+    a `pcs` pool is whole spots, which `BoostTargets.spot_arrivals` prices
+    at a fraction of the per-row cost, the refresher's business.
     """
     rows, weight, chosen = [], [], []
     for seat in SEATS:

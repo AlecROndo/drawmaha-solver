@@ -55,14 +55,25 @@ def fake_leak(strategy):
 # The arms, the tiers, the matrix
 # ---------------------------------------------------------------------------
 
-def test_the_arms_are_the_plans_five_plus_the_round_two_line(experiment):
+def test_the_arms_are_the_plans_five_plus_the_round_two_line_and_pcs(experiment):
     assert experiment.DEFAULT_ARMS == ("none", "random", "infoset", "line", "line_class")
-    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2"}
+    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2", "pcs"}
     assert experiment.ARMS["none"] is None
     for arm in ("random", "infoset", "line", "line_class"):
         assert experiment.ARMS[arm] == TargetSpec(granularity=arm, alpha=0.0)
     assert experiment.ARMS["line_r2"] == TargetSpec(granularity="line", alpha=0.0, round_two_only=True)
+    assert experiment.ARMS["pcs"] == TargetSpec(granularity="pcs", alpha=0.0, budget=experiment.PCS_BUDGET)
     assert experiment.RACE_GRID == (10, 20, 50, 100, 200) and experiment.TARGET == 200
+
+def test_the_pcs_arms_memories_are_at_least_its_capacity_floor(experiment):
+    assert experiment.run_config("table", "pcs", 0, workers=1).capacity == experiment.PCS_CAPACITY
+    assert experiment.run_config("table", "pcs", 0, workers=1, capacity=2 * experiment.PCS_CAPACITY).capacity == 2 * experiment.PCS_CAPACITY
+    assert experiment.run_config("table", "line", 0, workers=1).capacity == 50_000_000
+    with_pcs = experiment.budget(experiment.matrix("table", ("pcs",), (0,), workers=1), target=200)
+    without = experiment.budget(experiment.matrix("table", ("line",), (0,), workers=1), target=200)
+    assert with_pcs["offers_per_seat"] == 200 * (experiment.OFFERS_PER_ITERATION + experiment.PCS_ROWS_PER_ITERATION)
+    assert without["offers_per_seat"] == 200 * experiment.OFFERS_PER_ITERATION
+    assert with_pcs["capacity"] == experiment.PCS_CAPACITY and with_pcs["offers_share_of_capacity"] < 1.0
 
 def test_run_names_and_the_seed_major_order(experiment):
     runs = experiment.matrix("table", ("none", "line"), (0, 1), workers=2)
