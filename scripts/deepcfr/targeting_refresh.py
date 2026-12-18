@@ -149,7 +149,10 @@ class GraderRefresher:
             at = np.searchsorted(sorted_rows, spot_rows)
             at = np.minimum(at, sorted_rows.size - 1)
             found = sorted_rows[at] == spot_rows
-            out[order[at[found]]] = weight[found]
+            if not found.all():
+                # `choose` pools spots whole; a partial spot here is a changed pool rule, not a case to price.
+                raise ValueError(f"a pcs pool holds whole spots, but {int((~found).sum())} rows of spot {spot} are missing from it")
+            out[order[at]] = weight
         return out
 
 # ---------------------------------------------------------------------------

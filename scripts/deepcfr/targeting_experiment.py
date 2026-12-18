@@ -116,14 +116,15 @@ GraderRefresher = _sibling("targeting_refresh").GraderRefresher
 # spots read 31 + 19 s and 29 + 22 s (2026-12-18), so 490 lands on 57; the
 # pre-registration's amendment of that date records the calibration.
 PCS_BUDGET = 490
-# A drawn spot yields about 1,400 rows (the smoke banked 495,000–730,000 a
-# seat at 435 spots), so the pcs arm offers about 690,000 boosted rows a seat
-# an iteration on top of the walk's — 138M by t = 200 — and its memories need
-# this capacity to never evict (the table learner refuses a full memory).
-# Nothing else changes: a plain run at 50M and at 250M is the same run while
-# neither evicts, since the reservoir draws nothing before it is full.
+# A drawn spot yields about 1,400–1,650 rows (the smoke banked 495,000–730,000
+# a seat at 435 spots; the race's first iterations 740,000–810,000 at 490), so
+# the pcs arm offers up to about 800,000 boosted rows a seat an iteration on
+# top of the walk's — 160M by t = 200 — and its memories need this capacity to
+# never evict (the table learner refuses a full memory). Nothing else changes:
+# a plain run at 50M and at 250M is the same run while neither evicts, since
+# the reservoir draws nothing before it is full.
 PCS_CAPACITY = 250_000_000
-PCS_ROWS_PER_ITERATION = 690_000
+PCS_ROWS_PER_ITERATION = 800_000
 
 ARMS: Mapping[str, TargetSpec | None] = {
     "none": None,

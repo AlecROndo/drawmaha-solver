@@ -62,11 +62,16 @@ reader should know how much of a reported gain the pairing itself could
 manufacture. `seed_swap` rotates the reference's seeds by one (arm seed
 sᵢ against reference seed sᵢ₊₁, the last against the first) and applies
 the same rule to those unpaired pairs; the result sits beside each
-comparison as `placebo_vs_none` and `placebo_vs_random`. A real effect
-survives the swap at about the same size, since every seed of the arm is
-lower than every seed of the reference; a gain the pairing manufactured —
-one seed's lucky walk lining up against the reference's unlucky one — does
-not. The placebo is read, not ruled on: it never decides a win.
+comparison as `placebo_vs_none` and `placebo_vs_random`. What the swap
+tests is the rule's every-pair-lower condition: with the pairing broken,
+the arm's seeds are lower than the reference's in every pair only when
+the two seed sets are separated — every arm seed under the reference seed
+it is now matched with — and not merely when each arm seed sat under its
+own paired seed, which one lucky walk against one unlucky walk can
+arrange. The mean gain barely moves under the swap (the same three
+reference values enter it, weighted a little differently), so it is
+reported for completeness and discriminates nothing; `lower_pairs` is the
+reading. The placebo is read, not ruled on: it never decides a win.
 
 **Qualifiers.** `none`, `random`, and the boosted arms that beat `none` by
 the rule, ranked by mean gain, at most two; these are the net tier's arms.
@@ -244,8 +249,10 @@ def seed_swap(a: Mapping[int, float], b: Mapping[int, float]) -> dict:
     used. A seed graded on one side only stays missing, so the placebo is
     incomplete exactly when the paired reading is; with fewer than two
     common seeds there is nothing to rotate and it reads incomplete with
-    an empty pairing. A real effect survives the swap at about its paired
-    size; one made by the pairing does not.
+    an empty pairing. Read `lower_pairs`: the every-pair-lower condition
+    held under unpaired seeds, or not. The mean gain is nearly invariant
+    to the rotation (the same reference values enter it, reweighted by
+    1/b) and discriminates nothing.
     """
     common = sorted(set(a) & set(b))
     if len(common) < 2:
@@ -343,7 +350,11 @@ def _skipped_share(entry: Mapping, rows: Mapping[str, Sequence[int]], arm: str, 
     nothing about rows and 2 · B · t would read the share hundreds of times
     too large. There the rows drawn are the ones the record kept, boosted
     plus skipped (both cumulative), and a run that drew none has skipped
-    none of them: 0.0, never a division by zero.
+    none of them: 0.0, never a division by zero. It is a different quantity
+    from the row arms' share, so the pre-registration's 1% abort threshold
+    is not read against it: the amendment of 2026-12-18 reports it (a
+    `pcs` skip is a zero-arrival row of a drawn spot, expected once σ has
+    moved since the refresh) and aborts on nothing.
     """
     spec = _target(entry, arm)
     skipped = float(sum(rows["skipped"]))
@@ -421,11 +432,11 @@ def _finding(arm: str, comparison: Mapping, *, against: str, when: str) -> str:
     )
 
 def _placebo_size(placebo: Mapping) -> str:
-    """A seed-swap placebo's mean gain as words: signed percent lower or higher, or why it is incomplete."""
+    """A seed-swap placebo in words: pairs lower under the swap, and the (nearly pairing-invariant) mean gain; or why it is incomplete."""
     if placebo["status"] == "incomplete":
         return f"incomplete ({placebo['reason']})"
     gain = placebo["mean_gain"]
-    return f"{abs(gain):.1%} {'lower' if gain >= 0 else 'higher'}"
+    return f"lower in {placebo['lower_pairs']} of {len(placebo['seeds'])} unpaired seeds, {abs(gain):.1%} {'lower' if gain >= 0 else 'higher'} on average"
 
 def _summary(arm: str, report: Mapping, *, target: int) -> str:
     """The arm's verdict as one paragraph: both comparisons, the seed-swap placebo, the equal-clock reading, the cost."""
@@ -439,7 +450,7 @@ def _summary(arm: str, report: Mapping, *, target: int) -> str:
     parts.append(
         f"the seed-swap placebo reads {_placebo_size(report['placebo_vs_none'])} against {BASELINE_ARM} and "
         f"{_placebo_size(report['placebo_vs_random'])} against {CONTROL_ARM} "
-        "(a real effect survives the swap at about the same size, one manufactured by the seed pairing does not)"
+        "(every pair still lower with the pairing broken means the seed sets are separated; the mean gain barely moves under a swap)"
     )
     clock = report["equal_clock"]
     parts.append(_finding(arm, clock, against=BASELINE_ARM, when=f"at {BASELINE_ARM}'s clock to t = {target}"))

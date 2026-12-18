@@ -29,7 +29,10 @@ that differ only in the GROUP they rank:
   shared play-out (`BoostTargets.spot_targets`, Johanson's public chance
   sampling). The arm asks whether the boost's compute buys more as many
   rows at once than as one row at a time: at equal seconds it banks about a
-  thousand boosted rows for each one the other arms bank.
+  thousand boosted rows for each one the other arms bank — rows that share
+  one spot's public draws and so are correlated, far fewer independent
+  samples than their count, each still unbiased; what the arm adds is a
+  row for every hand at the spot, not a thousand independent ones.
 
 "Off" is not a sixth granularity: a run without targeting has no `TargetSpec`.
 
@@ -520,8 +523,9 @@ class TargetSet:
         """The rows seat `seat` boosts at iteration t: B of the pool without replacement ∝ weight, sorted.
 
         Fewer when the pool has fewer than B rows of positive weight (then
-        all of them). `infoset` serves its fixed rows; `pcs` serves every row
-        of the spots `spots_for` draws, zero-weight rows included, since the
+        all of them). `infoset` serves its fixed rows; `pcs` serves every
+        pool row of the spots `spots_for` draws — the whole spot, since
+        `choose` pools spots whole — zero-weight rows included, since the
         spot call computes them all and the phase's own arrival decides what
         is treated. Deterministic in (seed, t, seat, `spec.stream`). Refuses
         an iteration outside [built_at, built_at + refresh): a stale set is a

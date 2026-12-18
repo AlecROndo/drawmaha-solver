@@ -68,8 +68,11 @@ under `table_learner`, with no network.
   accounting are written once. The arm's `boost_sampling` must take the
   whole opponent range (`opponent_range=None`): a spot shares one opponent
   vector across every hero hand, and `DeepConfig` refuses a range count
-  under it. A drawn spot yields about 1,500 rows, so a pcs run's memories
-  need about 200M rows to never evict; the race launcher sets that floor.
+  under it. A drawn spot yields about 1,400 rows, correlated within the
+  spot (they share the public draws, so a spot carries far fewer than its
+  rows' worth of independent samples — what it adds is a row for every
+  hand, not independent evidence), so a pcs run's memories need about
+  250M rows to never evict; the race launcher sets that floor.
 - **The table learner is the race's table tier, and it equals the oracle
   only while nothing is evicted.** `table_learner.TableLearner` keeps
   LCFR's running total and banks only the rows appended to a seat's

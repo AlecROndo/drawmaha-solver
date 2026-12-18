@@ -296,8 +296,11 @@ to. Equal wall clock is reported beside it with this Mac's clocks: `none` is re-
 PR #98 made bit-identical), and `pcs` is read at `none`'s clock by the log-linear rule. The
 Modal cells' grades of `none`, `random` and `infoset` are reused for the equal-iteration readings.
 A seed-swap placebo is read beside every comparison: the same rule with the reference's seeds
-rotated by one (`targeting_analysis.seed_swap`), so an effect that only the seed pairing
-manufactures shows up as one that vanishes under the swap. Abort rules as above but for the skipped
+rotated by one (`targeting_analysis.seed_swap`). It tests the rule's every-pair-lower condition
+with the pairing broken — lower in every unpaired pair means the arm's seeds sit under the
+reference's as sets, not merely each under its own paired walk, which one lucky walk against one
+unlucky one can arrange — while the mean gain barely moves under a swap (the same reference
+values enter it) and is reported for completeness only. Abort rules as above but for the skipped
 share, which is read over the rows of the drawn spots and reported, not aborted on: the smoke
 skipped 170,000 of seat 1's 665,000 drawn rows at t = 1 and 2–9% at t = 2, and a skipped row of
 this arm is, by construction, one whose arrival is zero under the phase's σ (a float32 weight

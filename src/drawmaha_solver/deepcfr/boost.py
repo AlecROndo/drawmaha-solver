@@ -222,10 +222,12 @@ def inject_computed(
     targets = np.asarray(targets, dtype=np.float32)
     regret = np.asarray(regret, dtype=np.float64)
     arrival = np.asarray(arrival, dtype=np.float64)
-    if regret.shape != (drawn.size, targets.shape[1] if targets.ndim == 2 else regret.shape[1]) or arrival.shape != (drawn.size,):
+    if targets.ndim != 2:
+        raise ValueError(f"targets must be (rows, width), got shape {targets.shape}")
+    if regret.shape != (drawn.size, targets.shape[1]) or arrival.shape != (drawn.size,):
         raise ValueError(
             f"regret {regret.shape} and arrival {arrival.shape} must hold one entry per drawn row ({drawn.size}), "
-            f"the regret {targets.shape[1] if targets.ndim == 2 else '?'} wide"
+            f"the regret {targets.shape[1]} wide"
         )
     weight = boosted_weight(arrival, alpha=alpha, walks=walks).astype(np.float32)
     # Treated: reachable, and never at a weight the noise score reads as a walk row's.
@@ -244,6 +246,7 @@ def inject_computed(
     )
 
 def _check_weight_rule(alpha: float, walks: int) -> None:
+    """Refuse an α outside [0, 1) or a walk count under 1 before any target is computed: both enter every boosted row's weight."""
     if not (_is_number(alpha) and 0.0 <= alpha < 1.0):
         raise ValueError(f"alpha must be a number in [0, 1) — at 1 every boosted row would weigh 0 — got {alpha!r}")
     if not _is_int(walks) or walks < 1:
