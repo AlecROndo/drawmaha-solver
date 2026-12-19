@@ -338,6 +338,7 @@ skipped share, 0.7% and 1.6% by seat on seed 0, is the rows of drawn spots whose
 to zero since the refresh, as the amendment says. Seed 0's readings at t = 200: `pcs` 0.1397
 against `none` 0.6252 (the Mac's `none` reproduces the Modal cell to every digit) and `infoset`
 0.6169; at `none`'s clock of 1,478 s the `pcs` curve reads 0.641 by the log-linear rule. So at
-equal iterations `pcs` is far lower and at equal wall clock it is not, as an iteration costing
-about nine times `none`'s implies; the pre-registered primary reading is the equal-iteration one
+equal iterations `pcs` has far lower exploitability (0.1397 against 0.6252) and at equal wall
+clock it is no better (0.641 against 0.625), as its clock to t = 200 implies: 14,012 s against
+`none`'s 1,478 s on this Mac, 9.5×, where a boosted `infoset` iteration was 3.2× a plain one; the pre-registered primary reading is the equal-iteration one
 at t = 200 over three seeds, and nothing is claimed before it and the placebo have run.
