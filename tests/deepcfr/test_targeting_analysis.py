@@ -57,7 +57,8 @@ def leak_lines(scale: float, points: int = 24) -> dict:
 def write_run(
     directory: Path, tier: str, arm: str, seed: int, curve: dict[int, float], *,
     seconds_per_t: float = 22.0, boost_s_per_t: tuple[float, float] = (0.0, 0.0),
-    refresh_s: float = 0.0, skipped_per_t: int = 0, turned_down_per_t: int = 0,
+    refresh_s: float = 0.0, skipped_per_t: int = 0, turned_down_per_t: int = 0, boosted_per_t: int = B,
+    target: dict | None = None,
     leak_scale: float | None = None, run: dict | None = None, columns: tuple[str, ...] = ("exact", "current"),
 ) -> Path:
     """One grade file in the launcher's layout: `curve` is t → exact exploitability; the current iterate reads 10% above.
@@ -65,6 +66,9 @@ def write_run(
     The boost record is cumulative through t, as the launcher writes it; the
     leak sits on the exact column of the last mark only. `run` overrides the
     record the file name implies (to build the mismatch the reader refuses).
+    `boosted_per_t` is the boosted rows a seat an iteration (B for a row
+    budget; a pcs arm's spots yield many more) and `target` overrides the
+    saved TargetSpec, which otherwise names the arm as its granularity.
     """
     boosted = arm != "none"
     last = max(curve)
@@ -73,7 +77,7 @@ def write_run(
         refreshes = (1 + (t - 1) // R) if boosted else 0
         boost = {
             "rows": {
-                "boosted": [B * t, B * t] if boosted else [0, 0],
+                "boosted": [boosted_per_t * t, boosted_per_t * t] if boosted else [0, 0],
                 "skipped": [skipped_per_t * t, skipped_per_t * t],
                 "turned_down": [turned_down_per_t * t, turned_down_per_t * t],
                 "advantage": [1000 * t, 1000 * t],
@@ -87,8 +91,8 @@ def write_run(
         }
         config = {
             "walks": 10_000,
-            "target": ({"granularity": "line" if arm == "line_r2" else arm, "alpha": 0.0,
-                        "budget": B, "refresh": R} if boosted else None),
+            "target": (target or {"granularity": "line" if arm == "line_r2" else arm, "alpha": 0.0,
+                                  "budget": B, "refresh": R}) if boosted else None,
         }
         for column in columns:
             e = value if column == "exact" else value * 1.1
@@ -170,6 +174,35 @@ def test_a_missing_seed_reads_incomplete_and_never_as_a_win(analysis):
     # A seed graded on the baseline's side only is missing too.
     extra = analysis.pairwise({**WORKED_ARM, 3: 0.070}, WORKED_NONE)
     assert extra["status"] == "incomplete" and extra["missing"] == [3]
+
+# ---------------------------------------------------------------------------
+# The seed-swap placebo
+# ---------------------------------------------------------------------------
+
+def test_the_seed_swap_rotates_the_reference_by_one_seed_and_reports_the_pairs(analysis):
+    result = analysis.seed_swap(WORKED_ARM, WORKED_NONE)
+    assert result["status"] == "complete"
+    assert result["pairing"] == [(0, 1), (1, 2), (2, 0)]
+    # Arm seed 0 reads against none's seed 1, 1 against 2, 2 against 0: the arm's own values stay put.
+    assert result["a"] == WORKED_ARM
+    assert result["b"] == {0: 0.091, 1: 0.083, 2: 0.086}
+    # (0.091 − 0.074) / 0.091 = 0.1868, (0.083 − 0.080) / 0.083 = 0.0361, (0.086 − 0.075) / 0.086 = 0.1279
+    assert result["gains"][0] == pytest.approx(0.1868, abs=5e-4)
+    assert result["gains"][1] == pytest.approx(0.0361, abs=5e-4)
+    assert result["gains"][2] == pytest.approx(0.1279, abs=5e-4)
+    assert result["mean_gain"] == pytest.approx(np.mean([0.1868, 0.0361, 0.1279]), abs=5e-4)
+    # The paired comparison on the same numbers is the worked case; the swap is a different reading of it.
+    assert result["mean_gain"] != pytest.approx(analysis.pairwise(WORKED_ARM, WORKED_NONE)["mean_gain"])
+
+def test_the_seed_swap_with_fewer_than_two_common_seeds_is_incomplete(analysis):
+    one = analysis.seed_swap({0: 0.074}, {0: 0.086})
+    assert one["status"] == "incomplete" and one["wins"] is False and one["pairing"] == []
+    none_common = analysis.seed_swap({0: 0.074}, {1: 0.086})
+    assert none_common["status"] == "incomplete" and none_common["pairing"] == []
+    # A seed graded on one side only is missing from the placebo as it is from the paired reading.
+    extra = analysis.seed_swap({**WORKED_ARM, 3: 0.070}, WORKED_NONE)
+    assert extra["status"] == "incomplete" and extra["missing"] == [3]
+    assert extra["pairing"] == [(0, 1), (1, 2), (2, 0)]
 
 # ---------------------------------------------------------------------------
 # The equal-clock reading
@@ -283,6 +316,49 @@ def test_the_cost_and_the_diagnostics_are_read_from_the_boost_record(analysis, t
     assert report["skipped_share"]["mean"] == pytest.approx(0.004)
     assert report["turned_down"]["mean"] == [300_000, 300_000]
     assert report["turned_down"]["per_seed"][1] == [300_000, 300_000]
+
+def test_a_pcs_arms_skipped_share_is_over_the_rows_of_its_drawn_spots_not_two_b_t(analysis, tmp_path):
+    # A pcs budget counts public spots a seat an iteration, and every hero row at a drawn spot is
+    # boosted, so B = 8 spots yield 3,000 boosted rows a seat an iteration here, 30 of them skipped.
+    pcs_target = {"granularity": "pcs", "alpha": 0.0, "budget": 8, "refresh": R}
+    write_race(tmp_path, {"none": {0: 0.086, 1: 0.091, 2: 0.083},
+                          "pcs": {0: 0.074, 1: 0.080, 2: 0.075},
+                          "line": {0: 0.074, 1: 0.080, 2: 0.075}},
+               pcs={"target": pcs_target, "boosted_per_t": 3000, "skipped_per_t": 30},
+               line={"skipped_per_t": 2})
+    arms = analysis.verdict(analysis.read_grades(tmp_path), tier="table")["arms"]
+    # pcs: 2 · 30 · 200 skipped over 2 · (3,000 + 30) · 200 drawn rows = 30 / 3,030, not 6,000 / (2 · 8 · 200) = 1.875.
+    assert arms["pcs"]["skipped_share"]["mean"] == pytest.approx(30 / 3030)
+    assert arms["pcs"]["skipped_share"]["per_seed"][2] == pytest.approx(30 / 3030)
+    # The row-budget arm still reads skipped over 2 · B · t: 800 / 200,000.
+    assert arms["line"]["skipped_share"]["mean"] == pytest.approx(0.004)
+
+def test_a_pcs_arm_that_drew_no_rows_has_a_skipped_share_of_zero(analysis, tmp_path):
+    pcs_target = {"granularity": "pcs", "alpha": 0.0, "budget": 8, "refresh": R}
+    write_race(tmp_path, {"none": {0: 0.086, 1: 0.091, 2: 0.083}, "pcs": {0: 0.074, 1: 0.080, 2: 0.075}},
+               pcs={"target": pcs_target, "boosted_per_t": 0, "skipped_per_t": 0})
+    report = analysis.verdict(analysis.read_grades(tmp_path), tier="table")["arms"]["pcs"]
+    assert report["skipped_share"]["mean"] == 0.0
+
+def test_the_verdict_carries_the_seed_swap_placebo_and_the_summary_names_it(analysis, tmp_path, capsys):
+    none = {0: 0.086, 1: 0.091, 2: 0.083}
+    write_race(tmp_path, {
+        "none": none,
+        "random": {s: v * 0.95 for s, v in none.items()},
+        "line": {0: 0.074, 1: 0.080, 2: 0.075},
+    })
+    result = analysis.verdict(analysis.read_grades(tmp_path), tier="table")
+    report = result["arms"]["line"]
+    assert report["placebo_vs_none"] == analysis.seed_swap(report["exploitability"], none)
+    assert report["placebo_vs_none"]["pairing"] == [(0, 1), (1, 2), (2, 0)]
+    assert report["placebo_vs_random"]["status"] == "complete"
+    assert report["placebo_vs_random"]["b"] == pytest.approx({0: 0.091 * 0.95, 1: 0.083 * 0.95, 2: 0.086 * 0.95})
+    assert "placebo" in report["summary"] and "swap" in report["summary"]
+    assert f"{report['placebo_vs_none']['mean_gain']:.1%}" in report["summary"]
+    analysis.print_verdict(result)
+    out = capsys.readouterr().out
+    assert "placebo" in out.splitlines()[2]      # one more column in the table's header
+    assert f"{report['placebo_vs_none']['mean_gain']:+6.1%}" in out
 
 def test_a_boosted_arm_graded_without_a_target_in_its_config_is_refused(analysis, tmp_path):
     for seed in (0, 1, 2):

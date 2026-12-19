@@ -300,6 +300,16 @@ class DeepConfig:
                 f"exact sum over the tree below a row, and {self.boost_sampling!r} draws nothing "
                 "(EXACT is the tests' oracle)"
             )
+        if (
+            self.target is not None
+            and self.target.granularity == "pcs"
+            and self.boost_sampling.opponent_range is not None
+        ):
+            raise ValueError(
+                "boost_sampling.opponent_range must be None under the pcs arm: a spot's play-out shares one "
+                "opponent vector across every hero hand at the spot, so there is no per-row range draw to make; "
+                f"got {self.boost_sampling.opponent_range}"
+            )
 
 # Fields added after runs had been saved, each with the value those runs had.
 # A saved config that lacks one is from before the field existed, and must

@@ -86,6 +86,24 @@ relabelling), so `arrival` is the expected number of visits per walk, a
 probability but for those, and `regret` is the mean banked sample per
 visit.
 
+**The spot form: every row of a public spot from one play-out.** A public
+spot is a point and the suit pattern of its board (`spots`, 5,185 in the
+whole game); its three or six physical boards are one board's images under
+the relabellings, and they carry every physical entry of every key with
+that pattern. `BoostTargets.spot_targets` carries every live hero state on
+those boards through the same recursion at once — the opponent's reach, σ
+gathers and pushes once per board, hero's side vectorised — and folds each
+(board, state) onto its row through the key map, so it is `targets` for the
+whole spot, row for row under `EXACT` and in expectation otherwise, at a
+fiftieth of the cost (39–73× measured 2026-12-18; the tests print it). This
+is Johanson's public chance sampling in the boost's frame, against the
+per-row form's self-public chance sampling: the public randomness — the
+second board card, the opponent's replacements and actions — is drawn once
+for the spot and shared by every hero hand there, so the spot's rows are
+correlated and each still unbiased. A spot draws from `default_rng([seed,
+t, seat, spot, _SPOT_TAG])`, its own stream; a range count is refused,
+since a draw of opponent hands per hero entry is what the sharing removes.
+
 **Why every physical entry is summed.** A key is a suit orbit of one
 picture — up to six physical (board, state) pairs, fewer when the picture
 has a suit symmetry. In the full game a global suit relabelling maps the
@@ -195,6 +213,10 @@ TARGET_WIDTH = max(len(DRAW_ACTIONS), len(BETTING_ACTIONS))
 # stream or the reservoir's five-word "RESV" one, and its last two words
 # tell it from either at any size.
 _STREAM_TAG = int.from_bytes(b"BOOST", "big")
+# The tail of a spot stream's seed, ASCII "PCS": a spot index and a row index
+# overlap numerically, so the tag is what keeps `[seed, t, seat, spot, PCS]`
+# apart from `[seed, t, seat, row, BOOST]`.
+_SPOT_TAG = int.from_bytes(b"PCS", "big")
 
 # ---------------------------------------------------------------------------
 # What the play-out below a boosted row samples
@@ -721,6 +743,86 @@ def _own_deal(weight: np.ndarray) -> dict[tuple[int, int], np.ndarray]:
     return {(1, 0): weight, (2, 0): weight, (2, 1): post}
 
 # ---------------------------------------------------------------------------
+# Public spots: a point and the suit pattern of its board
+# ---------------------------------------------------------------------------
+#
+# The spot target (`BoostTargets.spot_targets`) is Johanson's public chance
+# sampling in this frame: one play-out per PUBLIC spot that yields a row for
+# every hero hand there. A spot is a public point and the suit pattern of
+# its board — the ranks, and for two cards whether they are suited — because
+# that is what a suit relabelling preserves: the three or six physical
+# boards of one pattern are the images of any one of them under the six
+# relabellings, and every physical entry of every key with that pattern
+# lies on them (a key's entries are its orbit). So the 5,185 spots partition
+# the table's rows, and a call that carries every live hero state on a
+# spot's boards covers every entry of every row of the spot exactly once.
+
+def board_pattern(board: tuple[Card, ...]) -> tuple[int, ...]:
+    """The suit pattern of a board: `(rank,)` for one card, `(rank, rank, suited)` for two in the order they came, suited 1 or 0."""
+    if len(board) == 1:
+        return (board[0].rank,)
+    first, second = board
+    return (first.rank, second.rank, int(first.suit == second.suit))
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Spot:
+    """One public spot: its index among `spots()`, its point, its board pattern, its physical board rows and its table rows.
+
+    `boards` are the rows of `board_row` on the point's level — three for
+    one card out, three or six for two — and `rows` the sorted table rows
+    of every key of the point whose board has the pattern, 151 to 2,860 of
+    them. Both are read-only.
+    """
+
+    index: int
+    point: int
+    pattern: tuple[int, ...]
+    boards: np.ndarray  # int32
+    rows: np.ndarray  # int64, sorted
+
+def _boards_of_pattern(pattern: tuple[int, ...]) -> np.ndarray:
+    """Every physical board row with `pattern`, in `board_row` order."""
+    if len(pattern) == 1:
+        boards = [(card,) for card in DECK if card.rank == pattern[0]]
+    else:
+        first, second, suited = pattern
+        boards = [
+            (a, b) for a in DECK for b in DECK
+            if a != b and a.rank == first and b.rank == second and int(a.suit == b.suit) == suited
+        ]
+    return np.array(sorted(board_row(board) for board in boards), dtype=np.int32)
+
+@cache
+def spots() -> tuple[Spot, ...]:
+    """Every public spot of the whole game, point by point in the table's order, patterns sorted within a point: 5,185."""
+    d = _description()
+    out: list[Spot] = []
+    for p, point in enumerate(d.points):
+        keys = private_keys(board_cards=point.board_cards, discards=point.discards)
+        by_pattern: dict[tuple[int, ...], list[int]] = {}
+        for position, (_, _, board) in enumerate(keys):
+            by_pattern.setdefault(board_pattern(board), []).append(position)
+        for pattern in sorted(by_pattern):
+            rows = np.asarray(by_pattern[pattern], dtype=np.int64) + int(d.row_offset[p])
+            boards = _boards_of_pattern(pattern)
+            rows.setflags(write=False)
+            boards.setflags(write=False)
+            out.append(Spot(index=len(out), point=p, pattern=pattern, boards=boards, rows=rows))
+    return tuple(out)
+
+@cache
+def spot_of_row() -> np.ndarray:
+    """The spot index of every table row, int32, read-only."""
+    d = _description()
+    out = np.full(int(d.row_offset[-1]), -1, dtype=np.int32)
+    for spot in spots():
+        out[spot.rows] = spot.index
+    if (out < 0).any():
+        raise AssertionError("the spots do not cover the table")
+    out.setflags(write=False)
+    return out
+
+# ---------------------------------------------------------------------------
 # The targets
 # ---------------------------------------------------------------------------
 
@@ -886,6 +988,110 @@ class BoostTargets:
             worst = int(np.argmin(arrival))
             raise ValueError(f"row {int(rows[worst])} has a negative arrival {arrival[worst]!r}, beyond rounding")
         return np.maximum(arrival, 0.0)
+
+    def spot_targets(
+        self,
+        sigma: _Sigma,
+        *,
+        seat: int,
+        spot: int,
+        sampling: Sampling,
+        seed: int | None = None,
+        t: int | None = None,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Every row of public spot `spot` at once: its rows `(n,)`, their regret `(n, 4)` and arrival `(n,)`, from ONE play-out shared across the spot.
+
+        The same numbers `targets` gives those rows, row for row under
+        `EXACT` and in expectation otherwise, at a fraction of the cost: the
+        opponent's reach, its σ gathers and its pushes are computed once per
+        physical board and carried for every live hero state on it, and the
+        key map folds each (board, state) back onto its row, so every
+        physical entry of every row is summed as `_entries` sums it. What is
+        shared is the sampling too — the second board card, both seats'
+        replacements and the opponent's actions are drawn once for the spot
+        (hero's replacements once per hero state) — so the rows' samples are
+        correlated, each still unbiased, and a spot's sample depends on
+        `[seed, t, seat, spot, "PCS"]` alone, never on the rows' own streams.
+        A range count (`opponent_range`) is refused: a draw of opponent hands
+        per hero entry is what sharing removes. `EXACT` is allowed here as
+        the tests' oracle, as in `targets`; the boost stage (`boost.Boost.phase`)
+        refuses it before calling. Rows the walk cannot reach get zero
+        regret; a spot of the other seat raises.
+        """
+        if not isinstance(sampling, Sampling):
+            raise TypeError(f"sampling must be a Sampling (EXACT for the exact sum), got {sampling!r}")
+        if sampling.opponent_range is not None:
+            raise ValueError(
+                "a spot target shares one opponent vector across every hero hand at the spot, so its "
+                f"opponent_range must be None (the whole range); got {sampling.opponent_range}"
+            )
+        if not sampling.is_exact:
+            for name, value in (("seed", seed), ("t", t)):
+                if isinstance(value, bool) or not isinstance(value, numbers.Integral) or value < 0:
+                    raise ValueError(f"a sampled target needs a non-negative int {name}, got {value!r}")
+            seed, t = int(seed), int(t)
+        frame = self._spot_frame(sigma, seat, spot)
+        chosen, node, h, boards, position, local, u, own, arrival = frame
+        n = chosen.rows.size
+        draws = (
+            _EXACT_DRAWS
+            if sampling.is_exact
+            else _Draws(sampling, np.random.default_rng([seed, t, seat, chosen.index, _SPOT_TAG]))
+        )
+        mix = sigma[node.point][position]  # (nb, nh, width)
+        width = mix.shape[-1]
+        summed = np.zeros((n, width))
+        for _ in range(sampling.playouts):
+            values = self._action_values(sigma, seat, node, u, h, boards, draws)  # (nb, nh, width)
+            entry = (values - (values * mix).sum(axis=-1, keepdims=True)) * own[..., None]
+            for column in range(width):
+                summed[:, column] += np.bincount(local.ravel(), weights=entry[..., column].ravel(), minlength=n)
+        regret = np.zeros((n, TARGET_WIDTH))
+        reached = arrival > 0.0
+        regret[reached, :width] = summed[reached] / (sampling.playouts * arrival[reached, None])
+        return chosen.rows.copy(), regret, arrival
+
+    def spot_arrivals(self, sigma: _Sigma, *, seat: int, spot: int) -> tuple[np.ndarray, np.ndarray]:
+        """The rows of public spot `spot` and their arrivals, `arrivals` for a whole spot at the cost of one reach and one compatibility sum per board."""
+        chosen, *_, arrival = self._spot_frame(sigma, seat, spot)
+        if arrival.size and arrival.min() < -ARRIVAL_ROUNDING:
+            worst = int(np.argmin(arrival))
+            raise ValueError(f"row {int(chosen.rows[worst])} has a negative arrival {arrival[worst]!r}, beyond rounding")
+        return chosen.rows.copy(), np.maximum(arrival, 0.0)
+
+    def _spot_frame(self, sigma: _Sigma, seat: int, spot: int):
+        """A spot's node, its live hero states per board `(nb, nh)`, their key positions and places among the spot's rows, the opponent's vectors `(nb, S)`, hero's own deal factor `(nb, nh)` and the arrival per row."""
+        if seat not in SEATS:
+            raise ValueError(f"seat must be one of {SEATS}, got {seat!r}")
+        every = spots()
+        if isinstance(spot, bool) or not isinstance(spot, numbers.Integral) or not 0 <= spot < len(every):
+            raise IndexError(f"spot must be an index among the {len(every):,} spots, got {spot!r}")
+        chosen = every[int(spot)]
+        d = self.description
+        node = d.decision_of_point[chosen.point]
+        if node.player != seat:
+            raise ValueError(f"spot {chosen.index} is at a decision of seat {node.player}, not seat {seat}")
+        shape = (node.level, node.discards[seat])
+        index = d.keys[shape].index[chosen.boards]  # (nb, N_STATES)
+        # The live hero states per board: the same count on every board of
+        # the pattern, since the boards are relabellings of one another.
+        live = [np.flatnonzero(index[i] >= 0) for i in range(len(chosen.boards))]
+        if len({states.size for states in live}) != 1:
+            raise AssertionError("the boards of one pattern carry different numbers of hero states")
+        h = np.stack(live)  # (nb, nh)
+        boards = chosen.boards.astype(np.int64)
+        position = np.take_along_axis(index, h, axis=1)  # (nb, nh) key positions
+        offset = int(d.row_offset[chosen.point])
+        local = np.searchsorted(chosen.rows, position + offset)
+        if not np.array_equal(chosen.rows[local], position + offset):
+            raise AssertionError("a hero state on a spot's board belongs to a key outside the spot")
+        memo: dict[tuple[int, int, int], np.ndarray] = {}
+        u = np.stack([self._reach(sigma, 1 - seat, node, int(b), memo) for b in boards])  # (nb, S), no own deal
+        # Hero's own deal factor is applied after the play-out, since everything below is linear in u.
+        own = self.own_deal[seat][shape][h]  # (nb, nh)
+        compat, _ = self._showdown(node.level, boards, h, u, shares=False)
+        arrival = np.bincount(local.ravel(), weights=(compat * own).ravel(), minlength=chosen.rows.size)
+        return chosen, node, h, boards, position, local, u, own, arrival
 
     def reach(self, sigma: _Sigma, *, carried: int, point: int, board: int) -> np.ndarray:
         """Seat `carried`'s reach at `point` on one board, over its physical states: deal weight × chance × its own σ along the path.

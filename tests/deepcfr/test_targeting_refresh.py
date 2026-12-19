@@ -58,6 +58,13 @@ class FakeExact:
         self.asked.append((sigma, seat, np.array(rows)))
         return (np.asarray(rows) % 5) + 1.0
 
+    def spot_arrivals(self, sigma, *, seat, spot):
+        from drawmaha_solver.minidrawmaha.solver.boost_target import spots
+
+        rows = spots()[spot].rows
+        self.asked.append((sigma, seat, ("spot", spot)))
+        return rows.copy(), (rows % 5) + 1.0
+
 def first_line(seat: int) -> np.ndarray:
     offsets = row_offsets()
     p = int(np.unique(groups("line", seat)[groups("line", seat) >= 0])[0])
@@ -129,6 +136,28 @@ def test_the_refresher_hands_the_grader_rows_and_the_walks_arrival_to_targeting(
         assert np.array_equal(targets.rows[seat], first_line(seat))
         assert np.array_equal(targets.weight[seat], (first_line(seat) % 5) + 1.0)
     assert targets.built_at == 26
+
+def test_a_pcs_refresh_prices_its_pool_spot_by_spot_and_never_row_by_row(refresh, table, monkeypatch):
+    from drawmaha_solver.minidrawmaha.solver.boost_target import spot_of_row, spots
+
+    def fake_gains(profile, *, game=None):
+        leak, frequency = np.zeros(n_rows()), np.ones(n_rows())
+        for seat in (0, 1):
+            leak[first_line(seat)[:3]] = 1.0
+        return leak, frequency
+
+    monkeypatch.setattr(refresh, "gains_by_row", fake_gains)
+    exact = FakeExact()
+    spec = TargetSpec(granularity="pcs", alpha=0.0, budget=1, pool=2)
+    refresher = refresh.GraderRefresher(spec, walks=10, average=FakeAverage(), exact=exact)
+    targets = refresher(t=26, table=table, memories=(Reservoir(4), Reservoir(4)))
+    for seat in (0, 1):
+        pooled = np.unique(spot_of_row()[targets.rows[seat]])
+        assert pooled.size == 2 and set(targets.groups[seat].tolist()) == set(pooled.tolist())
+        assert np.array_equal(targets.rows[seat], np.sort(np.concatenate([spots()[int(s)].rows for s in pooled])))
+        assert np.array_equal(targets.weight[seat], (targets.rows[seat] % 5) + 1.0)
+    assert all(isinstance(what, tuple) and what[0] == "spot" for _, _, what in exact.asked), "priced spot by spot"
+    assert sorted(what[1] for _, _, what in exact.asked) == sorted(np.concatenate([targets.groups[0], targets.groups[1]]).tolist())
 
 def test_the_random_arm_never_runs_the_grader(refresh, table, monkeypatch):
     def refuse(*args, **kwargs):

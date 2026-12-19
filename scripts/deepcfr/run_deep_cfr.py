@@ -113,7 +113,7 @@ def parse(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--boost", choices=("none", *GRANULARITIES), default="none",
         help="the arm: which groups the boost aims at; none runs without the boost",
     )
-    boost.add_argument("--boost-budget", type=int, default=aim["budget"].default, help="B, rows boosted per seat per iteration")
+    boost.add_argument("--boost-budget", type=int, default=aim["budget"].default, help="B, rows boosted per seat per iteration (spots for pcs, every row of each)")
     boost.add_argument("--boost-refresh", type=int, default=aim["refresh"].default, help="R, iterations between refreshes")
     boost.add_argument(
         "--boost-alpha", type=float, default=0.0,
