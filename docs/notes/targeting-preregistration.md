@@ -324,3 +324,15 @@ at rung 3, every hero hand of every walk from one play-out) is the larger test o
 hypothesis and is not built here; it is the follow-up if this arm is null, since a null here
 says only that the boost's 500 spots an iteration are not where more updates per hand would
 have helped.
+
+**2026-12-19, a note on the `pcs` pool, read off the code after the first cell had started
+(nothing above is edited).** The pool rule above, the `pool × B` best spots, is 20 × 490 = 9,800
+spots at this budget, and a seat has 2,575 or 2,610: the pool is every spot with a reached row,
+the leak × noise ranking is inert for this arm, and the draw each iteration is by the last
+refresh's summed arrival alone, a `random`-like arm over spots at equal compute. That is still the
+test the amendment names — whether many rows at once beat one row at a time — but it is not an
+aimed arm; an aimed `pcs` would be a smaller pool (`pool` of 1 or 2) and is a separate cell. Its
+skipped share, 0.7% and 1.6% by seat on seed 0, is the rows of drawn spots whose arrival had gone
+to zero since the refresh, as the amendment says. Seed 0's readings at t = 200: `pcs` 0.1397
+against `none` 0.6252 (the Mac's `none` reproduces the Modal cell to every digit) and `infoset`
+0.6169; at `none`'s clock of 1,478 s the `pcs` curve reads 0.641 by the log-linear rule.
