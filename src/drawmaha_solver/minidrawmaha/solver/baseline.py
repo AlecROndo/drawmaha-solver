@@ -34,7 +34,17 @@ update that moves a position toward a sampled value.
   board given these two classes" is one position whatever the live stub
   was, and the action's column at a decision. 56 classes a seat, a fan of
   15 (the deck), 369 public nodes: about 139 MB (`test_baseline.py`
-  recomputes the count and both sizes).
+  recomputes the count and both sizes). The key names no seat, so a
+  chance position is written by BOTH seats' walks — seat 0's with chips to
+  seat 0, seat 1's with chips to seat 1, of opposite sign in expectation —
+  and holds their pooled mean, pulled toward zero, not either traverser's
+  value (measured 2026-12-20 under a random σ: over 1,371 chance positions
+  both seats sampled five or more times, the per-seat means correlate at
+  −0.57 and the pooled mean is about half either seat's). The correction
+  stays unbiased, since any b fixed before the draw is; what it removes at
+  a chance node is less than a per-seat key would. A decision position is
+  the acting seat's alone, fixed by the betting signature. Whether to key
+  the chance half by the traverser is open: the race graded this key.
 - `both` is `row` at decisions and `class` at chance nodes, the class part
   laid after the row part.
 - `hero` keys every sampled node by the TRAVERSER's exact hand state (the
@@ -248,8 +258,10 @@ def index_for(scheme: str, table: PackedTable) -> Index:
 class Baseline:
     """The baseline values of one run under one scheme, and the decaying-average update that moves them.
 
-    `values` is float64 `(index.size,)` in chips, the traverser's expected
-    chips below each outcome as last estimated, zero where never sampled
+    `values` is float64 `(index.size,)` in chips: at each outcome, the
+    mean of the sampled values below it as last estimated, chips to the
+    walk's traverser (under `class` and `both` a chance position pools
+    both seats' walks; see the module docstring), zero where never sampled
     (zero is plain MCCFR: Σ q·0 + û − 0 = û). `locate(state)` hands the
     walk the positions to read; `update(records)` takes (position, sampled
     value) pairs in walk order after a phase. `new_baseline` builds one;
