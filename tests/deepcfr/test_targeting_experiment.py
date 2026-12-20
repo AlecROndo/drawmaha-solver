@@ -57,7 +57,7 @@ def fake_leak(strategy):
 
 def test_the_arms_are_the_plans_five_plus_the_round_two_line(experiment):
     assert experiment.DEFAULT_ARMS == ("none", "random", "infoset", "line", "line_class")
-    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2"}
+    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2", *experiment.VR_ARMS}
     assert experiment.ARMS["none"] is None
     for arm in ("random", "infoset", "line", "line_class"):
         assert experiment.ARMS[arm] == TargetSpec(granularity=arm, alpha=0.0)
@@ -282,3 +282,22 @@ def test_two_iterations_of_the_line_arm_on_the_whole_game_grade_into_the_file(ex
         f"turned down {exact['boost']['rows']['turned_down']}; offers {exact['boost']['rows']['advantage']}; "
         f"exact {exact['exploitability']:.4f}, current {held['deep/00002/current']['exploitability']:.4f}"
     )
+
+# ---------------------------------------------------------------------------
+# The VR arms
+# ---------------------------------------------------------------------------
+
+def test_the_vr_arms_name_a_baseline_scheme_and_no_aim(experiment):
+    assert experiment.VR_ARMS == ("vr_row", "vr_class", "vr_both")
+    for arm in experiment.VR_ARMS:
+        assert experiment.ARMS[arm] is None
+        assert experiment.BASELINES[arm] == arm.removeprefix("vr_")
+    assert experiment.BASELINES["none"] is None and experiment.BASELINES["line"] is None
+    config = experiment.run_config("table", "vr_row", 1, workers=2)
+    assert config.target is None and config.baseline == "row"
+    assert experiment.run_config("table", "none", 1, workers=2).baseline is None
+
+def test_grade_refuses_a_run_directory_whose_saved_baseline_disagrees(experiment, tmp_path):
+    run, run_dir = a_plain_run(experiment, tmp_path)
+    with pytest.raises(ValueError, match="baseline"):
+        experiment.grade(replace(run, arm="vr_row"), run_dir, tmp_path / "g.json", grade=lambda s: pytest.fail("graded"))
