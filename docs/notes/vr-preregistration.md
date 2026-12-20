@@ -206,3 +206,11 @@ with the folded store, the same arm, seeds, K, grid and win rule, under
 `~/drawmaha-vr/runs-folded/` and `grades-folded/`, against the same plain seeds; the unfolded run's
 grades remain the record of the first race and are reported beside the folded one.
 
+**2026-12-21, 00:30, the folded re-race at t = 100.** With the sign folded, `vr_class` against the same
+plain seeds reads 0.972 / 0.972 / 0.971 at t = 100 (gains 13.7 / 13.0 / 12.8%, mean 13.2%, lower in
+every pair: a win by the rule, as the unfolded run was at 12.9%), and 5.7 / 10.7 / 16.0 / 16.7% at
+t = 5 / 10 / 20 / 50 against 4.3 / 10.1 / 15.5 / 16.9%. The fold changes the table's reading by under
+a point; on Leduc it was worth a factor of six. The folded label study at mark 50 reads the labels
+15–19% quieter in round 1 and the draw, as before. Grades: `~/drawmaha-vr/grades-folded/`; verdict
+and figures `figures/rung3/vr/folded/`.
+
