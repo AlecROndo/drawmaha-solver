@@ -192,3 +192,17 @@ Stage 0 residuals and the Stage 2 label-noise figures for `class` and `both` are
 same cause (the ceiling never reads the store and is unaffected). A decision position is the acting
 seat's alone. Whether to key the chance half by the traverser — doubling the store, or holding seat
 0's value and negating it for seat 1 — and re-run Stage 1 is open; nothing in the code changed.
+
+**2026-12-20, 23:10, the sign fold and a re-race (a code change after the graded run; the raced store
+and its grades stand as recorded above).** The automated review of PR #100 found what the amendment
+written after that review recorded: a `class`/`both` chance position is written by both seats' walks with opposite-sign
+values and holds their pooled mean, pulled toward zero. The fix is the one that note named: a pooled
+position now holds chips to seat 0, and seat 1's walk reads and records it negated
+(`Baseline.pooled`, `mccfr._corrected`). Measured before the re-race: the Leduc control's gain
+rises from 3–6% to 25–39% under LCFR and from 5–13% to 23–42% under vanilla with the uniform average
+(`figures/rung3/vr/leduc-*-folded.json`); the 80,000-walk screen of `class` at the t = 10 σ moves
+from 93 / 86 / 47% to 86 / 83 / 47% (`schemes-mean-folded-warm80000-*.json`). Stage 1 is re-run
+with the folded store, the same arm, seeds, K, grid and win rule, under
+`~/drawmaha-vr/runs-folded/` and `grades-folded/`, against the same plain seeds; the unfolded run's
+grades remain the record of the first race and are reported beside the folded one.
+
