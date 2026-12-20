@@ -101,3 +101,47 @@ def test_a_new_store_is_zeros_and_saves_and_loads_whole(table, tmp_path):
     np.testing.assert_array_equal(loaded.values, baseline.values)
     with pytest.raises(ValueError):
         new_baseline("hash", table)
+
+def test_a_store_without_a_decay_keeps_the_running_mean_of_each_position(table, tmp_path):
+    baseline = new_baseline("row", table, alpha=None)
+    assert baseline.alpha is None
+    baseline.update([(7, 2.0), (7, 6.0), (7, 10.0), (9, 1.0)])
+    assert baseline.values[7] == pytest.approx(6.0)  # the mean of three samples, not a decayed blend
+    assert baseline.values[9] == pytest.approx(1.0)
+    assert baseline.counts[7] == 3 and baseline.counts[9] == 1 and baseline.counts[8] == 0
+    baseline.save(tmp_path / "mean.npz")
+    loaded = Baseline.load(tmp_path / "mean.npz", table)
+    assert loaded.alpha is None
+    np.testing.assert_array_equal(loaded.counts, baseline.counts)
+    loaded.update([(7, 14.0)])
+    assert loaded.values[7] == pytest.approx(8.0)  # the fourth sample continues the mean
+
+def test_the_hero_scheme_keys_every_sampled_node_by_the_traversers_exact_hand_and_the_outcome(table):
+    baseline = new_baseline("hero", table)
+    at = nodes(TRIPS_VS_TRIPS)
+    root = baseline.locate(at["root"], traverser=0)
+    assert root.shape == (len(at["root"].chance_outcomes()),) and np.unique(root).size == root.size
+    # The same hero hand against another opponent hand puts the same dealt card at the same
+    # position (the live stubs differ, so the outcome lists do); another hero hand does not.
+    def by_card(state, traverser):
+        cards = [cards[0] for cards, _ in state.chance_outcomes()]
+        return dict(zip(cards, baseline.locate(state, traverser=traverser).tolist(), strict=True))
+
+    mine, other_opponent = by_card(at["root"], 0), by_card(nodes((DECK[0:3], DECK[9:12]))["root"], 0)
+    shared = set(mine) & set(other_opponent)
+    assert shared and all(mine[card] == other_opponent[card] for card in shared)
+    other_hero = by_card(nodes((DECK[6:9], DECK[3:6]))["root"], 0)
+    assert all(mine[card] != other_hero[card] for card in set(mine) & set(other_hero))
+    # Seen from seat 1, the key is seat 1's hand: a different set of positions.
+    assert not np.array_equal(baseline.locate(at["root"], traverser=1), root)
+    assert baseline.locate(at["p1"], traverser=0).shape == (len(at["p1"].legal_actions()),)
+    replacement = baseline.locate(at["replacement"], traverser=0)  # seat 0 threw a card; its hole is short
+    assert replacement.shape == (len(at["replacement"].chance_outcomes()),)
+    assert (replacement < baseline.values.size).all() and (replacement >= 0).all()
+
+def test_the_other_schemes_ignore_the_traverser(table):
+    at = nodes(TRIPS_VS_TRIPS)
+    for scheme in ("row", "class", "both"):
+        baseline = new_baseline(scheme, table)
+        first, second = baseline.locate(at["p1"], traverser=0), baseline.locate(at["p1"], traverser=1)
+        np.testing.assert_array_equal(first, second)

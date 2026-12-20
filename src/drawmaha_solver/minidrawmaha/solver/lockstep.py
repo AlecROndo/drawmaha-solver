@@ -43,12 +43,13 @@ from __future__ import annotations
 
 import os
 from collections.abc import Hashable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
 from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, new_baseline
 from drawmaha_solver.minidrawmaha.solver.friction import Friction
 from drawmaha_solver.minidrawmaha.solver.mccfr import (
     RootSampler,
@@ -103,6 +104,10 @@ class LockstepSolve:
     # RTCFR+-style friction toward a reference (`friction.py`); None is plain MCCFR.
     # Set by the caller after `new_lockstep`; never checkpointed or parallelised.
     friction: Friction | None = None
+    # VR-MCCFR's baseline (`baseline.py`): read by every walk of a phase and
+    # moved once the phase is applied. None is plain MCCFR. Not checkpointed
+    # here (the race harness carries its own) and not parallelised.
+    baseline: Baseline | None = None
 
 def new_lockstep(
     seed: int,
@@ -112,11 +117,13 @@ def new_lockstep(
     deal: RootSampler = random_deal,
     rule: RegretRule | str = RegretRule.VANILLA,
     averages: Sequence[Average | str] = (),
+    baseline: str | None = None,
 ) -> LockstepSolve:
     """A fresh lockstep run at iteration 0. `table=None` is the whole packed game.
 
     A table the caller hands in must already carry one `extra_sums` row per
-    averaging column; it is trained in place.
+    averaging column; it is trained in place. `baseline` names a VR-MCCFR
+    scheme (`baseline.SCHEMES`) to build a zero store under, or None.
     """
     _validate_run(seed, workers)
     rule = RegretRule(rule)
@@ -132,6 +139,7 @@ def new_lockstep(
         deal=deal,
         rule=rule,
         averages=averages,
+        baseline=None if baseline is None else new_baseline(baseline, table),
     )
 
 def train_lockstep(solve: LockstepSolve, iterations: int) -> LockstepSolve:
@@ -151,10 +159,11 @@ def train_lockstep(solve: LockstepSolve, iterations: int) -> LockstepSolve:
                     worker,
                     solve.averages,
                     friction=solve.friction,
+                    baseline=solve.baseline,
                 )
                 for worker in range(solve.workers)
             ]
-            apply(solve.table, recorded, solve.rule, t)
+            apply(solve.table, recorded, solve.rule, t, baseline=solve.baseline)
         solve.iteration = t
     return solve
 
@@ -168,11 +177,14 @@ class Recorded:
 
     `regret`: (key, slot, r) per traverser visit. `strategy`: (key, slot, t·σ,
     column-weighted σ) per opponent visit. `slot` is None on a table that is
-    not packed.
+    not packed. `baseline`: (position, sampled value) per baselined sampled
+    node, in walk order, for the store's update once the phase is applied;
+    empty in a walk without a baseline.
     """
 
     regret: list[tuple[Hashable, Slot | None, np.ndarray]]
     strategy: list[tuple[Hashable, Slot | None, np.ndarray, np.ndarray]]
+    baseline: list[tuple[int, float]] = field(default_factory=list)
 
 def walk(
     table: Table,
@@ -184,11 +196,14 @@ def walk(
     averages: tuple[Average, ...],
     *,
     friction: Friction | None = None,
+    baseline: Baseline | None = None,
 ) -> Recorded:
     """Worker `worker`'s walk for `seat` at iteration t, reading σₜ and writing nothing.
 
     `friction` taxes the traverser's values toward its reference (`friction.py`);
-    it reads the reference only, so the walk still writes nothing.
+    it reads the reference only, so the walk still writes nothing. `baseline`
+    (VR-MCCFR) is read at the sampled nodes and its samples recorded, never
+    written: `apply` folds them in once every walk of the phase is in.
     """
     rng = stream(seed, t, seat, worker)
     recorder = _Recorder(table, len(averages))
@@ -201,6 +216,8 @@ def walk(
         bank=recorder.bank,
         column_weights=extra_weights(averages, t),
         friction=friction,
+        baseline=baseline,
+        records=recorder.baseline_records,
     )
     return recorder.recorded()
 
@@ -222,6 +239,8 @@ class _Recorder(Mapping[Hashable, RegretMatcher]):
         self._extra_rows = extra_rows
         self._visits: list[tuple[Hashable, Slot | None, RegretMatcher]] = []
         self._banked: dict[int, np.ndarray] = {}
+        # What `traverse` appends its baseline samples to, in walk order.
+        self.baseline_records: list[tuple[int, float]] = []
 
     def __getitem__(self, key: Hashable) -> RegretMatcher:
         if self._packed:
@@ -265,18 +284,24 @@ class _Recorder(Mapping[Hashable, RegretMatcher]):
                 regret.append((key, slot, banked))
             else:
                 strategy.append((key, slot, ledger.strategy_sum, ledger.extra_sums))
-        return Recorded(regret=regret, strategy=strategy)
+        return Recorded(regret=regret, strategy=strategy, baseline=list(self.baseline_records))
 
 # ---------------------------------------------------------------------------
 # Applying a phase
 # ---------------------------------------------------------------------------
 
-def apply(table: Table, recorded: Sequence[Recorded], rule: RegretRule, t: int) -> None:
+def apply(
+    table: Table, recorded: Sequence[Recorded], rule: RegretRule, t: int, *, baseline: Baseline | None = None
+) -> None:
     """Bank one phase's walks into `table`: each touched row once, walks in worker order.
 
     A packed table goes through `apply_arrays`; any other is banked ledger by
     ledger, which is the reference the vectorised path is tested against.
+    With a `baseline`, every walk's recorded samples are folded into it
+    afterwards, in worker order and walk order within a worker.
     """
+    if baseline is not None:
+        baseline.update([record for walked in recorded for record in walked.baseline])
     if isinstance(table, PackedTable):
         k = table.extra_sums.shape[0]
         apply_arrays(table, [flatten(walked, k) for walked in recorded], rule, t)
@@ -395,6 +420,10 @@ def save_lockstep(solve: LockstepSolve, path: Path) -> None:
         # The reference and μ are not in the file, so a resume would silently
         # train a different game.
         raise ValueError("a run with friction is not checkpointed: its reference is not saved")
+    if solve.baseline is not None:
+        # The store is not in the file; the race harness (`deepcfr.train`)
+        # is where a baselined run is saved and resumed.
+        raise ValueError("a run with a baseline is not checkpointed here: its store is not saved")
     path = Path(path)
     regret, strategy_sum, extra_sums, stamps = _flat_slots(solve.table)
     temporary = path.with_name(path.name + ".tmp")
