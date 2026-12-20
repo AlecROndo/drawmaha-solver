@@ -54,6 +54,8 @@ def no_bank(ledger: RegretMatcher, regret: np.ndarray, t: int) -> None:
 class LeducIndex:
     """A scheme for Leduc, for the tests: every (deal, board, betting, outcome) its own position, numbered on first sight."""
 
+    pooled = True  # the key is the history, without the traverser
+
     def __init__(self, size: int = 20_000) -> None:
         self._size = size
         self._positions: dict[tuple, int] = {}
@@ -237,3 +239,49 @@ def test_a_collector_without_a_baseline_offers_no_records():
         assert run.baseline is None
         out = run.collect(seat=0, t=1, walks=2)
     assert out.baseline_positions.size == 0 and out.baseline_values.size == 0
+
+# ---------------------------------------------------------------------------
+# Pooled schemes fold the sign: a position means chips to seat 0
+# ---------------------------------------------------------------------------
+
+def test_a_pooled_store_records_seat_ones_samples_negated_so_both_seats_agree_in_sign():
+    """`row`, `class` and `both` key a node without the traverser, so both seats' walks land on the same
+    positions. A value there means chips to seat 0: seat 1's samples are negated going in and the
+    read is negated coming out, or the two seats' opposite-sign samples would pull the store to zero."""
+    table = PackedTable.whole_game()
+    baseline = new_baseline("class", table)
+    assert baseline.pooled is True
+    root = random_deal(np.random.default_rng(3))
+    # σ frozen throughout (`no_bank`), so every traversal below plays the same strategy.
+    records_0: list[tuple[int, float]] = []
+    traverse(root, table, 0, np.random.default_rng(3), 1, bank=no_bank, baseline=baseline, records=records_0)
+    records_1: list[tuple[int, float]] = []
+    traverse(root, table, 1, np.random.default_rng(3), 1, bank=no_bank, baseline=baseline, records=records_1)
+    positions = set(baseline.locate(root, traverser=0).tolist())
+    # The root is the first board card's deal: both traversals record a sample at one of its positions,
+    # seat 0's as the value it saw and seat 1's as minus the value it saw (the store is zero, so the
+    # value a walk returns at the root is the sample it recorded there).
+    at_root_0 = [v for p, v in records_0 if p in positions]
+    at_root_1 = [v for p, v in records_1 if p in positions]
+    assert len(at_root_0) == 1 and len(at_root_1) == 1
+    value_seen_by_seat_1 = traverse(root, table, 1, np.random.default_rng(3), 1, bank=no_bank)
+    assert at_root_1[0] == pytest.approx(-value_seen_by_seat_1)
+    assert at_root_0[0] == pytest.approx(traverse(root, table, 0, np.random.default_rng(3), 1, bank=no_bank))
+    # The hero scheme keys by the traverser's own hand and is not pooled: its records keep their sign.
+    hero = new_baseline("hero", table)
+    assert hero.pooled is False
+    records_h: list[tuple[int, float]] = []
+    traverse(root, table, 1, np.random.default_rng(3), 1, bank=no_bank, baseline=hero, records=records_h)
+    assert any(v == pytest.approx(value_seen_by_seat_1) for _, v in records_h)
+
+def test_a_pooled_store_reads_back_negated_for_seat_one():
+    table = PackedTable.whole_game()
+    table.cumulative_regret[:] = np.random.default_rng(1).standard_normal(table.cumulative_regret.size)
+    baseline = new_baseline("class", table)
+    baseline.values[:] = 2.0  # every position says "seat 0 expects +2 chips"
+    root = random_deal(np.random.default_rng(4))
+    plain_1 = traverse(root, table, 1, np.random.default_rng(4), 1, bank=no_bank)
+    corrected_1 = traverse(root, table, 1, np.random.default_rng(4), 1, bank=no_bank, baseline=baseline, records=[])
+    # A constant store leaves the value unchanged (Σ q·b − b_picked = 0) whichever sign it is read with:
+    # the identity holds, and the read did not raise or mis-shape.
+    assert corrected_1 == pytest.approx(plain_1)

@@ -307,8 +307,9 @@ def traverse(
     `baseline` (VR-MCCFR, `baseline.py`) corrects the two sampled returns —
     the chance branch and the opponent's — to Σₒ qₒ·bₒ + (û − b_picked), and
     appends each (position, û) to `records` for the caller to fold in after
-    the walk; None is today's walk byte for byte, and so is a baseline of
-    zeros. The baseline is read, never written, inside a traversal.
+    the walk, û as chips to seat 0 when the store is pooled; None is today's
+    walk byte for byte, and so is a baseline of zeros. The baseline is read,
+    never written, inside a traversal.
 
     Returns the traverser's value only. The opponent's value is not computed on
     a sampled path, and returning a pair would invite somebody to read it.
@@ -461,8 +462,12 @@ def _corrected(
     positions = baseline.locate(state, traverser)
     if positions is None:
         return sampled
-    b = baseline.values[positions]
-    records.append((int(positions[picked]), sampled))
+    # A pooled store (the key leaves the traverser out) holds chips to seat 0:
+    # seat 1 reads it negated and records its sample negated, so both seats'
+    # samples agree in sign at a shared position instead of cancelling.
+    sign = -1.0 if (baseline.pooled and traverser == 1) else 1.0
+    b = sign * baseline.values[positions]
+    records.append((int(positions[picked]), sign * sampled))
     return float(np.dot(probabilities, b) + (sampled - b[picked]))
 
 def _pick(rng: np.random.Generator, probabilities: Sequence[float]) -> int:

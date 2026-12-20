@@ -103,7 +103,15 @@ _FAN = len(DECK)
 # ---------------------------------------------------------------------------
 
 class Index(Protocol):
-    """A scheme: how many positions it keeps, and which of them a node's outcomes read."""
+    """A scheme: how many positions it keeps, which of them a node's outcomes read, and whether both seats share them."""
+
+    # True when the key leaves the traverser out, so seat 0's and seat 1's walks
+    # land on the same positions: a value there is chips to SEAT 0, and the walk
+    # negates seat 1's reads and records (`mccfr._corrected`). Without the fold
+    # the two seats' opposite-sign samples pull a shared position toward zero
+    # (measured 2026-12-20 on the class store at t = 50: chance positions
+    # read 2.5 chips against 4.9 at the decisions only one seat visits).
+    pooled: bool
 
     @property
     def size(self) -> int: ...
@@ -119,6 +127,8 @@ class RowIndex:
     touched). `size` is the regret layout's, so the store can share a block
     the way the regret array does.
     """
+
+    pooled = True
 
     def __init__(self, table: PackedTable) -> None:
         self._table = table
@@ -143,6 +153,8 @@ class ClassIndex:
     and a bet's two or three actions both fit under the deck-sized fan.
     """
 
+    pooled = True
+
     def __init__(self, offset: int = 0) -> None:
         self._offset = int(offset)
         self._nodes = _public_nodes()
@@ -158,6 +170,8 @@ class ClassIndex:
 
 class BothIndex:
     """The `both` scheme: `row` at decisions, `class` at chance nodes, on disjoint ranges."""
+
+    pooled = True
 
     def __init__(self, table: PackedTable) -> None:
         self._row = RowIndex(table)
@@ -178,6 +192,9 @@ class HeroIndex:
     short at that chance node) the pre-throw hole stands in, so the key
     names the hand the throw came from.
     """
+
+    # The traverser's hand is in the key, so the two seats never share a position.
+    pooled = False
 
     def __init__(self) -> None:
         self._nodes = _public_nodes()
@@ -289,6 +306,10 @@ class Baseline:
             raise ValueError(f"counts are {counts.shape}, and the {scheme!r} scheme keeps {index.size:,} positions")
         self.scheme: Scheme = scheme
         self.alpha: float | None = None if alpha is None else float(alpha)
+        # Whether a position is shared by both seats (then it holds chips to
+        # seat 0 and the walk folds the sign); an index without the flag is
+        # taken as pooled, the safe reading for a traverser-free key.
+        self.pooled: bool = bool(getattr(index, "pooled", True))
         self.values = values
         # How many samples each position has folded in; the running mean's
         # denominator. Under a decay the update never reads it: it is kept,

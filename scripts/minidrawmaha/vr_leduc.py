@@ -48,6 +48,8 @@ class LeducHistoryIndex:
     assigned as histories are met.
     """
 
+    pooled = True  # the key is the history without the traverser: a position holds chips to seat 0
+
     def __init__(self, size: int = POSITIONS) -> None:
         self._size = size
         self._base: dict[tuple, int] = {}
