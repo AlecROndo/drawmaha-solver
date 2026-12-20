@@ -3,7 +3,10 @@
 The claims, in order: with no baseline the walk is today's byte for byte,
 and so is a baseline of zeros (Σ q·0 + û − 0 = û); on Leduc, under a frozen
 σ, the mean of the baselined root values equals the exact game value while
-their variance falls below the plain walk's; a serial solve with a baseline
+their variance falls below the plain walk's; on mini-drawmaha, under the
+real `both` and `hero` stores warmed from zero and then frozen, the
+corrected and the plain value of one stream differ by a mean of zero for
+either traverser; a serial solve with a baseline
 still converges on Leduc; in lockstep a walk records its baseline samples
 and writes nothing until the phase is applied, in worker order; the
 collector returns the same rows and records on zero workers and on two, and
@@ -128,6 +131,39 @@ def test_on_leduc_the_baselined_value_is_unbiased_and_quieter():
     # opponent's picks: with the deal above the root value, the baseline
     # removes what is sampled below it and the spread falls by at least a quarter.
     assert corrected.var(ddof=1) < 0.75 * plain.var(ddof=1)
+
+def test_on_minidrawmaha_a_warmed_store_leaves_the_mean_of_either_traversers_value_where_it_was():
+    """Σₒ qₒ·bₒ − b_picked has mean zero over the pick whatever b holds, so corrected − plain on one stream averages zero.
+
+    The store never consumes the random stream, so the plain and the
+    corrected walk of one seed follow one path and differ exactly by the
+    corrections at its sampled nodes: a paired test, far sharper than two
+    means. Both schemes that reach a chance node are warmed by both seats
+    (the `class` part of `both` pools the two seats' samples at a chance
+    position; the identity holds for any b, that one included).
+    """
+    table = PackedTable.whole_game()
+    table.cumulative_regret[:] = np.random.default_rng(7).standard_normal(table.cumulative_regret.size)
+    for scheme in ("both", "hero"):
+        baseline = new_baseline(scheme, table, alpha=None)
+        for k in range(150):
+            for seat in (0, 1):
+                baseline.update(walk(table, random_deal, 21, 1, seat, k, (), baseline=baseline).baseline)
+        assert baseline.values.any()
+        for traverser in (0, 1):
+            differences = []
+            for seed in range(500):
+                plain = traverse(
+                    random_deal(np.random.default_rng(seed)), table, traverser, np.random.default_rng(seed), 1, bank=no_bank
+                )
+                corrected = traverse(
+                    random_deal(np.random.default_rng(seed)), table, traverser, np.random.default_rng(seed), 1, bank=no_bank,
+                    baseline=baseline, records=[],
+                )
+                differences.append(corrected - plain)
+            d = np.asarray(differences)
+            assert d.std(ddof=1) > 0, "the warmed store moved the value"
+            assert abs(d.mean()) < 4 * d.std(ddof=1) / np.sqrt(d.size)
 
 def test_a_serial_solve_with_a_baseline_converges_on_leduc():
     table = {key: RegretMatcher(ledger.n_actions, extra_averages=1) for key, ledger in new_leduc_table().items()}

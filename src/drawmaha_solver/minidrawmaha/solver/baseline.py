@@ -33,7 +33,8 @@ update that moves a position toward a sampled value.
   outcome: the dealt card's deck index at a chance node, so "the 4♣ on the
   board given these two classes" is one position whatever the live stub
   was, and the action's column at a decision. 56 classes a seat, a fan of
-  15 (the deck), about 110 MB.
+  15 (the deck), 369 public nodes: about 139 MB (`test_baseline.py`
+  recomputes the count and both sizes).
 - `both` is `row` at decisions and `class` at chance nodes, the class part
   laid after the row part.
 - `hero` keys every sampled node by the TRAVERSER's exact hand state (the
@@ -41,7 +42,7 @@ update that moves a position toward a sampled value.
   pre-throw hole while its replacement is owed), the public node and the
   outcome (the dealt card, or the action), so it sees exactly what a board
   card or a drawn card does to the traverser's own hand and averages only
-  over the opponent's; 369 × 7,280 × 15 positions, about 320 MB.
+  over the opponent's; 369 × 7,280 × 15 positions, about 322 MB.
 
 **The update** is Schmid's decaying average, b ← (1 − α)·b + α·û with
 α = 0.5, applied to each record in the order the walks made them, so a
@@ -209,8 +210,9 @@ def _public_nodes() -> dict[tuple, int]:
     """Every public signature a hand can pass through, numbered in discovery order, from one representative deal.
 
     Chance nodes follow their first outcome and decisions every action;
-    signatures hold no cards, so one deal reaches them all. About three
-    hundred of them (terminals included, harmlessly).
+    signatures hold no cards, so one deal reaches them all. 369 of them:
+    141 decisions, 50 chance nodes and 178 terminals (the terminals are
+    numbered harmlessly, nothing reads them).
     """
     root = MiniState(holes=(DECK[0:HOLE_CARDS], DECK[HOLE_CARDS : 2 * HOLE_CARDS]))
     numbered: dict[tuple, int] = {}

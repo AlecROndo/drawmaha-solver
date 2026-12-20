@@ -8,7 +8,8 @@ decision, so two deals of the same classes share positions and different
 classes do not; `both` is the row scheme at decisions and the class scheme
 at chance nodes on disjoint ranges; `update` folds records in order as a
 decaying average; a position outside the array is refused; a store saves
-and loads whole; a new store is zeros.
+and loads whole; a new store is zeros; the public-node count and the
+store sizes the module's docstring quotes are recomputed.
 
 A tiny position is built from one deal: the root is the deck's first-card
 deal (a chance node), then P0's and P1's first decisions, then the draw.
@@ -20,8 +21,8 @@ import numpy as np
 import pytest
 
 from drawmaha_solver.minidrawmaha.rules.cards import DECK
-from drawmaha_solver.minidrawmaha.rules.game import MiniState
-from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, new_baseline
+from drawmaha_solver.minidrawmaha.rules.game import MiniState, NodeKind
+from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, _public_nodes, index_for, new_baseline
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 TRIPS_VS_TRIPS = (DECK[0:3], DECK[3:6])  # three 0s against three 1s
@@ -145,3 +146,12 @@ def test_the_other_schemes_ignore_the_traverser(table):
         baseline = new_baseline(scheme, table)
         first, second = baseline.locate(at["p1"], traverser=0), baseline.locate(at["p1"], traverser=1)
         np.testing.assert_array_equal(first, second)
+
+def test_the_public_node_count_and_the_store_sizes_the_docstring_quotes(table):
+    nodes = _public_nodes()
+    by_kind = {kind: sum(1 for signature in nodes if signature[0] is kind) for kind in NodeKind}
+    assert len(nodes) == 369
+    assert (by_kind[NodeKind.DECISION], by_kind[NodeKind.CHANCE], by_kind[NodeKind.TERMINAL]) == (141, 50, 178)
+    # float64 values: 369 × 56² × 15 positions under `class`, 369 × 7,280 × 15 under `hero`.
+    assert round(index_for("class", table).size * 8 / 1e6) == 139
+    assert round(index_for("hero", table).size * 8 / 1e6) == 322
