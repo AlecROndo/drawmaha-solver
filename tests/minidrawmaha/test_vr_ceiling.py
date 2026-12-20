@@ -120,3 +120,38 @@ def test_visited_rows_are_the_traversers_rows_of_plain_walks(ceiling):
     seats = np.array([p.player for p in points])
     at = np.searchsorted(offsets, rows, side="right") - 1
     assert (seats[at] == 0).all()
+
+# ---------------------------------------------------------------------------
+# The bucket schemes, measured by re-walking one deal
+# ---------------------------------------------------------------------------
+
+def test_rewalking_one_deal_reads_the_spread_below_the_row_and_a_zero_baseline_is_plain(ceiling):
+    from drawmaha_solver.minidrawmaha.rules.game import MiniState
+    from drawmaha_solver.minidrawmaha.rules.cards import DECK
+    from drawmaha_solver.minidrawmaha.solver.baseline import new_baseline
+
+    table = PackedTable.whole_game()
+    table.cumulative_regret[:] = np.random.default_rng(4).standard_normal(table.cumulative_regret.size)
+    root = MiniState(holes=(DECK[0:3], DECK[3:6]))
+    plain_rows, plain = ceiling.rewalk_spread(table, root, seat=0, seed=9, rewalks=8, baseline=None)
+    assert plain_rows.ndim == 1 and plain_rows.size == plain.size and plain_rows.size >= 1
+    assert (plain >= 0).all()
+    # The deal fixes both hands, and the first board card is still the deck's:
+    # the re-walks land on seat 0's opening rows, one per board card they drew.
+    offsets = row_offsets()
+    opening = ((plain_rows >= offsets[0]) & (plain_rows < offsets[1])).sum()
+    assert 1 <= opening <= 8
+    zero_rows, zero = ceiling.rewalk_spread(table, root, seat=0, seed=9, rewalks=8, baseline=new_baseline("both", table))
+    np.testing.assert_array_equal(zero_rows, plain_rows)
+    assert zero.tobytes() == plain.tobytes()
+
+def test_warming_a_baseline_moves_it_without_banking_a_regret(ceiling):
+    from drawmaha_solver.minidrawmaha.solver.baseline import new_baseline
+
+    table = PackedTable.whole_game()
+    before = table.cumulative_regret.copy()
+    baseline = new_baseline("row", table)
+    ceiling.warm_baseline(table, baseline, seed=1, walks=6)
+    assert baseline.values.any()
+    assert table.cumulative_regret.tobytes() == before.tobytes()
+    assert not table.strategy_sum.any()

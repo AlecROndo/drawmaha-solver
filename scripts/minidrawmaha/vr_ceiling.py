@@ -42,6 +42,24 @@ Cost: a `HAND_ONLY` play-out enumerates everything below the row, about
 0.5–0.75 s at a round-1 row, 0.2 s at a draw row and 2 ms in round 2, so
 40 rows a stage a seat at 16 play-outs under six samplings is about 45
 minutes a σ on this Mac.
+
+**The bucket schemes, measured** (`--schemes row,class,both`). A practical
+baseline (`baseline.py`) keys its values by a bucket, not by the full
+history, so it removes less than the ceiling. How much less is read with
+the walk itself: under the same frozen σ a store is warmed for
+`--warm-walks` plain walks a seat (its values move, the regrets never do),
+then `--deals` root deals are each re-walked `--rewalks` times on fresh
+streams, with no baseline and with each scheme. One deal fixes both hands,
+so the spread of a row's banked regret across its re-walks is exactly the
+below-row part — the same quantity the engine reads as `total − hand`, now
+from the walk — and the scheme's spread over the plain spread, pooled by
+stage, is the share it leaves behind: 0 is the oracle, 1 is no baseline.
+A baseline reads but never consumes the random stream, so every re-walk
+visits the same rows with or without one and the two spreads align row
+for row.
+
+    nice -n 10 uv run python scripts/minidrawmaha/vr_ceiling.py --sigma mark:... --leak ... \
+        --schemes row,class,both --out figures/rung3/vr/schemes-t10.json
 """
 
 from __future__ import annotations
@@ -55,43 +73,26 @@ from pathlib import Path
 import numpy as np
 
 from drawmaha_solver.deepcfr.table_learner import TableLearner
-from drawmaha_solver.deepcfr.targeting import row_offsets
 from drawmaha_solver.deepcfr.train import MARKS, mark_name, saved_config
-from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
 from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.solver.baseline import new_baseline
 from drawmaha_solver.minidrawmaha.solver.boost_target import BoostTargets, Sampling
 from drawmaha_solver.minidrawmaha.solver.lockstep import load_lockstep, read_lockstep, walk
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
-
-STAGES = ("round 1", "draw", "round 2")
-
-# The walk's own sample at a row: one dealt opponent hand, one board card, one
-# replacement a throw, one opponent line.
-WALK = Sampling(opponent_range=1)
-# One dealt opponent hand and everything below the row enumerated: the
-# conditional mean given the hand, whose spread no scalar baseline can remove.
-HAND_ONLY = Sampling(opponent_range=1, board_cards=None, opponent_draws=None, hero_draws=None, opponent_actions=None)
-# The hand and ONE source below sampled, the rest enumerated: that source's own share, less the hand's.
-SOURCES: Mapping[str, Sampling] = {
-    "board_card": Sampling(opponent_range=1, board_cards=1, opponent_draws=None, hero_draws=None, opponent_actions=None),
-    "opponent_draws": Sampling(opponent_range=1, board_cards=None, opponent_draws=1, hero_draws=None, opponent_actions=None),
-    "hero_draws": Sampling(opponent_range=1, board_cards=None, opponent_draws=None, hero_draws=1, opponent_actions=None),
-    "opponent_actions": Sampling(opponent_range=1, board_cards=None, opponent_draws=None, hero_draws=None, opponent_actions=1),
-}
+from drawmaha_solver.minidrawmaha.solver.vr_measure import (  # noqa: F401 — re-exported for the tests and the report
+    HAND_ONLY,
+    SOURCES,
+    STAGES,
+    WALK,
+    rewalk_spread,
+    spread,
+    stage_of_rows,
+    warm_baseline,
+)
 
 # ---------------------------------------------------------------------------
 # The measurement
 # ---------------------------------------------------------------------------
-
-def spread(draws: np.ndarray) -> np.ndarray:
-    """Per row, the variance of the regret vector over play-outs, summed over its columns.
-
-    `draws` is `(M, n, 4)` float64: M play-outs of n rows' regret vectors in
-    chips, zero past each row's width (a zero column has no variance, so the
-    padding adds nothing). Returns `(n,)` in chips², ddof 1. This is the
-    one number the whole script reads as "a row's noise".
-    """
-    return draws.var(axis=0, ddof=1).sum(axis=-1)
 
 def decompose(
     exact: BoostTargets, sigma, *, seat: int, rows: np.ndarray, playouts: int, seed: int, t: int = 1
@@ -124,14 +125,6 @@ def decompose(
         "removable": total - hand,
         "sources": {name: spread(draws(sampling)) for name, sampling in SOURCES.items()},
     }
-
-def stage_of_rows(rows: np.ndarray) -> np.ndarray:
-    """Each table row's stage name — "round 1", "draw" or "round 2" — from the public point that owns it."""
-    offsets = row_offsets()
-    stage = np.array(
-        ["round 2" if p.board_cards == 2 else "draw" if p.is_draw_decision else "round 1" for p in public_decision_points()]
-    )
-    return stage[np.searchsorted(offsets, np.asarray(rows), side="right") - 1]
 
 def visited_rows(table: PackedTable, *, seed: int, walks: int, seat: int, t: int = 1) -> np.ndarray:
     """The traverser rows that `walks` plain lockstep walks of `seat` bank under the table's σ, one entry per visit.
@@ -203,6 +196,78 @@ def summary(stage: np.ndarray, measured: Mapping[str, object], leak_by_stage: Ma
     }
 
 # ---------------------------------------------------------------------------
+# The bucket schemes, by re-walking one deal
+# ---------------------------------------------------------------------------
+
+def scheme_study(
+    table: PackedTable,
+    *,
+    schemes: Sequence[str],
+    seed: int,
+    warm_walks: int,
+    deals: int,
+    rewalks: int,
+    leak_by_stage: Mapping[str, float],
+    alpha: float | None = 0.5,
+    log=print,
+) -> dict:
+    """Each scheme's residual share of the below-row spread, by stage, against the plain re-walk spread of the same deals.
+
+    `alpha` is the store's update (Schmid's decay, or None for the running
+    mean). Per scheme: a zero store warmed for `warm_walks` walks a seat, then
+    every one of `deals` root deals (seat 0 and seat 1 traversing) re-walked
+    `rewalks` times plain and with the store. Returns per stage the matched
+    row count, the pooled plain and scheme spreads and `residual_share` =
+    Σ scheme / Σ plain, plus the leak-weighted residual over the stages with
+    rows, as `summary` weights.
+    """
+    stores = {}
+    for name in schemes:
+        tick = time.perf_counter()
+        store = new_baseline(name, table, alpha=alpha)
+        warm_baseline(table, store, seed=seed + 7, walks=warm_walks)
+        stores[name] = store
+        log(f"warmed {name!r} over {warm_walks} walks a seat in {time.perf_counter() - tick:.0f} s")
+    plain_sum = {stage: 0.0 for stage in STAGES}
+    counts = {stage: 0 for stage in STAGES}
+    scheme_sum = {name: {stage: 0.0 for stage in STAGES} for name in schemes}
+    tick = time.perf_counter()
+    for d in range(deals):
+        root = random_deal(np.random.default_rng([seed, d]))
+        for seat in (0, 1):
+            rows, plain = rewalk_spread(table, root, seat=seat, seed=seed + 11 + d, rewalks=rewalks, baseline=None)
+            stage = stage_of_rows(rows)
+            for name, store in stores.items():
+                same_rows, corrected = rewalk_spread(table, root, seat=seat, seed=seed + 11 + d, rewalks=rewalks, baseline=store)
+                if not np.array_equal(same_rows, rows):
+                    raise AssertionError("a baseline must not change which rows a re-walk visits")
+                for s in STAGES:
+                    scheme_sum[name][s] += float(corrected[stage == s].sum())
+            for s in STAGES:
+                plain_sum[s] += float(plain[stage == s].sum())
+                counts[s] += int((stage == s).sum())
+    log(f"{deals} deals × {rewalks} re-walks × {1 + len(schemes)} variants in {time.perf_counter() - tick:.0f} s")
+    by_stage = {}
+    for s in STAGES:
+        if counts[s] == 0 or plain_sum[s] <= 0.0:
+            by_stage[s] = {"n": counts[s]}
+            continue
+        by_stage[s] = {
+            "n": counts[s],
+            "mean_plain": plain_sum[s] / counts[s],
+            "residual_share": {name: scheme_sum[name][s] / plain_sum[s] for name in schemes},
+        }
+    weighted = {}
+    for name in schemes:
+        pairs = [(float(leak_by_stage.get(s, 0.0)), by_stage[s]["residual_share"][name]) for s in STAGES if "residual_share" in by_stage[s]]
+        weight = sum(w for w, _ in pairs)
+        weighted[name] = (sum(w * r for w, r in pairs) / weight) if weight > 0 else None
+    return {
+        "alpha": alpha, "warm_walks": warm_walks, "deals": deals, "rewalks": rewalks,
+        "by_stage": by_stage, "residual_share_leak_weighted": weighted,
+    }
+
+# ---------------------------------------------------------------------------
 # A frozen σ
 # ---------------------------------------------------------------------------
 
@@ -253,13 +318,37 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--playouts", type=int, default=16, help="play-outs per row under each sampling")
     parser.add_argument("--walks", type=int, default=2000, help="plain walks per seat the rows are drawn from")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--schemes", default="", help="comma list of baseline schemes: run the re-walk study instead of the engine's decomposition")
+    parser.add_argument("--warm-walks", type=int, default=20_000, help="plain walks a seat that warm each scheme's store")
+    parser.add_argument("--deals", type=int, default=400, help="root deals re-walked")
+    parser.add_argument("--rewalks", type=int, default=16, help="re-walks per deal per variant")
+    parser.add_argument("--alpha", default="0.5", help="the store's update for the scheme study: a decay in (0, 1], or `mean` for the running mean")
     args = parser.parse_args(argv)
+    alpha = None if args.alpha == "mean" else float(args.alpha)
 
     started = time.perf_counter()
     table, origin = load_table(args.sigma)
+    leak = leak_from_grades(args.leak)
+    if args.schemes:
+        schemes = [name for name in args.schemes.split(",") if name]
+        print(f"σ from {origin}; table in {time.perf_counter() - started:.0f} s", flush=True)
+        study = scheme_study(
+            table, schemes=schemes, seed=args.seed, warm_walks=args.warm_walks, deals=args.deals, rewalks=args.rewalks,
+            leak_by_stage=leak, alpha=alpha, log=lambda line: print(line, flush=True),
+        )
+        record = {"sigma": origin, "seconds": time.perf_counter() - started, "leak_by_stage": leak, **study}
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(record, indent=2) + "\n")
+        for name, stat in study["by_stage"].items():
+            if "residual_share" in stat:
+                shares = ", ".join(f"{scheme} {100 * share:.0f}%" for scheme, share in stat["residual_share"].items())
+                print(f"{name:>8}: {stat['n']:>6} rows, plain spread {stat['mean_plain']:.3g}; residual left: {shares}")
+        for name, share in study["residual_share_leak_weighted"].items():
+            print(f"leak-weighted residual under {name!r}: {'n/a' if share is None else f'{100 * share:.0f}%'}")
+        print(f"wrote {args.out.resolve()}")
+        return
     exact = BoostTargets.build()
     sigma = exact.sigma(table)
-    leak = leak_from_grades(args.leak)
     print(f"σ from {origin}; table and engine in {time.perf_counter() - started:.0f} s", flush=True)
 
     records, stages, parts = [], [], {name: [] for name in ("arrival", "total", "hand", "removable")}
