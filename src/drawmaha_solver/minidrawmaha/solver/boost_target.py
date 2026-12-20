@@ -1469,6 +1469,7 @@ class BoostTargets:
         cum = _prefix(u[:, inner.state]).ravel()
         at = cum[offset + lohi]  # each subset group's running total at lo and at hi
         compat = np.einsum("bhk,bhk->bh", sign, at[..., 1] - at[..., 0])
+        # u is a reach vector, non-negative in every use; abs is a safeguard, not a case.
         floor = _SORTED_FLOOR * np.abs(u).sum(axis=1, keepdims=True)
         live = np.where(np.abs(compat) > floor, live, 0.0)
         if not shares:

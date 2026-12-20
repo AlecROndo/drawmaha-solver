@@ -167,11 +167,13 @@ def test_an_unreachable_hero_state_scores_exactly_zero_not_a_rounding_residue():
 
 
 def test_the_floor_keeps_a_rare_real_row_under_skewed_weights():
-    """One opponent weight a trillion times the rest: the floor zeroes only true residues, and a real but rare compatible sum survives and matches the dense form.
+    """One opponent weight ten trillion times the rest: the floor zeroes only true residues, and a real but rare compatible sum survives and matches the dense form.
 
-    This is the floor's margin test. The compatible weight here is about
-    2e-5 of the board's total, far above the 1e-12 floor and far below the
-    huge clashing weight that inclusion–exclusion must cancel.
+    This is the floor's margin test. The compatible sum here is about 2e-5
+    in absolute terms, about 4e-11 of the board's total of 1e6, which is 40×
+    above the 1e-12 floor and 1e11 below the clashing weight that
+    inclusion–exclusion must cancel; a floor raised to 1e-10 would drop it,
+    and the test would fail.
     """
     exact = BoostTargets.build()
     d = exact.description
