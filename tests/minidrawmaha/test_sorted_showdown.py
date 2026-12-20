@@ -133,12 +133,15 @@ def test_sorted_form_is_faster_at_a_pcs_sized_call():
     exact._sorted_showdown(2, b, h, u, shares=True)  # warm the ladders
     def best(f):
         times = []
-        for _ in range(3):
+        for _ in range(5):
             t0 = time.perf_counter(); f(2, b, h, u, shares=True); times.append(time.perf_counter() - t0)
         return min(times)
     dense, fast = best(exact._dense_showdown), best(exact._sorted_showdown)
-    # A tripwire at 1.5×: the measured ratio is about 2.3× on this Mac.
-    assert dense / fast > 1.5, (dense, fast)
+    # A regression tripwire, not the claim: the ratio reads about 2.3× on an idle Mac
+    # and 1.5× beside a training run (2026-12-20, the two forms do not slow alike:
+    # the dense one is BLAS-parallel and loses its cores first). 1.2 catches a sorted
+    # form that fell back to dense cost without flaking under load.
+    assert dense / fast > 1.2, (dense, fast)
 
 def test_an_unreachable_hero_state_scores_exactly_zero_not_a_rounding_residue():
     """Inclusion–exclusion cancels large group sums; where no opponent weight is compatible the dense form's 0 must come back as 0.
