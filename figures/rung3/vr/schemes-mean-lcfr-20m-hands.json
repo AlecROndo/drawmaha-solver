@@ -1,0 +1,58 @@
+{
+  "sigma": {
+    "kind": "lcfr",
+    "path": "/Users/alec/Claude Code/poker/drawmaha-lockstep/runs/modal/lcfr/iter-002000000.npz",
+    "iteration": 2000000,
+    "seed": 0,
+    "workers": 10,
+    "rule": "lcfr",
+    "averages": [
+      "uniform",
+      "quadratic"
+    ]
+  },
+  "seconds": 790.0942463339306,
+  "leak_by_stage": {
+    "round 1": 0.19527489022719494,
+    "draw": 0.059046187113167885,
+    "round 2": 0.3709135219214817
+  },
+  "alpha": null,
+  "warm_walks": 20000,
+  "deals": 400,
+  "rewalks": 16,
+  "by_stage": {
+    "round 1": {
+      "n": 5386,
+      "mean_plain": 59.04432650108425,
+      "residual_share": {
+        "row": 1.0086303716993255,
+        "class": 1.1244452336630835,
+        "both": 1.1423509947451798
+      }
+    },
+    "draw": {
+      "n": 7227,
+      "mean_plain": 185.20720595662067,
+      "residual_share": {
+        "row": 1.0096497662354025,
+        "class": 1.0732433812644018,
+        "both": 1.0975444553410298
+      }
+    },
+    "round 2": {
+      "n": 3613,
+      "mean_plain": 26.269176123165394,
+      "residual_share": {
+        "row": 1.0026280335337017,
+        "class": 0.9536133081474096,
+        "both": 1.0026280335337017
+      }
+    }
+  },
+  "residual_share_leak_weighted": {
+    "row": 1.0051658209038106,
+    "class": 1.0182656566126493,
+    "both": 1.0552304307039264
+  }
+}

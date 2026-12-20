@@ -20,7 +20,11 @@ Three subpackages, and one module that stays alone on purpose:
   enumerated, as a `Sampling` names, unbiased, with `EXACT`, the sum over every opponent hand
   and every physical entry of the key, as their limit; and the exact
   probability a walk arrives there; rules-only, and it must never import
-  `exploitability.py`, which grades what it feeds).
+  `exploitability.py`, which grades what it feeds), and `baseline` (VR-MCCFR's
+  store: the values `mccfr.traverse` reads at its two sampled returns, keyed
+  by the opponent's row, by public node and hand class, or both; read during
+  a phase, moved after it by a decaying average; `baseline=None` is today's
+  walk byte for byte).
 - `answer/` — everything built on the solved game. `strategy` (the frozen
   LCFR average, a release asset pinned by SHA-256), `analysis`
   (`minidraw-analysis`, writes `figures/rung3/`), `play` (`minidraw-play`),

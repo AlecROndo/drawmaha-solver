@@ -1299,3 +1299,75 @@ def test_keep_nets_false_writes_no_net_outside_marks_and_the_resume(tmp_path):
 def test_keep_nets_defaults_to_every_iteration(tmp_path):
     drive(tmp_path, 3)
     assert sorted(p.name for p in (tmp_path / "nets").iterdir()) == sorted(net_name(s, t) for s in (0, 1) for t in (1, 2, 3))
+
+# ---------------------------------------------------------------------------
+# The VR baseline as run state
+# ---------------------------------------------------------------------------
+
+def test_the_baseline_is_a_sample_field_added_later_and_refused_by_name():
+    assert ADDED_LATER["baseline"] is None and "baseline" in SAMPLE_FIELDS
+    assert DeepConfig(baseline="row").baseline == "row" and DeepConfig().baseline is None
+    with pytest.raises(ValueError, match="baseline"):
+        DeepConfig(baseline="hash")
+    with pytest.raises(ValueError, match="baseline"):
+        require_same_run(DeepConfig(), DeepConfig(baseline="row"))
+    older = {name: value for name, value in asdict(DeepConfig()).items() if name != "baseline"}
+    assert config_from_saved(json.loads(json.dumps(older))).baseline is None
+
+def straight_with_baseline(config: DeepConfig, iterations: int) -> DeepRun:
+    run = new_run(config)
+    learner = OracleLearner()
+    with Collector(seed=config.seed, workers=config.workers, baseline=config.baseline) as collector:
+        for _ in range(iterations):
+            step(run, collector, learner)
+    return run
+
+def test_a_baselined_run_saves_its_store_resumes_exactly_and_is_not_the_plain_run(tmp_path):
+    config = DeepConfig(seed=5, walks=8, workers=0, capacity=100_000, baseline="row")
+    learner = OracleLearner()
+    resumed = new_run(config)
+    with Collector(seed=5, workers=0, baseline="row") as collector:
+        step(resumed, collector, learner)
+        step(resumed, collector, learner)
+        assert resumed.baseline is collector.baseline, "the run's store is the collector's shared one while it walks"
+    assert resumed.baseline.values.any(), "two iterations of records moved the store"
+    save_run(resumed, tmp_path, learner=learner)
+    state = json.loads((tmp_path / STATE).read_text())
+    assert state["files"]["baseline"] == "baseline-t00002.npz" and (tmp_path / "baseline-t00002.npz").exists()
+    back = load_run(tmp_path, learner=learner)
+    assert back.baseline is not None and back.baseline.scheme == "row"
+    np.testing.assert_array_equal(back.baseline.values, resumed.baseline.values)
+    with Collector(seed=5, workers=0, baseline="row") as collector:
+        step(back, collector, learner)
+    uninterrupted = straight_with_baseline(config, 3)
+    assert same_run(back, uninterrupted)
+    np.testing.assert_array_equal(back.baseline.values, uninterrupted.baseline.values)
+    np.testing.assert_array_equal(written_by(back), written_by(uninterrupted))
+    # The correction moves the sampled regrets, so this is not the plain run.
+    assert not np.array_equal(written_by(uninterrupted), written_by(straight(replace(config, baseline=None), 3)))
+
+def test_step_refuses_a_collector_opened_without_the_runs_scheme(collector):
+    run = new_run(replace(SMALL, baseline="row"))
+    with pytest.raises(ValueError, match="baseline"):
+        step(run, collector, OracleLearner())
+
+def test_run_deep_carries_the_baseline_through_a_stop_and_a_restart(tmp_path):
+    config = replace(DRIVEN, baseline="class")
+    assert drive(tmp_path, 5, config).t == 5
+    run = drive(tmp_path, 8, config)
+    assert same_run(run, straight_with_baseline(config, 8))
+    np.testing.assert_array_equal(run.baseline.values, straight_with_baseline(config, 8).baseline.values)
+    assert (tmp_path / MARKS / mark_name(8) / "baseline-t00008.npz").exists()
+    with pytest.raises(ValueError, match="baseline"):
+        drive(tmp_path, 9, replace(config, baseline="row"))
+
+def test_the_baselines_alpha_is_a_sample_field_added_later_and_reaches_the_shared_store():
+    assert ADDED_LATER["baseline_alpha"] == 0.5 and "baseline_alpha" in SAMPLE_FIELDS
+    assert DeepConfig(baseline="row", baseline_alpha=None).baseline_alpha is None
+    with pytest.raises(ValueError, match="baseline_alpha"):
+        DeepConfig(baseline="row", baseline_alpha=1.5)
+    config = DeepConfig(seed=5, walks=4, workers=0, capacity=100_000, baseline="row", baseline_alpha=None)
+    run = new_run(config)
+    with Collector(seed=5, workers=0, baseline="row") as collector:
+        step(run, collector, OracleLearner())
+        assert run.baseline.alpha is None and run.baseline.counts.any()

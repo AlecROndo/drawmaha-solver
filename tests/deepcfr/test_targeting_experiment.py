@@ -57,7 +57,7 @@ def fake_leak(strategy):
 
 def test_the_arms_are_the_plans_five_plus_the_round_two_line(experiment):
     assert experiment.DEFAULT_ARMS == ("none", "random", "infoset", "line", "line_class")
-    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2"}
+    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2", *experiment.VR_ARMS}
     assert experiment.ARMS["none"] is None
     for arm in ("random", "infoset", "line", "line_class"):
         assert experiment.ARMS[arm] == TargetSpec(granularity=arm, alpha=0.0)
@@ -71,11 +71,11 @@ def test_run_names_and_the_seed_major_order(experiment):
 
 def test_the_table_tier_is_a_table_run_and_the_net_tier_is_the_pot_arms_config(experiment):
     table = experiment.run_config("table", "line", 2, workers=5)
-    assert table == DeepConfig(seed=2, walks=10_000, workers=5, capacity=50_000_000, grid=experiment.RACE_GRID, target=experiment.ARMS["line"])
+    assert table == DeepConfig(seed=2, walks=10_000, workers=5, capacity=50_000_000, grid=experiment.RACE_GRID, target=experiment.ARMS["line"], baseline_alpha=None)
     net = experiment.run_config("net", "none", 1, workers=16, device="mps")
     assert net == DeepConfig(
         seed=1, walks=10_000, workers=16, capacity=50_000_000, width=256, depth=4, steps=16_000, lr=5e-4,
-        pot_power=0.5, device="mps", grid=experiment.RACE_GRID, target=None,
+        pot_power=0.5, device="mps", grid=experiment.RACE_GRID, target=None, baseline_alpha=None,
     )
     assert isinstance(experiment.learner_for(experiment.matrix("table", ("none",), (0,), workers=1)[0]), TableLearner)
     assert experiment.columns_for("table") == ("exact", "current") and experiment.columns_for("net") == DEEP_COLUMNS
@@ -282,3 +282,22 @@ def test_two_iterations_of_the_line_arm_on_the_whole_game_grade_into_the_file(ex
         f"turned down {exact['boost']['rows']['turned_down']}; offers {exact['boost']['rows']['advantage']}; "
         f"exact {exact['exploitability']:.4f}, current {held['deep/00002/current']['exploitability']:.4f}"
     )
+
+# ---------------------------------------------------------------------------
+# The VR arms
+# ---------------------------------------------------------------------------
+
+def test_the_vr_arms_name_a_baseline_scheme_and_no_aim(experiment):
+    assert experiment.VR_ARMS == ("vr_row", "vr_class", "vr_both")
+    for arm in experiment.VR_ARMS:
+        assert experiment.ARMS[arm] is None
+        assert experiment.BASELINES[arm] == arm.removeprefix("vr_")
+    assert experiment.BASELINES["none"] is None and experiment.BASELINES["line"] is None
+    config = experiment.run_config("table", "vr_row", 1, workers=2)
+    assert config.target is None and config.baseline == "row" and config.baseline_alpha is None
+    assert experiment.run_config("table", "none", 1, workers=2).baseline is None
+
+def test_grade_refuses_a_run_directory_whose_saved_baseline_disagrees(experiment, tmp_path):
+    run, run_dir = a_plain_run(experiment, tmp_path)
+    with pytest.raises(ValueError, match="baseline"):
+        experiment.grade(replace(run, arm="vr_row"), run_dir, tmp_path / "g.json", grade=lambda s: pytest.fail("graded"))

@@ -172,6 +172,7 @@ from drawmaha_solver.deepcfr.reservoir import (
 from drawmaha_solver.deepcfr.targeting import TargetSet, TargetSpec
 from drawmaha_solver.minidrawmaha.rules.features import layout
 from drawmaha_solver.minidrawmaha.rules.game import chip_state
+from drawmaha_solver.minidrawmaha.solver.baseline import SCHEMES, Baseline
 from drawmaha_solver.minidrawmaha.solver.boost_target import Sampling
 from drawmaha_solver.minidrawmaha.solver.lockstep import SEATS, _columns
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
@@ -257,6 +258,16 @@ class DeepConfig:
     # Named for what it is, since `boost.Boost` and `step(boost=)` are the
     # stage itself.
     boost_sampling: Sampling = Sampling()
+    # VR-MCCFR's baseline on the walk's sampled returns (`baseline.SCHEMES`:
+    # "row", "class" or "both"), or None for plain sampling — today's run,
+    # bit for bit. The store is run state (`DeepRun.baseline`), saved at
+    # every mark and resume, and read by the collector's workers through a
+    # shared block; a resume under another scheme is refused by name.
+    baseline: str | None = None
+    # The store's update: Schmid's decay α in (0, 1], or None for the running
+    # mean of every sample a position has seen, which a bucketed store needs
+    # (`baseline.py` on why). Read only when `baseline` is set.
+    baseline_alpha: float | None = 0.5
     grid: tuple[int, ...] = GRID
     # The resume state carries 3.6 GB of memories at the run's C, so 30
     # minutes rather than rung 3's 10.
@@ -294,6 +305,10 @@ class DeepConfig:
             raise ValueError(f"target must be a TargetSpec or None, got {type(self.target).__name__}")
         if not isinstance(self.boost_sampling, Sampling):
             raise ValueError(f"boost_sampling must be a Sampling, got {type(self.boost_sampling).__name__}")
+        if self.baseline is not None and self.baseline not in SCHEMES:
+            raise ValueError(f"baseline must be one of {SCHEMES} or None, got {self.baseline!r}")
+        if self.baseline_alpha is not None and not 0.0 < self.baseline_alpha <= 1.0:
+            raise ValueError(f"baseline_alpha must be in (0, 1] or None for the running mean, got {self.baseline_alpha!r}")
         if self.boost_sampling.is_exact:
             raise ValueError(
                 "boost_sampling must sample: the boost stage is extra sampling at high-variance nodes, never the "
@@ -307,7 +322,9 @@ class DeepConfig:
 # raw chips, and resuming it under today's default would change its weighting
 # half-way with nothing in the log. `config_from_saved` applies these; a
 # resume then refuses the mismatch by name, as it refuses any sample field.
-ADDED_LATER: Mapping[str, object] = {"device": "cpu", "pot_power": 0.0, "target": None, "boost_sampling": Sampling()}
+ADDED_LATER: Mapping[str, object] = {
+    "device": "cpu", "pot_power": 0.0, "target": None, "boost_sampling": Sampling(), "baseline": None, "baseline_alpha": 0.5,
+}
 
 # The fields that are dataclasses themselves, flattened to dicts by `asdict`
 # on the way into `state.json` and rebuilt by `config_from_saved` on the way
@@ -334,6 +351,8 @@ SAMPLE_FIELDS = (
     "pot_power",
     "target",
     "boost_sampling",
+    "baseline",
+    "baseline_alpha",
 )
 
 def require_same_run(saved: DeepConfig, asked: DeepConfig) -> None:
@@ -358,7 +377,10 @@ class DeepRun:
     not yet trained, which `write` must play as uniform. `targets` is the
     boost's current target set, None until the first refresh and always None
     for a run without an aim; it is resume state, since a resumed run must
-    draw from the set the run drew from rather than grade again.
+    draw from the set the run drew from rather than grade again. `baseline`
+    is the VR store (`baseline.Baseline`) of a run whose config names a
+    scheme, None otherwise; while the run walks it IS the collector's shared
+    store (`step` adopts it), and between runs it is what was saved.
     """
 
     config: DeepConfig
@@ -367,6 +389,7 @@ class DeepRun:
     advantage: tuple[Reservoir, Reservoir]
     policy: Reservoir
     targets: TargetSet | None = None
+    baseline: Baseline | None = None
 
 def new_run(config: DeepConfig) -> DeepRun:
     """A fresh run at iteration 0: no nets, three empty memories of the run's capacity."""
@@ -504,6 +527,8 @@ def step(
     config = run.config
     if boost is not None and config.target is None:
         raise ValueError("a boost was given but run.config.target is None: the run has no aim for it to serve")
+    if config.baseline is not None:
+        run.baseline = _adopted(run.baseline, getattr(collector, "baseline", None), config.baseline, config.baseline_alpha)
     table = collector.table
     materialise, collect, merge, fit, loss, rows = [], [], [], [], [], []
     refresh, boosting, boosted, skipped, turned_down = [], [], [], [], []
@@ -520,6 +545,11 @@ def step(
                 run.targets = boost.refresh(t=t, table=table, memories=run.advantage, spec=config.target)
         with _timed(collect):
             offered = collector.collect(seat=p, t=t, walks=config.walks)
+            # The baseline moves once the phase's walks are all in, from
+            # what they recorded, in walk order: every walk of the phase
+            # read one store. Counted with the collect, whose cost it is.
+            if run.baseline is not None:
+                run.baseline.update(list(zip(offered.baseline_positions.tolist(), offered.baseline_values.tolist(), strict=True)))
         if boost is None:
             advantage_rows, advantage_targets, weight = offered.advantage_rows, offered.advantage_targets, None
             boosting.append(0.0)
@@ -579,6 +609,32 @@ def step(
         turned_down=tuple(turned_down),
     )
 
+def _adopted(current: Baseline | None, shared: Baseline | None, scheme: str, alpha: float | None) -> Baseline:
+    """The collector's shared store as the run's, carrying the run's saved values and counts into it the first time, under the config's α.
+
+    `current` is what the run holds (None fresh, a loaded store on a
+    resume, the shared store itself once adopted); `shared` the collector's,
+    None when the collector was opened without a scheme, which is refused:
+    the walks would sample plainly while the config says otherwise. The
+    copy runs once per collector, so a resumed store continues where it
+    was saved; the collector's store is built at the default α, so the
+    run's is set here.
+    """
+    if shared is None:
+        raise ValueError(
+            f"the run's config names the baseline scheme {scheme!r}, but the collector was opened without one: "
+            "open it with Collector(..., baseline=config.baseline)"
+        )
+    if current is shared:
+        return shared
+    shared.alpha = alpha
+    if current is not None:
+        if current.scheme != shared.scheme:
+            raise ValueError(f"the run's store is under {current.scheme!r} and the collector's under {shared.scheme!r}")
+        shared.values[...] = current.values
+        shared.counts[...] = current.counts
+    return shared
+
 @contextmanager
 def _timed(into: list[float]):
     """Append the block's wall seconds to `into` when it ends, also on an exception."""
@@ -614,6 +670,7 @@ def save_run(
     stateful = _stateful(observers)
     extras = {observer.name: _observer_name(observer.name, t) for observer in stateful}
     targets = None if run.targets is None else _targets_name(t)
+    baseline = None if run.baseline is None else _baseline_name(t)
     for seat in SEATS:
         run.advantage[seat].save(directory / advantage[seat])
     run.policy.save(directory / policy)
@@ -622,17 +679,24 @@ def save_run(
             _atomically(learner.save, run.nets[seat], directory / name)
     if targets is not None:
         run.targets.save(directory / targets)
+    if baseline is not None:
+        _atomically(lambda store, path: store.save(path), run.baseline, directory / baseline)
     for observer in stateful:
         observer.save(directory / extras[observer.name])
     state = {
         "t": t,
         "config": asdict(run.config),
-        "files": {"advantage": advantage, "policy": policy, "nets": nets, "targets": targets, "observers": extras},
+        "files": {
+            "advantage": advantage, "policy": policy, "nets": nets, "targets": targets, "observers": extras,
+            "baseline": baseline,
+        },
     }
     _write_state(directory, state)
     keep = {STATE, *advantage, policy, *(name for name in nets if name is not None), *extras.values()}
     if targets is not None:
         keep.add(targets)
+    if baseline is not None:
+        keep.add(baseline)
     for stale in directory.iterdir():
         if stale.is_file() and stale.name not in keep:
             stale.unlink()
@@ -660,6 +724,10 @@ def load_run(
     targets = files.get("targets")
     if targets is not None:
         named.append(targets)
+    # A state from before VR names no baseline, and loads with none.
+    baseline = files.get("baseline")
+    if baseline is not None:
+        named.append(baseline)
     saved = files.get("observers", {})
     stateful = _stateful(observers)
     for observer in stateful:
@@ -679,6 +747,7 @@ def load_run(
         advantage=tuple(Reservoir.load(directory / name) for name in files["advantage"]),
         policy=Reservoir.load(directory / files["policy"]),
         targets=None if targets is None else TargetSet.load(directory / targets),
+        baseline=None if baseline is None else Baseline.load(directory / baseline, PackedTable.whole_game()),
     )
     # Last, so a refused config or memory leaves the caller's observers as
     # they were.
@@ -752,6 +821,9 @@ def _observer_name(name: str, t: int) -> str:
 
 def _targets_name(t: int) -> str:
     return f"targets-t{t:05d}.npz"
+
+def _baseline_name(t: int) -> str:
+    return f"baseline-t{t:05d}.npz"
 
 def _write_state(directory: Path, state: dict) -> None:
     """`state.json`, written as a temp file, fsynced and renamed into place."""
@@ -883,7 +955,7 @@ def run_deep(
         return run
 
     deadline = None if deadline_s is None else time.monotonic() + deadline_s
-    with Collector(seed=config.seed, workers=config.workers) as collector:
+    with Collector(seed=config.seed, workers=config.workers, baseline=config.baseline) as collector:
         # The workers come up under ignored signals, before the parent's
         # handlers go in (see the module docstring on stopping).
         _spawn_ignoring_signals(collector, workers=config.workers)

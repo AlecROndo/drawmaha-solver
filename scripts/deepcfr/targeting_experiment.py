@@ -114,8 +114,20 @@ ARMS: Mapping[str, TargetSpec | None] = {
     "line": TargetSpec(granularity="line", alpha=0.0),
     "line_class": TargetSpec(granularity="line_class", alpha=0.0),
     "line_r2": TargetSpec(granularity="line", alpha=0.0, round_two_only=True),
+    # The VR-MCCFR arms (`docs/notes/vr-preregistration.md`): no aim, a
+    # baseline on the walk's sampled returns under one of `baseline.SCHEMES`.
+    "vr_row": None,
+    "vr_class": None,
+    "vr_both": None,
 }
 DEFAULT_ARMS = ("none", "random", "infoset", "line", "line_class")
+VR_ARMS = ("vr_row", "vr_class", "vr_both")
+# Each arm's VR baseline scheme (`DeepConfig.baseline`), None for the arms that sample plainly.
+BASELINES: Mapping[str, str | None] = {**{arm: None for arm in ARMS}, **{arm: arm.removeprefix("vr_") for arm in VR_ARMS}}
+# The store's update for every VR arm: the running mean, not Schmid's decay. Stage 0
+# (`docs/notes/vr-preregistration.md`, amendment of 2026-12-20) read the decay at 1.7–1.9×
+# the plain spread under a bucketed key, the mean at about 1×.
+BASELINE_ALPHA: float | None = None
 TIERS = ("table", "net")
 RACE_GRID = (10, 20, 50, 100, 200)
 TARGET = 200
@@ -175,7 +187,7 @@ def run_config(
     refit = NET if tier == "net" else {}
     return DeepConfig(
         seed=seed, walks=walks, workers=workers, capacity=capacity, device=device, grid=tuple(grid),
-        target=ARMS[arm], **refit,
+        target=ARMS[arm], baseline=BASELINES[arm], baseline_alpha=BASELINE_ALPHA, **refit,
     )
 
 def matrix(tier: str, arms: Sequence[str], seeds: Sequence[int], **kw) -> list[Run]:
@@ -318,12 +330,16 @@ def grade(
     return dict(sorted(held.items()))
 
 def _require_same_run(run: Run, run_dir: Path, t: int) -> None:
-    """Refuse a mark whose saved config is another arm's aim or another seed: the directory was renamed or mixed up."""
+    """Refuse a mark whose saved config is another arm's aim or baseline, or another seed: the directory was renamed or mixed up."""
     saved = saved_config(run_dir / MARKS / mark_name(t))
     if saved.target != ARMS[run.arm]:
         raise ValueError(f"{run_dir}'s mark {t} was trained under the aim {saved.target!r}, not the arm {run.arm!r}'s {ARMS[run.arm]!r}")
     if saved.seed != run.seed:
         raise ValueError(f"{run_dir}'s mark {t} was trained at seed {saved.seed}, not {run.seed}")
+    if saved.baseline != BASELINES[run.arm]:
+        raise ValueError(
+            f"{run_dir}'s mark {t} was trained under the baseline {saved.baseline!r}, not the arm {run.arm!r}'s {BASELINES[run.arm]!r}"
+        )
 
 def _write(path: Path, held: Mapping[str, dict]) -> None:
     """The whole file, sorted, through a temp file renamed into place."""
