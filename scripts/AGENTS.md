@@ -15,8 +15,11 @@ docstring opens with the exact command to run it.
   `grade_checkpoint.py` (the exact meter on a checkpoint),
   `freeze_strategy.py` (one averaging column into the release file),
   `friction_experiment.py` (one friction arm, resumable from a saved table),
-  `friction_sweep.py` (its sixteen arms on this machine) and
-  `modal_friction.py` (the same arms on Modal, in 1M-hand segments).
+  `friction_sweep.py` (its sixteen arms on this machine),
+  `modal_friction.py` (the same arms on Modal, in 1M-hand segments) and
+  `vr_ceiling.py` (how much of a walk sample's noise sits below the row,
+  where a VR baseline can reach it, by stage under a frozen σ, and each
+  bucket scheme's residual by re-walking one deal; writes `figures/rung3/vr/`).
 - `deepcfr/` — `run_deep_cfr.py`, Deep CFR on this machine, resumable,
   `--boost <arm>` for the targeted-sampling boost;
   `modal_rung4.py`, the same run on Modal (`train`), one grader per grid
