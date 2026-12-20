@@ -164,3 +164,29 @@ def test_an_unreachable_hero_state_scores_exactly_zero_not_a_rounding_residue():
     assert dense_c[0, 0] == 0.0
     assert compat[0, 0] == 0.0 and share[0, 0] == 0.0
     assert np.array_equal(compat == 0.0, dense_c == 0.0)
+
+
+def test_the_floor_keeps_a_rare_real_row_under_skewed_weights():
+    """One opponent weight a trillion times the rest: the floor zeroes only true residues, and a real but rare compatible sum survives and matches the dense form.
+
+    This is the floor's margin test. The compatible weight here is about
+    2e-5 of the board's total, far above the 1e-12 floor and far below the
+    huge clashing weight that inclusion–exclusion must cancel.
+    """
+    exact = BoostTargets.build()
+    d = exact.description
+    rng = np.random.default_rng(21)
+    b = np.array([5], dtype=np.int64)
+    live = np.flatnonzero(d.valid & (d.levels[2].ok[b[0]] > 0.0))
+    hero = int(live[rng.integers(live.size)])
+    h = rng.integers(0, N_STATES, size=(1, 1_200)); h[0, 0] = hero
+    hole_clash = (d.hole_holds.astype(bool) & d.holds[hero]).any(axis=1)
+    u = np.zeros((1, N_STATES))
+    u[0, np.flatnonzero(hole_clash)[0] * bt.SLOTS] = 1e6          # one huge weight hero cannot face
+    u[0, np.flatnonzero(~hole_clash) * bt.SLOTS] = 1e-7           # tiny weights on every hole hero can face
+    compat, share = exact._sorted_showdown(2, b, h, u, shares=True)
+    dense_c, dense_s = exact._dense_showdown(2, b, h, u, shares=True)
+    assert dense_c[0, 0] > 0.0 and compat[0, 0] > 0.0, "a rare but real row must survive the floor"
+    close(compat, dense_c)
+    close(share, dense_s)
+    assert np.array_equal(compat == 0.0, dense_c == 0.0)

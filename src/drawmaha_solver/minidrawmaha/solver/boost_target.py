@@ -100,7 +100,10 @@ is Johanson's public chance sampling in the boost's frame, against the
 per-row form's self-public chance sampling: the public randomness — the
 second board card, the opponent's replacements and actions — is drawn once
 for the spot and shared by every hero hand there, so the spot's rows are
-correlated and each still unbiased. A spot draws from `default_rng([seed,
+correlated and each still unbiased — to within the sorted showdown's floor
+at a post-throw spot: a compatible weight under 1e-12 of a board's total
+snaps to 0, so a row that rare reads as unreached and is skipped rather than
+boosted (`_SORTED_FLOOR`). A spot draws from `default_rng([seed,
 t, seat, spot, _SPOT_TAG])`, its own stream; a range count is refused,
 since a draw of opponent hands per hero entry is what the sharing removes.
 
@@ -149,8 +152,13 @@ parent links, the showdown ranks — and holds no showdown matrix: shares and
 compatibility are computed per terminal from the holes' ranks and card sets,
 folded over the opponent's 455 holes for a few hundred hero states, or, from
 1,000 (700 without shares), read off ladders of opponent states sorted by
-(card subset, rank), built on first use (~3 s, ~140 MB), which a public
-spot's post-throw call of 2,860 states runs about 1.9× faster. `sigma` over the whole table takes
+(card subset, rank), built on first use (~3 s, ~140 MB, in the parent
+process only, since the boost never runs in a walk worker), which a public
+spot's post-throw call of 2,860 states runs about 1.9× faster; one-card and
+stood-pat spots stay dense, so a pcs run's boost reads 1.55× faster (37 s
+against 57 s an iteration, 2026-12-20). The thresholds were measured on
+this Mac and pick the numerical path as well as the speed, so a call's route
+is a function of its hero count alone. `sigma` over the whole table takes
 0.12 s. Exactly, a round-2 row costs about 2 ms, a draw row 160–230 ms and a
 round-1 row 0.5–0.75 s, because the value below the last two expands over
 the traverser's own replacements (36 states per throw) and the second board
@@ -1145,7 +1153,8 @@ class BoostTargets:
         shared is the sampling too — the second board card, both seats'
         replacements and the opponent's actions are drawn once for the spot
         (hero's replacements once per hero state) — so the rows' samples are
-        correlated, each still unbiased, and a spot's sample depends on
+        correlated, each still unbiased (to within `_SORTED_FLOOR` where the
+        sorted showdown runs), and a spot's sample depends on
         `[seed, t, seat, spot, "PCS"]` alone, never on the rows' own streams.
         A range count (`opponent_range`) is refused: a draw of opponent hands
         per hero entry is what sharing removes. `EXACT` is allowed here as

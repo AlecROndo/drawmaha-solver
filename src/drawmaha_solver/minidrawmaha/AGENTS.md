@@ -22,7 +22,11 @@ Three subpackages, and one module that stays alone on purpose:
   probability a walk arrives there; and the same for every row of a public
   spot — a point and its board's suit pattern, `spots()` — from one shared
   play-out, `spot_targets`, which equals the per-row form row for row under
-  `EXACT` and costs about a fiftieth of it, its big post-throw showdowns scored by a sorted ladder rather than the dense comparison; rules-only, and it must never import
+  `EXACT` (to 1e-9) and costs about a fiftieth of it, its post-throw
+  showdowns of a thousand hero states or more scored by a sorted ladder
+  rather than the dense comparison, 1.9× faster there and 1.55× on a pcs
+  run's boost, with one caveat: a compatible weight under 1e-12 of a board's
+  total snaps to 0, so a row that rare is skipped, not boosted; rules-only, and it must never import
   `exploitability.py`, which grades what it feeds).
 - `answer/` — everything built on the solved game. `strategy` (the frozen
   LCFR average, a release asset pinned by SHA-256), `analysis`
