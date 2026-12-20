@@ -214,3 +214,10 @@ a point; on Leduc it was worth a factor of six. The folded label study at mark 5
 15–19% quieter in round 1 and the draw, as before. Grades: `~/drawmaha-vr/grades-folded/`; verdict
 and figures `figures/rung3/vr/folded/`.
 
+**2026-12-21, 01:30, the folded runs at t = 200.** 0.563 / 0.568 / 0.573 against `none`'s 0.625 / 0.621 /
+0.624: gains 9.9 / 8.6 / 8.3%, mean 8.9% (the unfolded run read 8.7%), lower in every pair, under the
+bar, the same rise-peak-fade curve. The folded label study at mark 50 reads the labels 16–21% quieter
+in round 1, 14–19% in the draw and 25–41% in round 2; the refit on the folded memory grades 0.678 /
+0.680 / 0.629 whole and 0.803 / 0.768 / 0.820 at a quarter (`figures/rung3/vr/labels-folded-s*.json`).
+Every run of this test is finished; nothing further is scheduled.
+
