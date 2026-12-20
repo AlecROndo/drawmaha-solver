@@ -104,14 +104,16 @@ def seconds_per_iteration(runs: Runs, arm: str) -> float | None:
 # The rule
 # ---------------------------------------------------------------------------
 
-def compare(runs: Runs, *, arm: str, against: str = "none", min_seeds: int = 3) -> dict:
+def compare(runs: Runs, *, arm: str, against: str = "none", min_seeds: int = 3, clock_scale: float | None = None) -> dict:
     """The arm against the plain one by the pre-registered rule at every mark both have `min_seeds` seeds at, the primary at the last, and at equal clock.
 
     `by_mark[t]` is `pairwise`'s record (gains per seed, the mean, lower in
     every pair, wins); `primary` is the last mark's with its t; `equal_clock`
     reads the arm at the plain arm's iteration count scaled by the two
-    arms' seconds an iteration, by log-linear interpolation between the
-    arm's bracketing marks (a floor past its last mark, flagged).
+    arms' seconds an iteration — `clock_scale` = plain seconds ÷ arm seconds
+    when measured apart (the dedicated timing), else read from the marks —
+    by log-linear interpolation between the arm's bracketing marks (a floor
+    past its last mark, flagged).
     """
     race = _race_analysis()
     marks = sorted(
@@ -122,9 +124,9 @@ def compare(runs: Runs, *, arm: str, against: str = "none", min_seeds: int = 3) 
     primary = {"t": marks[-1], **by_mark[marks[-1]]} if marks else {"t": None, "status": "incomplete", "wins": False}
     seconds = {arm: seconds_per_iteration(runs, arm), against: seconds_per_iteration(_early_only(runs, against), against)}
     equal_clock: dict = {"status": "incomplete", "wins": False}
-    if marks and seconds[arm] and seconds[against]:
+    if marks and (clock_scale is not None or (seconds[arm] and seconds[against])):
         # The plain arm's last mark's iterations, bought at the baselined arm's price.
-        scale = seconds[against] / seconds[arm]
+        scale = clock_scale if clock_scale is not None else seconds[against] / seconds[arm]
         t_equal = marks[-1] * scale
         readings, floors = {}, []
         for seed in by_mark[marks[-1]]["seeds"]:
@@ -288,11 +290,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--ceiling", type=Path, nargs="*", default=[])
     parser.add_argument("--schemes", type=Path, nargs="*", default=[])
     parser.add_argument("--labels", type=Path, nargs="*", default=[])
+    parser.add_argument("--clock-scale", type=float, default=None, help="plain seconds an iteration ÷ the arm's, measured apart; else read from the marks")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     runs = read_runs(*args.grades)
-    comparison = compare(runs, arm=args.arm)
+    comparison = compare(runs, arm=args.arm, clock_scale=args.clock_scale)
     (args.out / f"verdict-{args.arm}.json").write_text(json.dumps(comparison, indent=2, default=float) + "\n")
     fig_curves(runs, args.out / "curves.png", x="hands")
     if comparison["marks"]:

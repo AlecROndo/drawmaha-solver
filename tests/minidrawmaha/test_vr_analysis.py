@@ -89,3 +89,12 @@ def test_every_figure_is_written(vr, grade_dirs, tmp_path):
     vr.fig_schemes(schemes, out / "schemes.png")
     for name in ("curves", "gain", "ceiling", "schemes"):
         assert (out / f"{name}.png").exists()
+
+def test_a_measured_clock_scale_overrides_the_one_read_from_the_marks(vr, grade_dirs):
+    runs = vr.read_runs(*grade_dirs)
+    result = vr.compare(runs, arm="vr_row", against="none", clock_scale=0.5)
+    # The arm reads at half the plain arm's last mark: t = 50 of its own curve.
+    assert result["equal_clock"]["scale"] == 0.5 and result["equal_clock"]["t_equal"] == pytest.approx(50.0)
+    assert result["equal_clock"]["status"] == "complete"
+    for seed, reading in result["equal_clock"]["readings"].items():
+        assert reading == pytest.approx(runs["vr_row"][seed][50]["exact"]["exploitability"])
