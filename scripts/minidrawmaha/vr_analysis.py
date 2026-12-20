@@ -104,11 +104,12 @@ def seconds_per_iteration(runs: Runs, arm: str) -> float | None:
 # The rule
 # ---------------------------------------------------------------------------
 
-def compare(runs: Runs, *, arm: str, against: str = "none", min_seeds: int = 3, clock_scale: float | None = None) -> dict:
+def compare(runs: Runs, *, arm: str, against: str = "none", min_seeds: int = 3, clock_scale: float | None = None, primary_t: int | None = None) -> dict:
     """The arm against the plain one by the pre-registered rule at every mark both have `min_seeds` seeds at, the primary at the last, and at equal clock.
 
     `by_mark[t]` is `pairwise`'s record (gains per seed, the mean, lower in
-    every pair, wins); `primary` is the last mark's with its t; `equal_clock`
+    every pair, wins); `primary` is the pre-registered mark's (`primary_t`,
+    else the last mark both arms reach) with its t; `equal_clock`
     reads the arm at the plain arm's iteration count scaled by the two
     arms' seconds an iteration — `clock_scale` = plain seconds ÷ arm seconds
     when measured apart (the dedicated timing), else read from the marks —
@@ -121,22 +122,23 @@ def compare(runs: Runs, *, arm: str, against: str = "none", min_seeds: int = 3, 
         if len(_at(runs, arm, t)) >= min_seeds and len(_at(runs, against, t)) >= min_seeds
     )
     by_mark = {t: race.pairwise(_at(runs, arm, t), _at(runs, against, t)) for t in marks}
-    primary = {"t": marks[-1], **by_mark[marks[-1]]} if marks else {"t": None, "status": "incomplete", "wins": False}
+    at = primary_t if primary_t is not None and primary_t in by_mark else (marks[-1] if marks else None)
+    primary = {"t": at, **by_mark[at]} if at is not None else {"t": None, "status": "incomplete", "wins": False}
     seconds = {arm: seconds_per_iteration(runs, arm), against: seconds_per_iteration(_early_only(runs, against), against)}
     equal_clock: dict = {"status": "incomplete", "wins": False}
     if marks and (clock_scale is not None or (seconds[arm] and seconds[against])):
-        # The plain arm's last mark's iterations, bought at the baselined arm's price.
+        # The plain arm's primary mark's iterations, bought at the baselined arm's price.
         scale = clock_scale if clock_scale is not None else seconds[against] / seconds[arm]
-        t_equal = marks[-1] * scale
+        t_equal = at * scale
         readings, floors = {}, []
-        for seed in by_mark[marks[-1]]["seeds"]:
+        for seed in by_mark[at]["seeds"]:
             curve = {t: (float(t), float(runs[arm][seed][t]["exact"]["exploitability"])) for t in runs[arm][seed] if "exact" in runs[arm][seed][t]}
             reading = race.at_clock(curve, t_equal)
             if reading is not None:
                 readings[seed] = reading
                 if t_equal > max(curve):
                     floors.append(seed)
-        equal_clock = {"t_equal": t_equal, "scale": scale, "readings": readings, "past_last_mark": floors, **race.pairwise(readings, _at(runs, against, marks[-1]))}
+        equal_clock = {"t_equal": t_equal, "scale": scale, "readings": readings, "past_last_mark": floors, **race.pairwise(readings, _at(runs, against, at))}
     return {"arm": arm, "against": against, "marks": marks, "by_mark": by_mark, "primary": primary, "seconds_per_iteration": seconds, "equal_clock": equal_clock}
 
 # The race's first mark; the plain arm's clocks below it come from the early re-runs on this Mac.
@@ -192,7 +194,7 @@ def fig_gain(comparison: Mapping, out: Path) -> None:
     ax.set_xscale("log")
     ax.set_xlabel("iteration (10,000 hands a seat each)", color=MUTED, fontsize=9)
     ax.set_ylabel("gain over plain, % of plain's exploitability", color=MUTED, fontsize=9)
-    legend(ax, loc="upper right")
+    legend(ax, loc="upper left")
     save(fig, out)
 
 def _sigma_label(name: str) -> str:
@@ -291,11 +293,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--schemes", type=Path, nargs="*", default=[])
     parser.add_argument("--labels", type=Path, nargs="*", default=[])
     parser.add_argument("--clock-scale", type=float, default=None, help="plain seconds an iteration ÷ the arm's, measured apart; else read from the marks")
+    parser.add_argument("--primary", type=int, default=None, help="the pre-registered primary mark; else the last mark both arms reach")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     runs = read_runs(*args.grades)
-    comparison = compare(runs, arm=args.arm, clock_scale=args.clock_scale)
+    comparison = compare(runs, arm=args.arm, clock_scale=args.clock_scale, primary_t=args.primary)
     (args.out / f"verdict-{args.arm}.json").write_text(json.dumps(comparison, indent=2, default=float) + "\n")
     fig_curves(runs, args.out / "curves.png", x="hands")
     if comparison["marks"]:

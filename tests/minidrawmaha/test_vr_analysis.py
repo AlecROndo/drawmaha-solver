@@ -98,3 +98,12 @@ def test_a_measured_clock_scale_overrides_the_one_read_from_the_marks(vr, grade_
     assert result["equal_clock"]["status"] == "complete"
     for seed, reading in result["equal_clock"]["readings"].items():
         assert reading == pytest.approx(runs["vr_row"][seed][50]["exact"]["exploitability"])
+
+def test_the_primary_mark_can_be_pinned_to_the_pre_registered_one(vr, grade_dirs):
+    runs = vr.read_runs(*grade_dirs)
+    result = vr.compare(runs, arm="vr_row", against="none", primary_t=50, clock_scale=0.5)
+    assert result["primary"]["t"] == 50 and result["primary"]["mean_gain"] == pytest.approx((1.8 - 1.7) / 1.8, abs=1e-3)
+    assert result["equal_clock"]["t_equal"] == pytest.approx(25.0)
+    # A mark no run has falls back to the last common one.
+    assert vr.compare(runs, arm="vr_row", against="none", primary_t=7)["primary"]["t"] == 100
+
