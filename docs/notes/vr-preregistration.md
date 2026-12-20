@@ -125,3 +125,33 @@ which sees what a card does to the traverser's own hand and averages only over t
 scheme rule stands: Stage 1 races the lowest leak-weighted residual at the t = 10 σ. The Leduc
 per-history control (`scripts/minidrawmaha/vr_leduc.py`, α = 0.5, both arms on the same seeds) is
 added as the positive control for the walk, graded by rung 2's LP referee.
+
+**2026-12-20, 19:55, before any graded run: the scheme Stage 1 races, and the venue.** With the running
+mean (`figures/rung3/vr/schemes-mean-*.json`) the residual shares of the below-row spread read:
+
+| σ | stage | row | class | both | hero (mean) |
+|---|---|---|---|---|---|
+| t = 10 (100k hands) | round 1 / draw / round 2 | 102 / 101 / 92% | 102 / 93 / 51% | 112 / 107 / 92% | 184 / 175 / 100% |
+| t = 200 (2M hands) | round 1 / draw / round 2 | 104 / 102 / 103% | 113 / 108 / 90% | 117 / 112 / 103% | 166 / 162 / 108% |
+| LCFR 2M × 10 (20M hands) | round 1 / draw / round 2 | 101 / 101 / 100% | 112 / 107 / 95% | 114 / 110 / 100% | 169 / 169 / 102% |
+
+Leak-weighted at the t = 10 σ: row 96%, class 71%, both 100%, hero 134%. No scheme removes the
+below-row noise of round 1 or the draw, where Stage 0's ceiling puts nearly all of it; `class` alone
+reads under 100% anywhere, in round 2 at the early σ, a stage whose below-row part is a few percent
+of its noise. The rule picks **`vr_class` with the running mean** (`BASELINE_ALPHA = None` in the
+launcher). The pre-declared reading applies: the realised removable share is under 0.10 at every σ,
+so Stage 1 is expected to read a null inside the seed floor, and runs as the measured confirmation
+the 12-hour budget was set for. The `hero` scheme's 40M positions are too sparse to warm in 2M
+samples (most outcomes read zero, a few one stale sample), which is why it inflates; it is
+reported, not raced.
+
+Venue, amended: the PCS race ends about 20:40, so the three seeds run as three launcher
+processes at once (`--workers 5` each) rather than one at a time, the early plain re-runs
+beside them; the equal-clock reading uses the two arms' seconds an iteration measured under
+this shared load, as the note says.
+
+The Leduc control under plain external sampling with LCFR and the linear average
+(`figures/rung3/vr/leduc-lcfr-linear.json`): VR 3–6% lower at every mark from 10k to 200k
+iterations, three seeds — the method works where its key is exact, and in this walk's scalar
+form the gain is modest.
+
