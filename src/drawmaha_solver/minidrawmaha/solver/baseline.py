@@ -35,16 +35,19 @@ update that moves a position toward a sampled value.
   was, and the action's column at a decision. 56 classes a seat, a fan of
   15 (the deck), 369 public nodes: about 139 MB (`test_baseline.py`
   recomputes the count and both sizes). The key names no seat, so a
-  chance position is written by BOTH seats' walks — seat 0's with chips to
-  seat 0, seat 1's with chips to seat 1, of opposite sign in expectation —
-  and holds their pooled mean, pulled toward zero, not either traverser's
-  value (measured 2026-12-20 under one random σ: over 1,371 chance positions
-  both seats sampled five or more times, the per-seat means correlate at
-  −0.57 and the pooled mean is about half either seat's). The correction
-  stays unbiased, since any b fixed before the draw is; what it removes at
-  a chance node is less than a per-seat key would. A decision position is
-  the acting seat's alone, fixed by the betting signature. Whether to key
-  the chance half by the traverser is open: the race graded this key.
+  chance position is written by BOTH seats' walks. It therefore holds
+  chips to SEAT 0 (`pooled`): seat 1's walk negates what it reads and what
+  it records, and the two seats' samples agree in sign and share the
+  warm-up. Before the fold (the store the Stage 1 race of 2026-12-20 was
+  graded with) a chance position held the pooled mean of opposite-sign
+  samples, pulled toward zero: under a random σ, over 1,371 chance
+  positions both seats sampled five or more times, the per-seat means
+  correlated at −0.57 and the pooled mean was about half either seat's;
+  in the trained store at t = 50 the chance positions read 2.5 chips
+  against 4.9 at the decisions. The correction was unbiased either way,
+  since any b fixed before the draw is; the fold only changes how much
+  it removes. A decision position is the acting seat's alone, fixed by
+  the betting signature, so the fold is a constant sign there.
 - `both` is `row` at decisions and `class` at chance nodes, the class part
   laid after the row part.
 - `hero` keys every sampled node by the TRAVERSER's exact hand state (the
@@ -276,9 +279,9 @@ class Baseline:
     """The baseline values of one run under one scheme, and the decaying-average update that moves them.
 
     `values` is float64 `(index.size,)` in chips: at each outcome, the
-    mean of the sampled values below it as last estimated, chips to the
-    walk's traverser (under `class` and `both` a chance position pools
-    both seats' walks; see the module docstring), zero where never sampled
+    mean of the sampled values below it as last estimated — chips to seat 0
+    under a pooled scheme (`pooled`, every scheme but `hero`), chips to the
+    walk's traverser under `hero` — zero where never sampled
     (zero is plain MCCFR: Σ q·0 + û − 0 = û). `locate(state)` hands the
     walk the positions to read; `update(records)` takes (position, sampled
     value) pairs in walk order after a phase. `new_baseline` builds one;
