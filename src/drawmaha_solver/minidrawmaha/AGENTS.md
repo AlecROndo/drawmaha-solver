@@ -22,7 +22,7 @@ Three subpackages, and one module that stays alone on purpose:
   probability a walk arrives there; and the same for every row of a public
   spot — a point and its board's suit pattern, `spots()` — from one shared
   play-out, `spot_targets`, which equals the per-row form row for row under
-  `EXACT` and costs about a fiftieth of it; rules-only, and it must never import
+  `EXACT` and costs about a fiftieth of it, its big post-throw showdowns scored by a sorted ladder rather than the dense comparison; rules-only, and it must never import
   `exploitability.py`, which grades what it feeds).
 - `answer/` — everything built on the solved game. `strategy` (the frozen
   LCFR average, a release asset pinned by SHA-256), `analysis`

@@ -147,7 +147,10 @@ positive, so nothing below a row prunes).** The description is built once
 per process, 5–7 s — the key maps, the draw maps, the public tree with
 parent links, the showdown ranks — and holds no showdown matrix: shares and
 compatibility are computed per terminal from the holes' ranks and card sets,
-folded over the opponent's 455 holes. `sigma` over the whole table takes
+folded over the opponent's 455 holes for a few hundred hero states, or, from
+1,000 (700 without shares), read off ladders of opponent states sorted by
+(card subset, rank), built on first use (~3 s, ~140 MB), which a public
+spot's post-throw call of 2,860 states runs about 1.9× faster. `sigma` over the whole table takes
 0.12 s. Exactly, a round-2 row costs about 2 ms, a draw row 160–230 ms and a
 round-1 row 0.5–0.75 s, because the value below the last two expands over
 the traverser's own replacements (36 states per throw) and the second board
