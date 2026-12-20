@@ -155,3 +155,20 @@ The Leduc control under plain external sampling with LCFR and the linear average
 iterations, three seeds — the method works where its key is exact, and in this walk's scalar
 form the gain is modest.
 
+**2026-12-20, 21:50, after the Stage 1 grades at t = 100: the verdict, and a post-hoc note on Stage 0's
+screen (this amendment changes no rule; it records what was read).** By the pre-registered rule
+`vr_class` beats `none` at t = 100: lower in all three seed pairs (0.971 / 0.972 / 0.975 against
+1.121 / 1.117 / 1.114), mean gain 12.9%; at every mark from t = 5 the pairs are all lower (4.3% at
+t = 5, 10.1% at 10, 15.5% at 20, 16.9% at 50). The pre-declared reading ("a realised removable share
+under 0.10 means VR cannot pass the bar") did not hold, and the reason is the screen, not the rule:
+Stage 0's re-walk study warmed each store for 20,000 walks a seat (2M samples over the class scheme's
+160,000 live positions, a median of a few samples each), so the store's own noise hid a 15% effect;
+the training run's store at t = 50 holds 38M samples with 99% of them at positions visited twenty
+times or more, and under it the same re-walk reads the below-row spread 15–17% lower in round 1 and
+the draw (`figures/rung3/vr/labels-s*.json`). A warm-up sweep of the screen at the t = 10 σ
+(`schemes-mean-warm80000-*.json`, `-warm200000-*.json`) is run to show the residual falling with
+warm-up. Equal clock, measured apart at W = 8 on a quiet machine: 10.66 s a plain iteration, 12.85 s
+a baselined one (+20%); the equal-clock reading at t = 100 is −1.7% (a wash), as the secondary
+metric records. The three baselined runs are extended to t = 200 (grid 1, 2, 5, 10, 20, 50, 100,
+200) to read the gain at 2M hands against the race's plain seeds; no other arm is added.
+
