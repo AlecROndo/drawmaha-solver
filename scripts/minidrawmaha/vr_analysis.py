@@ -39,6 +39,13 @@ from drawmaha_solver.plotting import BASELINE, CATEGORICAL, MUTED, SECONDARY, le
 
 STAGES = ("round 1", "draw", "round 2")
 WIN_MARGIN = 0.10
+# The frozen strategies Stage 0 measured under, by their record's file-stem tail, in hands order.
+SIGMA_NAMES = {
+    "t10-100k-hands": "σ at t = 10 (100k hands)",
+    "t200-2m-hands": "σ at t = 200 (2M hands)",
+    "lcfr-20m-hands": "LCFR at 2M × 10 (20M hands)",
+}
+SCHEME_ORDER = ("row", "class", "both", "hero")
 
 def _race_analysis():
     """`scripts/deepcfr/targeting_analysis.py`, loaded by path: its `read_grades` and `pairwise` are the rule this test shares."""
@@ -186,56 +193,67 @@ def fig_gain(comparison: Mapping, out: Path) -> None:
     legend(ax, loc="upper right")
     save(fig, out)
 
+def _sigma_label(name: str) -> str:
+    return SIGMA_NAMES.get(name, name)
+
 def fig_ceiling(records: Mapping[str, Mapping], out: Path) -> None:
     """Per frozen σ and stage, how much of the walk sample's variance a perfect baseline could remove (the share below the row) and how much the hand keeps."""
     names = list(records)
-    fig, axes = plt.subplots(1, len(names), figsize=(3.2 * len(names) + 1, 4.2), sharey=True, squeeze=False)
+    fig, axes = plt.subplots(1, len(names), figsize=(3.2 * len(names) + 1, 4.6), sharey=True, squeeze=False)
     fig.patch.set_facecolor("#fcfcfb")
     for ax, name in zip(axes[0], names, strict=True):
         by_stage = records[name]["by_stage"]
         removable = [100 * by_stage[s].get("share_removable", 0.0) if by_stage[s].get("n") else 0.0 for s in STAGES]
         hand = [100 - r if by_stage[s].get("n") else 0.0 for s, r in zip(STAGES, removable, strict=True)]
         xs = np.arange(len(STAGES))
-        ax.bar(xs, removable, color=CATEGORICAL[0], width=0.6, label="below the row (a baseline can reach it)")
-        ax.bar(xs, hand, bottom=removable, color=BASELINE, width=0.6, label="the opponent's hand (it cannot)")
+        ax.bar(xs, removable, color=CATEGORICAL[0], width=0.6, label="below the row: a baseline can reach it")
+        ax.bar(xs, hand, bottom=removable, color=BASELINE, width=0.6, label="the opponent's hand: it cannot")
         for x, r in zip(xs, removable, strict=True):
-            ax.text(x, min(r, 95) + 2, f"{r:.0f}%", ha="center", va="bottom", fontsize=8, color=SECONDARY)
+            ax.text(x, min(r, 92) + 2, f"{r:.0f}%", ha="center", va="bottom", fontsize=8, color="white" if r > 20 else SECONDARY)
         weighted = records[name].get("share_removable_leak_weighted")
-        ax.set_title(f"{name}: {'' if weighted is None else f'{100 * weighted:.0f}% leak-weighted'}", fontsize=9, loc="left", color=SECONDARY)
+        ax.set_title(_sigma_label(name) + ("" if weighted is None else f"\nleak-weighted: {100 * weighted:.0f}% reachable"), fontsize=9, loc="left", color=SECONDARY)
         ax.set_xticks(xs, STAGES, fontsize=8)
         ax.set_ylim(0, 105)
         for spine in ("top", "right"):
             ax.spines[spine].set_visible(False)
     axes[0][0].set_ylabel("share of the walk sample's variance, %", color=MUTED, fontsize=9)
-    axes[0][0].legend(loc="lower left", fontsize=8, frameon=False)
-    fig.suptitle("Where a walk sample's noise sits: the ceiling a scalar baseline can reach, by stage", x=0.01, ha="left", fontsize=11)
-    fig.tight_layout()
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper right", fontsize=8, frameon=False, ncol=2, bbox_to_anchor=(0.99, 0.97))
+    fig.suptitle("Where a walk sample's noise sits: the ceiling a scalar baseline can reach, by stage", x=0.01, y=0.99, ha="left", fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
     save(fig, out)
 
 def fig_schemes(records: Mapping[str, Mapping], out: Path) -> None:
-    """Per frozen σ and stage, the share of the below-row spread each bucket scheme leaves behind (0 the oracle, 100 no baseline)."""
+    """Per frozen σ and stage, the share of the below-row spread each bucket scheme leaves behind (0 the oracle, 100 no baseline).
+
+    Three schemes take the three categorical inks; a fourth (`hero`) is the
+    neutral hatched bar, a different encoding rather than a fourth colour.
+    """
     names = list(records)
-    fig, axes = plt.subplots(1, len(names), figsize=(3.2 * len(names) + 1, 4.2), sharey=True, squeeze=False)
+    present = [s for s in SCHEME_ORDER if any(s in v.get("residual_share", {}) for r in records.values() for v in r["by_stage"].values())]
+    fig, axes = plt.subplots(1, len(names), figsize=(3.6 * len(names) + 1, 4.8), sharey=True, squeeze=False)
     fig.patch.set_facecolor("#fcfcfb")
-    schemes = ("row", "class", "both")
-    width = 0.25
+    width = 0.8 / max(len(present), 1)
     for ax, name in zip(axes[0], names, strict=True):
         by_stage = records[name]["by_stage"]
         xs = np.arange(len(STAGES))
-        for k, (ink, scheme) in enumerate(zip(CATEGORICAL, schemes, strict=True)):
-            shares = [100 * by_stage[s]["residual_share"][scheme] if "residual_share" in by_stage[s] else float("nan") for s in STAGES]
-            ax.bar(xs + (k - 1) * width, shares, width=width - 0.03, color=ink, label=scheme)
-        ax.axhline(100.0, color=BASELINE, linewidth=0.8)
+        for k, scheme in enumerate(present):
+            shares = [100 * by_stage[s]["residual_share"].get(scheme, float("nan")) if "residual_share" in by_stage[s] else float("nan") for s in STAGES]
+            style = {"color": CATEGORICAL[k]} if k < len(CATEGORICAL) else {"color": BASELINE, "hatch": "//", "edgecolor": SECONDARY, "linewidth": 0}
+            ax.bar(xs + (k - (len(present) - 1) / 2) * width, shares, width=width - 0.03, label=scheme, **style)
+        ax.axhline(100.0, color=SECONDARY, linewidth=0.8, linestyle="--")
         weighted = records[name].get("residual_share_leak_weighted", {})
-        note = ", ".join(f"{s} {100 * v:.0f}%" for s, v in weighted.items() if v is not None)
-        ax.set_title(f"{name}: leak-weighted residual {note}", fontsize=8, loc="left", color=SECONDARY)
+        note = " · ".join(f"{100 * weighted[s]:.0f}%" for s in present if weighted.get(s) is not None)
+        # The legend above gives the schemes' order, so the numbers stand alone.
+        ax.set_title(_sigma_label(name) + f"\nleak-weighted residual: {note}", fontsize=8, loc="left", color=SECONDARY)
         ax.set_xticks(xs, STAGES, fontsize=8)
         for spine in ("top", "right"):
             ax.spines[spine].set_visible(False)
     axes[0][0].set_ylabel("residual share of the below-row spread, %", color=MUTED, fontsize=9)
-    axes[0][0].legend(loc="upper left", fontsize=8, frameon=False)
-    fig.suptitle("What each bucket scheme leaves of the removable noise, by stage (100 = no baseline)", x=0.01, ha="left", fontsize=11)
-    fig.tight_layout()
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper right", fontsize=8, frameon=False, ncol=len(present), bbox_to_anchor=(0.99, 0.97))
+    fig.suptitle("What each bucket scheme leaves of the removable noise, by stage (100 = no baseline, 0 = the oracle)", x=0.01, y=0.99, ha="left", fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
     save(fig, out)
 
 def fig_labels(records: Sequence[Mapping], out: Path) -> None:
