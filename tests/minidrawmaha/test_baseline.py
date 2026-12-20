@@ -140,12 +140,27 @@ def test_the_hero_scheme_keys_every_sampled_node_by_the_traversers_exact_hand_an
     assert replacement.shape == (len(at["replacement"].chance_outcomes()),)
     assert (replacement < baseline.values.size).all() and (replacement >= 0).all()
 
-def test_the_other_schemes_ignore_the_traverser(table):
+def test_row_class_and_both_key_without_the_traverser_so_a_class_chance_position_pools_both_seats(table):
+    """A known property of the graded store, not a design guarantee: see the `class` bullet of the module docstring.
+
+    At a decision the acting seat is fixed by the signature, so one
+    traverser writes the position. At a chance node under `class` (and so
+    `both`) the two seats' walks share the position and write values of
+    opposite sign in expectation; the store holds their pooled mean.
+    Whether to key the chance half by the traverser is an open decision;
+    this test pins what the code does today and fails loudly once it changes.
+    """
     at = nodes(TRIPS_VS_TRIPS)
     for scheme in ("row", "class", "both"):
         baseline = new_baseline(scheme, table)
         first, second = baseline.locate(at["p1"], traverser=0), baseline.locate(at["p1"], traverser=1)
         np.testing.assert_array_equal(first, second)
+    baseline = new_baseline("class", table, alpha=None)
+    root0, root1 = baseline.locate(at["root"], traverser=0), baseline.locate(at["root"], traverser=1)
+    np.testing.assert_array_equal(root0, root1)
+    position = int(root0[0])
+    baseline.update([(position, 3.0), (position, -3.0)])  # seat 0's sample, then seat 1's of the same deal
+    assert baseline.values[position] == 0.0 and baseline.counts[position] == 2
 
 def test_the_public_node_count_and_the_store_sizes_the_docstring_quotes(table):
     nodes = _public_nodes()

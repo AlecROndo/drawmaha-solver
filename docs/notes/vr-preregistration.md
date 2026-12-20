@@ -179,3 +179,16 @@ metric records. The three baselined runs are extended to t = 200 (grid 1, 2, 5, 
 pre-registered t = 100 (12.9%, a win); the t = 200 reading is the secondary "every mark" record.
 The whole suite is green (1339 + 830 passed). Report: /Users/alec/Desktop/Claude/poker/vr-mccfr-test/.
 
+**2026-12-20, after the automated review of PR #100 (this amendment changes no rule; it records a
+property of the graded store).** The `class` key names the public node, both seats' hand classes and
+the outcome, and no seat: a chance position is written by both seats' walks, seat 0's with chips to
+seat 0 and seat 1's with chips to seat 1, of opposite sign in expectation, so the store holds their
+pooled mean, pulled toward zero. Measured under one random σ on the whole-game table, 2,000 deals
+walked by each seat: over the 1,371 chance positions both seats sampled five or more times, the
+per-seat means correlate at −0.57 and the pooled mean is about half either seat's (1.40 chips against
+≈ 3.0). The correction stays unbiased, since any b fixed before the draw is, so every grade above
+stands as graded; what `class` removed at chance nodes is less than a per-seat key would, and the
+Stage 0 residuals and the Stage 2 label-noise figures for `class` and `both` are understated by the
+same cause (the ceiling never reads the store and is unaffected). A decision position is the acting
+seat's alone. Whether to key the chance half by the traverser — doubling the store, or holding seat
+0's value and negating it for seat 1 — and re-run Stage 1 is open; nothing in the code changed.

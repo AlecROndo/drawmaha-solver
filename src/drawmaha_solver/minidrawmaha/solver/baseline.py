@@ -38,7 +38,7 @@ update that moves a position toward a sampled value.
   chance position is written by BOTH seats' walks — seat 0's with chips to
   seat 0, seat 1's with chips to seat 1, of opposite sign in expectation —
   and holds their pooled mean, pulled toward zero, not either traverser's
-  value (measured 2026-12-20 under a random σ: over 1,371 chance positions
+  value (measured 2026-12-20 under one random σ: over 1,371 chance positions
   both seats sampled five or more times, the per-seat means correlate at
   −0.57 and the pooled mean is about half either seat's). The correction
   stays unbiased, since any b fixed before the draw is; what it removes at
@@ -291,7 +291,8 @@ class Baseline:
         self.alpha: float | None = None if alpha is None else float(alpha)
         self.values = values
         # How many samples each position has folded in; the running mean's
-        # denominator, and under a decay a record of the store's fill.
+        # denominator. Under a decay the update never reads it: it is kept,
+        # saved and shared all the same, as a record of the store's fill.
         self.counts = counts
         self._index = index
 
