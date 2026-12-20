@@ -172,3 +172,10 @@ a baselined one (+20%); the equal-clock reading at t = 100 is −1.7% (a wash), 
 metric records. The three baselined runs are extended to t = 200 (grid 1, 2, 5, 10, 20, 50, 100,
 200) to read the gain at 2M hands against the race's plain seeds; no other arm is added.
 
+**2026-12-20, 22:20, after the extension to t = 200.** `vr_class` reads 0.567 / 0.569 / 0.571 against
+`none`'s 0.625 / 0.621 / 0.624 at 2M hands a seat: lower in every pair, mean gain 8.7%, under the
+10% bar. The gain by mark is 0 / 0.5 / 4.3 / 10.1 / 15.5 / 16.9 / 12.9 / 8.7% at t = 1 / 2 / 5 / 10 /
+20 / 50 / 100 / 200: it rises as the store fills, peaks near t = 50 and fades. The primary stays the
+pre-registered t = 100 (12.9%, a win); the t = 200 reading is the secondary "every mark" record.
+The whole suite is green (1339 + 830 passed). Report: /Users/alec/Desktop/Claude/poker/vr-mccfr-test/.
+
