@@ -113,4 +113,15 @@ or (c) shows a gain by the win rule's margin, that loop is the recommended follo
 
 ## Amendments
 
-(none yet)
+**2026-12-20, before any graded run: the store's update rule and a fourth scheme.** Stage 0's first
+scheme study (`figures/rung3/vr/schemes-*.json`, Schmid's α = 0.5, 20,000 warm walks a seat, 400
+deals × 16 re-walks) read the `row` scheme at 100–105% of the plain below-row spread and `class` and
+`both` at 170–190% in round 1 and the draw, at all three σ. The inflation is the decay: a half-and-half
+blend of unrelated samples is itself noisy, and a bucket that does not predict the value adds that
+noise. So the study is repeated with the running mean (`--alpha mean`, `baseline_alpha=None` in the
+run config), and a fourth scheme is added and measured beside the three: `hero`, keyed by the public
+node, the traverser's exact hand state (455 holes × 16 thrown-card slots) and the outcome, 320 MB,
+which sees what a card does to the traverser's own hand and averages only over the opponent's. The
+scheme rule stands: Stage 1 races the lowest leak-weighted residual at the t = 10 σ. The Leduc
+per-history control (`scripts/minidrawmaha/vr_leduc.py`, α = 0.5, both arms on the same seeds) is
+added as the positive control for the walk, graded by rung 2's LP referee.
