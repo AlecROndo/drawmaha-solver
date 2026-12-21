@@ -342,3 +342,35 @@ equal iterations `pcs` has far lower exploitability (0.1397 against 0.6252) and 
 clock it is no better (0.641 against 0.625), as its clock to t = 200 implies: 14,012 s against
 `none`'s 1,478 s on this Mac, 9.5×, where a boosted `infoset` iteration was 3.2× a plain one; the pre-registered primary reading is the equal-iteration one
 at t = 200 over three seeds, and nothing is claimed before it and the placebo have run.
+
+**2026-12-22, the `pcs` dose curve: fewer spots, and round 2 only (written before any cell of it
+ran; nothing above is edited).** The three-seed reading of `pcs` (77% under `none` at t = 200, every
+seed) passed at equal iterations and lost at equal clock: plain sampling given `pcs`'s 9× clock
+reaches lower, and the break-even is about 4.5× a plain iteration. The sorted showdown (`f314dcc`)
+cut a `pcs` iteration to about 6.5× on the quiet iterations of one seed-0 run, at the same grades
+to within 1%. This amendment asks which of the two levers on a `pcs` iteration's cost keeps the
+per-hand gain: the spots drawn, B, and `round_two_only`, which drops the 55 (seat 0) and 90 (seat 1)
+round-1 and draw spots, few but drawn most often and dearest.
+
+*Cells.* `pcs` at B = 490, 250, 100, each with `round_two_only` off and on (`pcs`, `pcs_b250`,
+`pcs_b100`, `pcs_r2`, `pcs_b250_r2`, `pcs_b100_r2`), seeds 0 and 1, table tier, t = 200, on Modal
+(`modal_race.py`, 48 GB). `pcs` at seed 0 is the Mac's sorted run, reused only if a Modal smoke of
+`pcs` seed 0 to t = 10 reads its 1.2344 to every printed digit; otherwise it is re-run with the
+rest. `none` at seeds 0 and 1 is the race's, graded. Two seeds, not three: this is exploratory,
+and it does not reopen the race's verdict.
+
+*Clocks.* Modal's clock is not compared with the Mac's. Each of the seven configurations is timed
+on this Mac alone, about 20 iterations each, one after another, with nothing else running; a run's
+walk seconds (which no arm changes) are the load gauge, and an iteration whose walks read more
+than 15% over `none`'s is excluded. A cell's equal-clock curve is its graded marks at its config's
+seconds per iteration.
+
+*Decision rule.* A configuration earns the net tier if, on both seeds, its exact average at
+t = 200 is lower than what plain sampling reaches at the same wall clock (`none` at t = 200 for the
+clock's first 2M hands, rung 3's tabular LCFR beyond, as the visual report of 2026-12-20 priced
+it), that is, if its iteration costs less than its own break-even multiple. If none does, the
+cheapest configuration's shortfall is reported and `pcs` at the table tier is closed. Every cell is
+reported, whichever way it reads.
+
+*Abort.* The Modal spend is capped at $160 by Alec; cells stop if the projected total passes $120,
+or a container runs out of its 48 GB.

@@ -134,7 +134,21 @@ ARMS: Mapping[str, TargetSpec | None] = {
     "line_class": TargetSpec(granularity="line_class", alpha=0.0),
     "line_r2": TargetSpec(granularity="line", alpha=0.0, round_two_only=True),
     "pcs": TargetSpec(granularity="pcs", alpha=0.0, budget=PCS_BUDGET),
+    # The pcs dose curve (2026-12-22): the same arm at fewer spots, and kept to
+    # round 2. pcs is its B = 490 cell. A pcs boost's cost grows with the spots
+    # drawn, and the few round-1 and draw spots (55 of seat 0's 2,575, 90 of
+    # seat 1's 2,610) are both drawn most often, since draws go ∝ arrival and
+    # nearly every walk crosses them, and dearest, since their play-out spans
+    # the second board card and the draws. So B and round_two_only are the two
+    # levers on a pcs iteration's cost, and the curve asks how much of the
+    # per-hand gain each keeps.
+    "pcs_b250": TargetSpec(granularity="pcs", alpha=0.0, budget=250),
+    "pcs_b100": TargetSpec(granularity="pcs", alpha=0.0, budget=100),
+    "pcs_r2": TargetSpec(granularity="pcs", alpha=0.0, budget=PCS_BUDGET, round_two_only=True),
+    "pcs_b250_r2": TargetSpec(granularity="pcs", alpha=0.0, budget=250, round_two_only=True),
+    "pcs_b100_r2": TargetSpec(granularity="pcs", alpha=0.0, budget=100, round_two_only=True),
 }
+PCS_DOSE_ARMS = ("pcs_b250", "pcs_b100", "pcs_r2", "pcs_b250_r2", "pcs_b100_r2")
 DEFAULT_ARMS = ("none", "random", "infoset", "line", "line_class")
 TIERS = ("table", "net")
 RACE_GRID = (10, 20, 50, 100, 200)
@@ -189,7 +203,7 @@ def run_config(
 ) -> DeepConfig:
     """The config of one run: the tier's learner settings, the arm's aim, the seed; refused by name for an unknown tier or arm.
 
-    The pcs arm's memories are at least `PCS_CAPACITY`, since its boosted
+    Every pcs arm's memories are at least `PCS_CAPACITY`, since its boosted
     rows would fill 50M before t = 200 and the table learner refuses a full
     memory; a larger `capacity` given is kept.
     """
@@ -197,13 +211,23 @@ def run_config(
         raise ValueError(f"tier must be one of {TIERS}, got {tier!r}")
     if arm not in ARMS:
         raise ValueError(f"arm must be one of {tuple(ARMS)}, got {arm!r}")
-    if arm == "pcs":
+    if _is_pcs(arm):
         capacity = max(int(capacity), PCS_CAPACITY)
     refit = NET if tier == "net" else {}
     return DeepConfig(
         seed=seed, walks=walks, workers=workers, capacity=capacity, device=device, grid=tuple(grid),
         target=ARMS[arm], **refit,
     )
+
+def _is_pcs(arm: str) -> bool:
+    """Whether an arm boosts whole public spots: pcs and its dose-curve variants, which share its capacity floor.
+
+    In: an arm name already checked against `ARMS`. Out: True for every
+    `granularity="pcs"` arm. The floor and the offer count key on this, not on
+    the name `pcs`, so a dose arm cannot fill its memories before t = 200.
+    """
+    spec = ARMS[arm]
+    return spec is not None and spec.granularity == "pcs"
 
 def matrix(tier: str, arms: Sequence[str], seeds: Sequence[int], **kw) -> list[Run]:
     """Every (arm, seed) of the tier, seed-major: all arms at the first seed, then the next."""
@@ -388,7 +412,7 @@ def budget(runs: Sequence[Run], *, target: int) -> dict:
         grading = len(run.config.grid) * len(columns_for(run.tier)) * GRADE_S + LEAK_S
         per_run[run.name] = {"hours": s / 3600, "refreshes": refreshes, "grading_hours": grading / 3600}
     capacity = runs[0].config.capacity if runs else CAPACITY
-    boosted = PCS_ROWS_PER_ITERATION if any(run.arm == "pcs" for run in runs) else 0
+    boosted = PCS_ROWS_PER_ITERATION if any(_is_pcs(run.arm) for run in runs) else 0
     offers = target * (OFFERS_PER_ITERATION + boosted)
     return {
         "runs": per_run,
