@@ -541,11 +541,14 @@
       });
     }
 
-    /* a click on the sky while zoomed: a moon of the focused planet opens its row, the planet itself does nothing, and empty sky steps back out */
+    /* a click on the sky while zoomed: a moon of the focused planet opens its row, the planet itself does nothing, and empty sky steps back out.
+       The other bodies take no pointer while zoomed (`.stage.zoomed .body:not(.focused)` in orbit.css) and are out of the tab order (`fence`),
+       so a click where one is drawn lands on the sky. One reached anyway is left to be the link it is: its hash flies the camera there in one step. */
     stage.querySelector('.sky').addEventListener('click', (e) => {
       if (!stage.classList.contains('zoomed')) return;
       const body = e.target.closest('.body');
-      if (!body || !body.classList.contains('focused')) { back(); return; }
+      if (!body) { back(); return; }
+      if (!body.classList.contains('focused')) return;
       e.preventDefault();
       const test = e.target.closest('.moon')?.dataset.test;
       if (!test) return;
