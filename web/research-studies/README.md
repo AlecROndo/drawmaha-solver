@@ -20,7 +20,10 @@ iterate on. They are studies, not the research page: `/research` is untouched.
 - A click is a link: the camera flies to the body over 700 ms, the words
   leave first and the reading pane arrives as the camera lands. The hash
   names what is focused (`a.html#sampling`, `a.html#pcs`, `b.html#pcs`), so
-  the back button and Escape return, and a deep link arrives already focused.
+  the browser's back button returns and a deep link arrives already focused.
+  Escape and the "←" link return to the whole map too, as a new history
+  entry rather than a popped one (a deep link has nothing behind it to pop),
+  so Back after either flies to the body just left.
 - In A the focused planet's moons are its tests; a moon and its row in the
   pane open one another. In B the pane reads the test, and "grew out of" and
   "led to" under the planet are links the camera flies along.

@@ -14,8 +14,11 @@
  *              the reading pane beside it.
  *
  * The hash names the focused body (`#sampling`, `#pcs`); no hash is the
- * whole map. A click is therefore a link, the back button and Escape undo
+ * whole map. A click is therefore a link: the browser's back button undoes
  * it, and a deep link arrives already focused with no flight to sit through.
+ * Escape and the "←" link also return to the whole map, but as a step
+ * forward, a new history entry and not a popped one (a deep link has no
+ * entry behind it to pop), so Back after either flies to the body just left.
  */
 (function (root) {
   'use strict';
@@ -523,7 +526,15 @@
       focusedId = want.body;
     }
 
-    /** Leave the focus: drop the hash without a jump to the top of the page, then route. */
+    /**
+     * Leave the focus for the whole map: drop the hash without a jump to
+     * the top of the page, then route. Escape, the "←" link and a click on
+     * empty sky all come here. It pushes a history entry instead of calling
+     * `history.back()`: a deep link has nothing of this page behind it, and
+     * after a flight from one body to another the entry behind is the other
+     * body, not the map. The price is that Back after it returns to the
+     * body just left.
+     */
     function back() {
       history.pushState(null, '', location.pathname + location.search);
       route();
