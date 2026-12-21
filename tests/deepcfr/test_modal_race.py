@@ -283,3 +283,47 @@ def test_marks_graded_counts_distinct_marks_not_entries(race):
 def test_pull_before_any_grade_reports_none(race, tmp_path):
     race.volume.listdir.side_effect = race.modal.exception.NotFoundError("grades")
     assert race.pull(dest=str(tmp_path / "figures")) == []
+
+
+# ---------------------------------------------------------------------------
+# Timing: every config on one container
+# ---------------------------------------------------------------------------
+
+
+def stub_timed_train(race, monkeypatch):
+    """`train` writes a two-line progress log into the run's directory and records its call. Returns the call log."""
+    calls = []
+
+    def train(run, out, *, target, log):
+        calls.append((run.name, out, target, run.config.grid))
+        run_dir = out / run.name
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / race.experiment.PROGRESS).write_text(
+            "\n".join(json.dumps({"t": t, "seconds": {"iteration": 1.0}}) for t in (1, 2))
+        )
+        return SimpleNamespace(t=target)
+
+    monkeypatch.setattr(race.experiment, "train", train)
+    return calls
+
+
+def test_timing_trains_each_arm_on_one_container_keeps_its_log_and_drops_its_run(race, monkeypatch, tmp_path):
+    calls = stub_timed_train(race, monkeypatch)
+    done = race.timing_run("none,pcs_b100", 0, 20)
+    assert [c[0] for c in calls] == ["table-none-s0", "table-pcs_b100-s0"]
+    assert all(c[1] == tmp_path / "timing" / "runs" and c[2] == 20 and c[3] == (20,) for c in calls)
+    assert done == ["none", "pcs_b100"]
+    for arm in done:
+        assert len((tmp_path / "timing" / f"{arm}-s0.jsonl").read_text().splitlines()) == 2
+    assert not list((tmp_path / "timing" / "runs").iterdir())  # each run directory removed once its log is kept
+
+
+def test_timing_skips_an_arm_already_timed_and_refuses_an_unknown_one_before_training(race, monkeypatch, tmp_path):
+    calls = stub_timed_train(race, monkeypatch)
+    (tmp_path / "timing").mkdir()
+    (tmp_path / "timing" / "none-s0.jsonl").write_text("{}")
+    assert race.timing_run("none,pcs", 0, 20) == ["pcs"]
+    assert [c[0] for c in calls] == ["table-pcs-s0"]
+    with pytest.raises(ValueError, match="arm must be one of"):
+        race.timing_run("pcs,nope", 0, 20)
+    assert len(calls) == 1

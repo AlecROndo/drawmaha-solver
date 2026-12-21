@@ -374,3 +374,12 @@ reported, whichever way it reads.
 
 *Abort.* The Modal spend is capped at $160 by Alec; cells stop if the projected total passes $120,
 or a container runs out of its 48 GB.
+
+*Clocks, revised the same day before any cell ran.* The Mac is busy with the VR-MCCFR net tier for
+days, so the seven configurations are timed instead on one Modal container (`modal_race.py`'s
+`time_arms`), 20 iterations each, one after another: on one host with nothing beside it, the cost
+multiple of each config over `none` is clean, and it is the multiple the decision rule reads. Mac
+minutes, where a figure needs them, are the multiple times the race's quiet-Mac `none` iteration
+(7.9 s). Each race cell's own log is the cross-check: its iteration seconds over its walk seconds,
+work every arm shares, is a multiple free of the host's speed.
+
