@@ -259,6 +259,8 @@
     radius: { win: 18, negative: 14, null: 14, level: 14, settled: 12, running: 12, planned: 9, parked: 9 },
     minGap: 7,
     minStep: 5,
+    /* how far past its predecessor a planet may be stepped, in degrees, before the fan gives up */
+    sweep: 200,
     column: { width: 252, gap: 30 },
     /* each angle's sector bearing (degrees, 0 = right, counter-clockwise)
        and the column its words stand in, top to bottom in sector order */
@@ -291,7 +293,9 @@
    * the sector. Three tests finished on the same day (the VR trio) would
    * otherwise sit on one point. `turn` is chosen so that later tests sit
    * lower on the page on both sides of the wheel, the order their names
-   * are listed in beside it.
+   * are listed in beside it. Throws, naming the test, when `B.sweep`
+   * degrees of stepping find no clear bearing: the sector is full, and a
+   * planet drawn on top of another would say so less plainly.
    */
   function fan(tests, centre, turn) {
     const placed = [];
@@ -301,15 +305,19 @@
       const r = B.radius[statusWord(test.status)];
       if (i > 0) {
         bearing += B.minStep;
-        for (let guard = 0; guard < 400; guard++) {
+        let clear = false;
+        for (let guard = 0; guard <= B.sweep / 0.5; guard++) {
           const th = (bearing * Math.PI) / 180;
-          const clear = placed.every((p) => {
+          clear = placed.every((p) => {
             const pt = (p.bearing * Math.PI) / 180;
             const d = Math.hypot(radius * Math.cos(th) - p.radius * Math.cos(pt), radius * Math.sin(th) - p.radius * Math.sin(pt));
             return d >= r + p.r + B.minGap;
           });
           if (clear) break;
           bearing += 0.5;
+        }
+        if (!clear) {
+          throw new Error(`layout B: no room for ${test.id} in the ${test.angle} sector: ${B.sweep}° past its predecessor it is still within ${B.minGap} px of a planet already placed`);
         }
       }
       placed.push({ test, bearing, radius, r });

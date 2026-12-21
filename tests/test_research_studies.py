@@ -105,21 +105,34 @@ def test_the_content_map_is_closed() -> None:
 # -------------------------------------------------------------- the layout
 
 
+def _node(script: str) -> subprocess.CompletedProcess:
+    """Run one script under Node beside the study's modules, or skip the calling test.
+
+    In: `script`, JavaScript that may `require('./layout.js')` and
+    `require('./content-map.js')`. Out: the finished process, its stdout and
+    stderr as text and its exit code unchecked, so a caller can read why the
+    module refused. Skips the calling test where Node is not installed.
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed; the layout check needs it to run layout.js")
+    return subprocess.run([node, "-e", script], cwd=STUDY, capture_output=True, text=True)
+
+
 def _scenes() -> dict:
     """Both layouts, computed by the page's own module under Node.
 
     In: nothing. Out: `{"A": Scene, "B": Scene}` as `layout.js` returns them:
     the stage size, the sun, the bodies and the label boxes in stage pixels.
-    Skips the calling test where Node is not installed.
+    Skips the calling test where Node is not installed, and fails with the
+    module's own message where it throws.
     """
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node is not installed; the layout check needs it to run layout.js")
     script = (
         "const L = require('./layout.js'); const M = require('./content-map.js');"
         "console.log(JSON.stringify({ A: L.layoutA(M), B: L.layoutB(M) }));"
     )
-    out = subprocess.run([node, "-e", script], cwd=STUDY, capture_output=True, text=True, check=True)
+    out = _node(script)
+    assert out.returncode == 0, f"layout.js failed under Node:\n{out.stderr}"
     return json.loads(out.stdout)
 
 
@@ -189,6 +202,25 @@ def test_no_label_overlaps_anything(which: str) -> None:
     for a, b in itertools.combinations(bodies, 2):
         gap = ((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) ** 0.5 - _reach(a) - _reach(b)
         assert gap >= 2, f"bodies {a['id']} and {b['id']} touch"
+
+
+def test_a_sector_with_no_room_left_names_the_test_that_did_not_fit() -> None:
+    """Study B's fan refuses a planet it cannot place clear of its own sector, by name.
+
+    Eighty more tests finished on PCS's day are more than its ring holds.
+    Before this the fan ran out of steps and drew the next planet on top of
+    the last without a word; the overlap check above still failed, but on a
+    pair of ids, not on the cause.
+    """
+    script = (
+        "const L = require('./layout.js'); const M = require('./content-map.js');"
+        "const seed = M.tests.find((t) => t.id === 'pcs');"
+        "const crowd = Array.from({ length: 80 }, (_, i) => ({ ...seed, id: `crowd-${i}`, from: ['root'] }));"
+        "L.layoutB({ ...M, tests: [...M.tests, ...crowd] });"
+    )
+    out = _node(script)
+    assert out.returncode != 0, "layout B drew eighty tests on one day's ring without refusing"
+    assert re.search(r"no room for crowd-\d+ in the sampling sector", out.stderr), out.stderr
 
 
 @pytest.mark.parametrize("which", ("A", "B"))
