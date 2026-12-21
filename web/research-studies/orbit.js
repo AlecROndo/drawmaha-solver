@@ -423,6 +423,22 @@
       });
     }
 
+    /**
+     * Whether the reader has put the keyboard somewhere since the click.
+     * Out: false while focus is where a route leaves it: on nothing (a
+     * deep link, a row that went inert, a link the pane was rewritten
+     * under) or on a body in the sky (the planet clicked or entered).
+     * True once it is inside the focus scene (a row tabbed to or clicked
+     * while the pane faded in) or anywhere outside the stage. `route` waits
+     * up to 760 ms before it focuses the back link, and must not pull the
+     * keyboard back from either.
+     */
+    function readerMovedOn() {
+      const at = document.activeElement;
+      if (!at || at === document.body) return false;
+      return focus.contains(at) || !stage.contains(at);
+    }
+
     let seq = 0;
     let routed = null;
     let focusedId = null;
@@ -499,9 +515,9 @@
           stage.classList.remove('travelling');
         }, 160);
       } else write();
-      /* once the pane can be seen, the keyboard starts at its way out */
+      /* once the pane can be seen, the keyboard starts at its way out, unless the reader has already taken it somewhere */
       setTimeout(() => {
-        if (mine === seq) focus.querySelector('.back')?.focus({ preventScroll: true });
+        if (mine === seq && !readerMovedOn()) focus.querySelector('.back')?.focus({ preventScroll: true });
       }, cut ? 60 : flying ? 760 : 600);
       returnTo = returnTo || want.body;
       focusedId = want.body;
