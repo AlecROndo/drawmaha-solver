@@ -38,11 +38,16 @@ before it spawns, so only a hand relaunch can race, and one waits for
 continuation that made no progress raises instead of respawning, so a run
 that cannot move never spends containers in a loop.
 
-**One shape for both tiers.** Ten cores and 32 GB: eight walk workers and
+**One shape for both tiers.** Ten cores and 48 GB: eight walk workers and
 the parent, or the net tier's eight refit threads while the workers idle,
 with room for two 50M-row advantage memories (24 bytes a row, 1.2 GB each,
 `docs/wiki/implementation/deepcfr.md`), the policy memory, the compiled
 game (1.5 GB, `modal_rung4.py`'s grader sizing) and the grader's walks.
+The December race ran at 32 GB. A pcs arm's memories are 250M rows each and
+fill to about 195M and 168M advantage rows and 88M policy rows by t = 200,
+about 11 GB touched (the arrays are zeroed lazily, so only filled rows are
+paged in), so the pcs dose curve of 2026-12-22 raised the shape to 48 GB, the
+Mac's own memory, where the pcs race ran.
 
 Deploy first: a launch spawns on the DEPLOYED app, whose calls outlive this
 terminal. Every launch starts paid containers; only a person starts one
@@ -90,7 +95,7 @@ APP = "drawmaha-race"  # the deployed app's name, and its Volume's
 ROOT = Path("/runs")  # the Volume's mount point
 WORKERS = 8  # the Mac's W: the walk streams are split by worker, so W is part of a cell
 CPU = 10
-MEMORY_GIB = 32
+MEMORY_GIB = 48  # 32 held the December arms; a pcs arm banks ~360M advantage rows and ~88M policy rows by t = 200
 MODAL_CAP_S = 24 * 3600
 DEADLINE_S = MODAL_CAP_S - 3600  # run_deep stops here; the last hour saves and spawns
 # A finished run grades on the same container only if it can finish inside
