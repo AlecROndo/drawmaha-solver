@@ -221,3 +221,24 @@ in round 1, 14–19% in the draw and 25–41% in round 2; the refit on the folde
 0.680 / 0.629 whole and 0.803 / 0.768 / 0.820 at a quarter (`figures/rung3/vr/labels-folded-s*.json`).
 Every run of this test is finished; nothing further is scheduled.
 
+
+**2026-12-22, Stage 3 registered before any run: the full Deep CFR loop with VR.** Stage 2 refit a
+net once on a memory the table tier had built; no run had the net steer the walks with the store
+on. Stage 3 runs the race launcher's `net` tier (4 × 256, 16,000 Adam steps at 5e-4, targets ÷ √pot,
+mps, K = 10,000, 50M-row memories, W = 16) with `none` against `vr_class` (folded store, running
+mean), seeds 0–2 paired, seed-major, under `~/drawmaha-vr-net/runs/`, grades `~/drawmaha-vr-net/grades/`.
+
+- **Budget and horizon.** Alec's budget for the first leg is 8.5 h of this Mac. At about 200 s a net
+  iteration that is t = 20 for all six runs (6.7 h) plus one exact grade a run; marks are kept at
+  20, 50 and 100 (mark 10 dropped to fit the leg). Every run resumes from its saved state, so later
+  legs extend the same runs with `--target 50`, then `--target 100`, nothing re-trained.
+- **Primary reading:** the exact average at t = 100 (the table race's mark), lower in all three
+  pairs and mean gain ≥ 10%. Readings at t = 20 and 50 are interim and named as such; a verdict
+  is not called before t = 100.
+- **Secondary:** Π and the current iterate at each mark; each arm's seconds an iteration (equal
+  clock); the store's fill and the net's fit loss from `progress.jsonl`.
+- **Abort rules as Stage 1's:** a `vr_class` iteration over 2× plain's seconds stops the run; a
+  `vr_class` exact average above plain's by more than 50% in every seed at t = 20 is reported as a
+  loss and not extended.
+- **Smoke first:** one `vr_class` net-tier cell at seed 0, t = 2, under a throwaway directory, then
+  resumed to t = 3, to show the store rides the net loop and its resume on mps. Not graded for the record.
