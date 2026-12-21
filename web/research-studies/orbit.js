@@ -560,6 +560,7 @@
           /* toggle is delivered late: a row written before the last route is no longer on the page */
           if (!row.isConnected) return;
           moon(id)?.classList.toggle('open', row.open);
+          /* closing the other rows below fires this handler once for each: it un-rings that row's moon above and stops here, so nothing loops */
           if (!row.open) return;
           focus.querySelectorAll('details[data-test][open]').forEach((other) => { if (other !== row) other.open = false; });
           const byDefault = 'default' in row.dataset;
