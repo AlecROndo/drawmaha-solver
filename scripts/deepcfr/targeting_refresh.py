@@ -28,7 +28,11 @@ iterations:
    `infoset`, which draws nothing. Measured on this Mac under the LCFR-2M
    release's σ: a few seconds for a line pool (about 45,000 rows a seat),
    about eight minutes a seat for the random arm, whose pool is the whole
-   seat (16 min 52 s for the whole refresh).
+   seat (16 min 52 s for the whole refresh). A `pcs` pool is whole spots,
+   so it is priced spot by spot through `BoostTargets.spot_arrivals` — one
+   reach and one compatibility sum per board for every row of the spot,
+   about 4 ms a spot against 0.24 ms a row (2026-12-18) — and the rows'
+   weights are scattered back into the pool's order.
 4. **The set.** `targeting.target_set`, which reads the two advantage
    memories for the noise score.
 
@@ -63,7 +67,7 @@ from drawmaha_solver.minidrawmaha.answer.analysis import gains_by_row
 from drawmaha_solver.minidrawmaha.answer.strategy import FrozenStrategy
 from drawmaha_solver.minidrawmaha.exploitability import minidrawmaha_game
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
-from drawmaha_solver.minidrawmaha.solver.boost_target import BoostTargets
+from drawmaha_solver.minidrawmaha.solver.boost_target import BoostTargets, spot_of_row
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 class GraderRefresher:
@@ -121,6 +125,8 @@ class GraderRefresher:
                 self._exact = BoostTargets.build()
             if not sigma:
                 sigma.append(self._exact.sigma(table))
+            if self.spec.granularity == "pcs":
+                return self._spot_arrivals(sigma[0], seat, rows)
             return self._exact.arrivals(sigma[0], seat=seat, rows=rows)
 
         leak = frequency = None
@@ -131,6 +137,23 @@ class GraderRefresher:
         return target_set(
             self.spec, t=t, leak=leak, frequency=frequency, memories=memories, walks=self.walks, arrival=arrival
         )
+
+    def _spot_arrivals(self, sigma, seat: int, rows: np.ndarray) -> np.ndarray:
+        """The pool rows' arrivals spot by spot: `BoostTargets.spot_arrivals` for each spot the rows touch, scattered back into `rows`' order."""
+        rows = np.asarray(rows, dtype=np.int64)
+        out = np.zeros(rows.size)
+        order = np.argsort(rows, kind="stable")
+        sorted_rows = rows[order]
+        for spot in np.unique(spot_of_row()[rows]).tolist():
+            spot_rows, weight = self._exact.spot_arrivals(sigma, seat=seat, spot=int(spot))
+            at = np.searchsorted(sorted_rows, spot_rows)
+            at = np.minimum(at, sorted_rows.size - 1)
+            found = sorted_rows[at] == spot_rows
+            if not found.all():
+                # `choose` pools spots whole; a partial spot here is a changed pool rule, not a case to price.
+                raise ValueError(f"a pcs pool holds whole spots, but {int((~found).sum())} rows of spot {spot} are missing from it")
+            out[order[at]] = weight
+        return out
 
 # ---------------------------------------------------------------------------
 # Inspection

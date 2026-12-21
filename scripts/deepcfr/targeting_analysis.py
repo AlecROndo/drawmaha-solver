@@ -57,6 +57,22 @@ pre-registration): the clock depends on this Mac's load (the
 pre-registration's amendment measured a refresh and a grade a third to
 several-fold slower beside other work), while the mark does not.
 
+**The seed-swap placebo.** The win rule leans on the seed pairing, so a
+reader should know how much of a reported gain the pairing itself could
+manufacture. `seed_swap` rotates the reference's seeds by one (arm seed
+sᵢ against reference seed sᵢ₊₁, the last against the first) and applies
+the same rule to those unpaired pairs; the result sits beside each
+comparison as `placebo_vs_none` and `placebo_vs_random`. What the swap
+tests is the rule's every-pair-lower condition: with the pairing broken,
+the arm's seeds are lower than the reference's in every pair only when
+the two seed sets are separated — every arm seed under the reference seed
+it is now matched with — and not merely when each arm seed sat under its
+own paired seed, which one lucky walk against one unlucky walk can
+arrange. The mean gain barely moves under the swap (the same three
+reference values enter it, weighted a little differently), so it is
+reported for completeness and discriminates nothing; `lower_pairs` is the
+reading. The placebo is read, not ruled on: it never decides a win.
+
 **Qualifiers.** `none`, `random`, and the boosted arms that beat `none` by
 the rule, ranked by mean gain, at most two; these are the net tier's arms.
 
@@ -108,7 +124,7 @@ BASELINE_ARM = "none"
 CONTROL_ARM = "random"
 # The boosted arms in the order the pre-registration lists them; an arm the
 # files hold under another name is appended after these, sorted.
-BOOSTED_ARMS = ("infoset", "line", "line_class", "line_r2")
+BOOSTED_ARMS = ("infoset", "line", "line_class", "line_r2", "pcs")
 WIN_MARGIN = 0.10
 MIN_SEEDS = 3
 TOP_LINES = 20
@@ -223,6 +239,32 @@ def pairwise(a: Mapping[int, float], b: Mapping[int, float]) -> dict:
         "wins": bool(lower_in_every_pair and mean_gain >= WIN_MARGIN),
     }
 
+def seed_swap(a: Mapping[int, float], b: Mapping[int, float]) -> dict:
+    """`pairwise` with the reference's seeds rotated by one: the placebo for a gain the seed pairing could manufacture.
+
+    Over the sorted common seeds s₀ … sₙ₋₁, arm seed sᵢ is read against
+    reference seed sᵢ₊₁ and the last against the first, so no pair walked
+    the same hands. The result is `pairwise`'s over those pairs, keyed by
+    the arm's seed, plus `pairing`, the (arm seed, reference seed) pairs
+    used. A seed graded on one side only stays missing, so the placebo is
+    incomplete exactly when the paired reading is; with fewer than two
+    common seeds there is nothing to rotate and it reads incomplete with
+    an empty pairing. Read `lower_pairs`: the every-pair-lower condition
+    held under unpaired seeds, or not. The mean gain is nearly invariant
+    to the rotation (the same reference values enter it, reweighted by
+    1/b) and discriminates nothing.
+    """
+    common = sorted(set(a) & set(b))
+    if len(common) < 2:
+        return {
+            "status": "incomplete", "missing": sorted(set(a) ^ set(b)), "seeds": common, "wins": False,
+            "reason": f"{len(common)} common seeds; two are the fewest the swap can rotate", "pairing": [],
+        }
+    pairing = [(seed, common[(i + 1) % len(common)]) for i, seed in enumerate(common)]
+    rotated = {arm_seed: b[reference_seed] for arm_seed, reference_seed in pairing}
+    rotated.update({seed: b[seed] for seed in b if seed not in rotated})
+    return {**pairwise(a, rotated), "pairing": pairing}
+
 def at_clock(curve: Mapping[int, tuple[float, float]], clock_s: float) -> float | None:
     """The curve's exploitability at training clock `clock_s`, log-linear between the bracketing marks.
 
@@ -291,19 +333,44 @@ def _equal_clock(arm_runs: Runs, none_runs: Runs, *, target: int) -> dict:
         **pairwise(readings, none_values),
     }
 
-def _budget(entry: Mapping, arm: str) -> int:
-    """B, the rows boosted per seat per iteration, read from the mark's saved config; refused by name when the arm has no aim."""
+def _target(entry: Mapping, arm: str) -> Mapping:
+    """The arm's saved TargetSpec (granularity, B, …) from the mark's config; refused by name when the arm has no aim."""
     target = (entry.get("config") or {}).get("target")
     if not target or "budget" not in target:
         raise ValueError(f"arm {arm!r} is graded with no target in its config; B cannot be read")
-    return int(target["budget"])
+    return target
+
+def _skipped_share(entry: Mapping, rows: Mapping[str, Sequence[int]], arm: str, *, target: int) -> float:
+    """Cumulative skipped rows over the rows the boost set out to draw through mark `target`, both seats.
+
+    For a row budget the boost offers B rows a seat an iteration, so the
+    denominator is 2 · B · t whether or not a row was skipped. A `pcs`
+    budget counts public spots, not rows: each drawn spot yields a boosted
+    row for every hero row at it, hundreds to thousands, so B spots say
+    nothing about rows and 2 · B · t would read the share hundreds of times
+    too large. There the rows drawn are the ones the record kept, boosted
+    plus skipped (both cumulative), and a run that drew none has skipped
+    none of them: 0.0, never a division by zero. It is a different quantity
+    from the row arms' share, so the pre-registration's 1% abort threshold
+    is not read against it: the amendment of 2026-12-18 reports it (a
+    `pcs` skip is a zero-arrival row of a drawn spot, expected once σ has
+    moved since the refresh) and aborts on nothing.
+    """
+    spec = _target(entry, arm)
+    skipped = float(sum(rows["skipped"]))
+    if spec.get("granularity") == "pcs":
+        drawn = float(sum(rows["boosted"])) + skipped
+        return skipped / drawn if drawn else 0.0
+    return skipped / (2 * int(spec["budget"]) * target)
 
 def _boost_record(arm_runs: Runs, arm: str, *, target: int) -> dict:
     """The boost's cost and diagnostics at `target`, per seed and averaged, from the `boost` record beside the grade.
 
     `cost.share` is boost + refresh seconds over the training clock;
-    `skipped_share` is cumulative skipped rows over 2 · B · t, the
-    pre-registration's 1% diagnostic; `turned_down` is the walk's rows
+    `skipped_share` is cumulative skipped rows over the rows the boost set
+    out to draw (2 · B · t for a row budget, boosted + skipped for a `pcs`
+    spot budget; `_skipped_share` says why), the pre-registration's 1%
+    diagnostic; `turned_down` is the walk's rows
     held at weight 0, cumulative per seat, read against capacity. A grade
     with no `boost` record is refused by name: the launcher writes one
     beside every grade, so its absence means another writer.
@@ -329,7 +396,7 @@ def _boost_record(arm_runs: Runs, arm: str, *, target: int) -> dict:
             "clock_s": clock_s,
             "share": (boost_s + refresh_s) / clock_s,
             "refreshes": int(seconds["refreshes"]),
-            "skipped_share": float(sum(rows["skipped"])) / (2 * _budget(entry, arm) * target),
+            "skipped_share": _skipped_share(entry, rows, arm, target=target),
             "turned_down": [int(n) for n in rows["turned_down"]],
         }
     seeds = list(per_seed.values())
@@ -364,8 +431,15 @@ def _finding(arm: str, comparison: Mapping, *, against: str, when: str) -> str:
         f"{len(comparison['seeds'])} seeds, {abs(gain):.1%} {direction} on average — {call}"
     )
 
+def _placebo_size(placebo: Mapping) -> str:
+    """A seed-swap placebo in words: pairs lower under the swap, and the (nearly pairing-invariant) mean gain; or why it is incomplete."""
+    if placebo["status"] == "incomplete":
+        return f"incomplete ({placebo['reason']})"
+    gain = placebo["mean_gain"]
+    return f"lower in {placebo['lower_pairs']} of {len(placebo['seeds'])} unpaired seeds, {abs(gain):.1%} {'lower' if gain >= 0 else 'higher'} on average"
+
 def _summary(arm: str, report: Mapping, *, target: int) -> str:
-    """The arm's verdict as one paragraph: both comparisons, the equal-clock reading, the cost."""
+    """The arm's verdict as one paragraph: both comparisons, the seed-swap placebo, the equal-clock reading, the cost."""
     when = f"at t = {target}"
     parts = [
         _finding(arm, report["vs_none"], against=BASELINE_ARM, when=when),
@@ -373,6 +447,11 @@ def _summary(arm: str, report: Mapping, *, target: int) -> str:
     ]
     if report["vs_none"]["wins"] and report["vs_random"]["status"] == "complete" and not report["vs_random"]["wins"]:
         parts.append("boosted rows help wherever they land")
+    parts.append(
+        f"the seed-swap placebo reads {_placebo_size(report['placebo_vs_none'])} against {BASELINE_ARM} and "
+        f"{_placebo_size(report['placebo_vs_random'])} against {CONTROL_ARM} "
+        "(every pair still lower with the pairing broken means the seed sets are separated; the mean gain barely moves under a swap)"
+    )
     clock = report["equal_clock"]
     parts.append(_finding(arm, clock, against=BASELINE_ARM, when=f"at {BASELINE_ARM}'s clock to t = {target}"))
     if clock["past_last_mark"]:
@@ -388,9 +467,10 @@ def verdict(grades: Grades, *, tier: str, target: int = TARGET) -> dict:
     """The pre-registered verdict of one tier at mark `target`, as plain JSON.
 
     Per boosted arm: `vs_none` and `vs_random` by `pairwise` on the exact
-    average at `target`, `equal_clock` the same against `none` at equal
-    training clock, the boost's `cost`, `skipped_share` and `turned_down`,
-    and a `summary` in words. `qualifiers` are the net tier's arms: `none`,
+    average at `target`, `placebo_vs_none` and `placebo_vs_random` the same
+    pairs by `seed_swap` (read, never ruled on), `equal_clock` the same
+    against `none` at equal training clock, the boost's `cost`,
+    `skipped_share` and `turned_down`, and a `summary` in words. `qualifiers` are the net tier's arms: `none`,
     `random`, and the arms that beat `none`, by mean gain, at most two.
     """
     arms = _tier(grades, tier)
@@ -404,6 +484,8 @@ def verdict(grades: Grades, *, tier: str, target: int = TARGET) -> dict:
             "exploitability": own,
             "vs_none": pairwise(own, none),
             "vs_random": pairwise(own, random),
+            "placebo_vs_none": seed_swap(own, none),
+            "placebo_vs_random": seed_swap(own, random),
             "equal_clock": _equal_clock(arms[arm], none_runs, target=target),
             **_boost_record(arms[arm], arm, target=target),
         }
@@ -425,16 +507,21 @@ def verdict(grades: Grades, *, tier: str, target: int = TARGET) -> dict:
     }
 
 def print_verdict(result: Mapping) -> None:
-    """The verdict as a terminal table: one row per boosted arm, the qualifiers last."""
+    """The verdict as a terminal table: one row per boosted arm (the placebo column is the seed swap against `none`), the qualifiers last."""
     def cell(comparison: Mapping) -> str:
         if comparison["status"] == "incomplete":
             return "incomplete"
         mark = "WIN" if comparison["wins"] else "no"
         return f"{comparison['mean_gain']:+6.1%} {comparison['lower_pairs']}/{len(comparison['seeds'])} {mark}"
 
+    def placebo(comparison: Mapping) -> str:
+        if comparison["status"] == "incomplete":
+            return "incomplete"
+        return f"{comparison['mean_gain']:+6.1%} {comparison['lower_pairs']}/{len(comparison['seeds'])}"
+
     print(f"\n{result['tier']} tier, exact average at t = {result['target']}, win = lower in every seed pair "
           f"and ≥ {result['win_margin']:.0%} on average")
-    print(f"{'arm':<11}{'vs none':>18}{'vs random':>18}{'equal clock':>18}{'cost':>8}{'refr':>6}{'skipped':>9}{'turned down':>24}")
+    print(f"{'arm':<11}{'vs none':>18}{'vs random':>18}{'placebo':>12}{'equal clock':>18}{'cost':>8}{'refr':>6}{'skipped':>9}{'turned down':>24}")
     for arm, report in result["arms"].items():
         cost = report["cost"]
         share = f"{cost['share']:.0%}" if cost["share"] is not None else "-"
@@ -443,7 +530,8 @@ def print_verdict(result: Mapping) -> None:
         turned = report["turned_down"]["mean"]
         turned = f"{turned[0]:,.0f} / {turned[1]:,.0f}" if turned else "-"
         print(f"{arm:<11}{cell(report['vs_none']):>18}{cell(report['vs_random']):>18}"
-              f"{cell(report['equal_clock']):>18}{share:>8}{refreshes:>6}{skipped:>9}{turned:>24}")
+              f"{placebo(report['placebo_vs_none']):>12}{cell(report['equal_clock']):>18}"
+              f"{share:>8}{refreshes:>6}{skipped:>9}{turned:>24}")
     for arm, report in result["arms"].items():
         print(f"  {report['summary']}")
     print(f"qualifiers: {', '.join(result['qualifiers'])}")
