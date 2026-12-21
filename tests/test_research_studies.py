@@ -1,0 +1,277 @@
+"""The research orbit studies at `/research-studies` stay wired, closed and legible.
+
+`web/research-studies/` is a study surface: two solar-system drawings of the
+research map that Alec iterates on by eye. Three things about it are not a
+matter of taste, and this file holds them.
+
+- **The surface is wired.** A study that the build does not copy, or that no
+  rewrite reaches, is a page nobody can open.
+- **The data is closed.** Every test names an angle that exists and a parent
+  that exists, so a page never draws half a system and stops.
+- **Nothing overlaps.** The first round of concepts failed on exactly this:
+  labels on labels, lines through words, a centre bigger than the planets.
+  A label is held clear of every other label and of every other body out to
+  its moons, by more than the paper halo the page paints around the words.
+  The layout is a pure module, so the boxes it hands the page can be checked
+  here, before a browser is opened. That check runs the module under Node
+  and is skipped where Node is absent, so the default suite needs nothing new.
+
+The motion rules of `web/DESIGN.md` are read off `orbit.css` the same way
+`tests/test_ui_standard.py` reads them off the enforced sheets; a study is
+not on that list, but it will be lifted into a page that is.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+STUDY = ROOT / "web" / "research-studies"
+PAGES = ("index.html", "a.html", "b.html")
+STATUS_WORDS = ("WIN", "LEVEL", "NULL", "NEGATIVE", "SETTLED", "RUNNING", "PLANNED", "PARKED")
+
+
+def _content_map() -> dict:
+    """The data snapshot as a dict: the strict JSON between the two marker comments.
+
+    In: nothing; reads `web/research-studies/content-map.js`. Out: `{root,
+    angles, tests}`, the angles and tests the pages draw. The file is a
+    script so a page needs no fetch; the markers are what let Python read it
+    without running JavaScript.
+    """
+    text = (STUDY / "content-map.js").read_text()
+    match = re.search(r"/\* content-map:begin \*/(.*?)/\* content-map:end \*/", text, re.DOTALL)
+    assert match, "content-map.js lost its begin/end markers"
+    return json.loads(match.group(1))
+
+
+# ------------------------------------------------------------ the surface
+
+
+def test_the_surface_is_routed_and_built() -> None:
+    rewrites = {r["source"]: r["destination"] for r in json.loads((ROOT / "vercel.json").read_text())["rewrites"]}
+    assert rewrites.get("/research-studies") == "/research-studies/index.html"
+    build = (ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
+    assert "cp -r web/research-studies public/research-studies" in build
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_pages_link_the_theme(page: str) -> None:
+    html = (STUDY / page).read_text()
+    for href in ('href="/theme.css"', 'href="/fonts.css"', 'src="/chip.js"'):
+        assert href in html, f"{page} does not link {href}"
+    assert "--paper:" not in html, f"{page} declares the theme's paper instead of linking it"
+    assert "--paper:" not in (STUDY / "orbit.css").read_text(), "orbit.css redeclares the theme's paper"
+
+
+@pytest.mark.parametrize("page", ("a.html", "b.html"))
+def test_a_page_says_its_numbers_are_quoted(page: str) -> None:
+    """A number here is quoted from a proposal, not read from a committed grade: the page says so."""
+    html = (STUDY / page).read_text()
+    assert "quoted from the content-map proposal" in html
+
+
+# ---------------------------------------------------------------- the data
+
+
+def test_the_content_map_is_closed() -> None:
+    data = _content_map()
+    angles = {a["id"] for a in data["angles"]}
+    ids = [t["id"] for t in data["tests"]]
+    assert len(ids) == len(set(ids)), "two tests share an id"
+    assert len(angles) == len(data["angles"]), "two angles share an id"
+    for angle in data["angles"]:
+        for field in ("name", "question", "blurb"):
+            assert angle.get(field), f"angle {angle['id']} has no {field}"
+        assert any(t["angle"] == angle["id"] for t in data["tests"]), f"angle {angle['id']} has no test"
+    for test in data["tests"]:
+        assert test["angle"] in angles, f"{test['id']} names the unknown angle {test['angle']}"
+        assert test.get("title"), f"{test['id']} has no title"
+        assert test["status"].upper().startswith(STATUS_WORDS), f"{test['id']} has the status {test['status']!r}"
+        assert test["from"], f"{test['id']} grew out of nothing"
+        for parent in test["from"]:
+            assert parent == "root" or parent in ids, f"{test['id']} grew out of the unknown {parent}"
+
+
+# -------------------------------------------------------------- the layout
+
+
+def _scenes() -> dict:
+    """Both layouts, computed by the page's own module under Node.
+
+    In: nothing. Out: `{"A": Scene, "B": Scene}` as `layout.js` returns them:
+    the stage size, the sun, the bodies and the label boxes in stage pixels.
+    Skips the calling test where Node is not installed.
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed; the layout check needs it to run layout.js")
+    script = (
+        "const L = require('./layout.js'); const M = require('./content-map.js');"
+        "console.log(JSON.stringify({ A: L.layoutA(M), B: L.layoutB(M) }));"
+    )
+    out = subprocess.run([node, "-e", script], cwd=STUDY, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def _boxes_intersect(a: dict, b: dict, pad: float = 2.0) -> bool:
+    """Whether two label boxes, each `{x, y, w, h}` from its top-left, come within `pad` px."""
+    return not (
+        a["x"] + a["w"] + pad <= b["x"]
+        or b["x"] + b["w"] + pad <= a["x"]
+        or a["y"] + a["h"] + pad <= b["y"]
+        or b["y"] + b["h"] + pad <= a["y"]
+    )
+
+
+# The page paints 6 px of paper around a label so no orbit runs through its
+# words (`.label { outline: 6px }` in orbit.css). A body closer than that
+# would be painted over, so a label keeps this far from everything.
+HALO = 6.0
+CLEAR = HALO + 2.0
+
+
+def _reach(body: dict) -> float:
+    """How far a body extends from its centre: its disc, or its ring of moons when it has one.
+
+    In: a body `{r, ring?, moons?}` from the Scene. Out: pixels. In study A a
+    planet's moons sit on a ring outside its disc, and a label that clears
+    the disc can still land on a moon.
+    """
+    moons = body.get("moons") or []
+    return body["ring"] + max(m["r"] for m in moons) if moons else body["r"]
+
+
+def _box_hits_disc(box: dict, body: dict, pad: float = CLEAR) -> bool:
+    """Whether a label box comes within `pad` px of a body, moons included."""
+    nearest_x = min(max(body["x"], box["x"]), box["x"] + box["w"])
+    nearest_y = min(max(body["y"], box["y"]), box["y"] + box["h"])
+    return (nearest_x - body["x"]) ** 2 + (nearest_y - body["y"]) ** 2 < (_reach(body) + pad) ** 2
+
+
+@pytest.mark.parametrize("which", ("A", "B"))
+def test_no_label_overlaps_anything(which: str) -> None:
+    scene = _scenes()[which]
+    width, height = scene["width"], scene["height"]
+    labels, bodies = scene["labels"], scene["bodies"]
+
+    for label in labels:
+        assert label["x"] >= 0 and label["y"] >= 0, f"label {label['id']} leaves the stage"
+        assert label["x"] + label["w"] <= width and label["y"] + label["h"] <= height, f"label {label['id']} leaves the stage"
+    for body in bodies:
+        assert body["r"] <= body["x"] <= width - body["r"], f"body {body['id']} leaves the stage"
+        assert body["r"] <= body["y"] <= height - body["r"], f"body {body['id']} leaves the stage"
+
+    # In A a box is as wide as its widest line by construction; this binds in
+    # B, where every block is one column wide and a long title would spill.
+    for label in labels:
+        for line in label["lines"]:
+            assert line["w"] <= label["w"] + 0.5, f"{line['text']!r} is wider than {label['id']}'s box"
+
+    for a, b in itertools.combinations(labels, 2):
+        assert not _boxes_intersect(a, b), f"labels {a['id']} and {b['id']} overlap"
+    # A label is exempt only from the one body it stands beside (A's planet,
+    # the floor's own value); B's column blocks stand beside nothing.
+    for label in labels:
+        for body in [*bodies, {**scene["sun"], "id": "sun"}]:
+            if body["id"] in label["owns"]:
+                continue
+            assert not _box_hits_disc(label, body), f"label {label['id']} sits on body {body['id']}"
+    for a, b in itertools.combinations(bodies, 2):
+        gap = ((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) ** 0.5 - _reach(a) - _reach(b)
+        assert gap >= 2, f"bodies {a['id']} and {b['id']} touch"
+
+
+@pytest.mark.parametrize("which", ("A", "B"))
+def test_the_floor_is_smaller_than_every_planet_and_everything_is_named(which: str) -> None:
+    """A planet is an angle in A and a test in B; A's moons are not planets and may be smaller."""
+    data = _content_map()
+    scene = _scenes()[which]
+    sun = scene["sun"]["r"]
+    for body in scene["bodies"]:
+        assert body["r"] > sun, f"the floor ({sun}) is not smaller than {body['id']} ({body['r']})"
+
+    drawn = {b["id"] for b in scene["bodies"]}
+    words = " ".join(line["text"] for label in scene["labels"] for line in label["lines"])
+    for angle in data["angles"]:
+        assert angle["name"] in words, f"{which} never names the angle {angle['name']}"
+        assert angle["question"] in words.replace("\n", " "), f"{which} never states {angle['name']}'s question"
+    expected = {a["id"] for a in data["angles"]} if which == "A" else {t["id"] for t in data["tests"]}
+    assert expected <= drawn, f"{which} draws no body for {sorted(expected - drawn)}"
+    if which == "B":
+        for test in data["tests"]:
+            assert test["title"] in words, f"B never names the test {test['title']}"
+
+
+# -------------------------------------------------------------- the motion
+
+
+# Motion that runs past the chrome's 300 ms on purpose, each with its reason,
+# found as a substring of the declaration's line. An entry that matches no
+# line fails the test, the way a ghost in `EXPLANATORY` does.
+SLOW_ON_PURPOSE = {
+    "--t-camera: 700ms": "the camera's flight to a body: a thing moving while on screen that says where you went",
+    "260ms var(--ease-out) 540ms": "the pane's fade is delayed so it arrives as the 700 ms camera lands",
+    "visibility 0s 540ms": "the same delay, on the pane's visibility",
+    "revolve 16s linear infinite": "a hovered planet's moons revolve at a constant rate for as long as it is pointed at",
+}
+PRESSABLES = (".switch a", ".back", ".label .row", ".lineage a", ".siblings a", ".tests-list summary", ".choose a", ".body")
+
+
+def _milliseconds(line: str) -> list[float]:
+    """Every duration in one CSS line, in ms: `0.15s` is 150, `280ms` is 280."""
+    return [float(n) * (1000 if unit == "s" else 1) for n, unit in re.findall(r"(?<![\w.-])(\d*\.?\d+)(ms|s)\b", line)]
+
+
+def test_the_motion_follows_the_standard() -> None:
+    css = (STUDY / "orbit.css").read_text()
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    assert not re.search(r"transition:\s*all\b", bare), "transition: all"
+    assert not re.search(r"\bease-in\b(?!-out)", bare), "ease-in delays the frame the user is watching"
+    curves = re.findall(r"cubic-bezier\([^)]*\)", bare)
+    assert len(curves) == 1 and re.search(r"--spring:\s*cubic-bezier", bare), (
+        "the study owns one curve, the hover's overshoot, declared once as --spring"
+    )
+
+    gate = re.search(r"@media \(hover: hover\) and \(pointer: fine\)\s*\{(.*?)\n\}", bare, re.DOTALL)
+    assert gate and "transform" in gate.group(1), "the hover's transform is not gated behind (hover: hover)"
+    reduced = re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?)\n\}", bare, re.DOTALL)
+    assert reduced, "no reduced-motion block"
+    # outside those two blocks, nothing that is merely pointed at may move
+    outside = bare.replace(gate.group(0), "").replace(reduced.group(0), "")
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", outside):
+        if ".hot" in selector or ":hover" in selector:
+            assert "transform" not in body and "animation" not in body, f"{selector.strip()} moves on hover outside the gate"
+
+    for selector in (".world", ".disc", ".moons", "[data-layout='B'] .body.hot .disc", ":active"):
+        assert selector in reduced.group(1), f"reduced motion does not name {selector}"
+    assert not re.search(r"\*\s*\{[^}]*none\s*!important", reduced.group(1)), "the nuclear reduced-motion rule"
+
+
+def test_nothing_runs_past_300_ms_without_a_reason() -> None:
+    bare = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
+    used = set()
+    for line in bare.splitlines():
+        if not any(ms > 300 for ms in _milliseconds(line)):
+            continue
+        reason = next((key for key in SLOW_ON_PURPOSE if key in line), None)
+        assert reason, f"{line.strip()!r} runs past 300 ms and is not in SLOW_ON_PURPOSE"
+        used.add(reason)
+    assert used == set(SLOW_ON_PURPOSE), f"SLOW_ON_PURPOSE names motion that is gone: {sorted(set(SLOW_ON_PURPOSE) - used)}"
+
+
+@pytest.mark.parametrize("selector", PRESSABLES)
+def test_everything_pressable_has_a_press(selector: str) -> None:
+    """`web/DESIGN.md`: a pressable shrinks to 0.95–0.98 on `:active`. A planet presses its disc."""
+    bare = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
+    active = f"{selector}:active" + (" .disc" if selector == ".body" else "")
+    rule = re.search(re.escape(active) + r"[^{]*\{[^}]*transform:\s*scale\((0\.\d+)\)", bare)
+    assert rule, f"{selector} has no press"
+    assert 0.95 <= float(rule.group(1)) <= 0.98, f"{selector} presses to {rule.group(1)}"

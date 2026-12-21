@@ -21,6 +21,11 @@ afterwards run
   (vitest), `npm run dev`, `npm run build`.
 - `hero-studies/` — a static share page and its clips at `/hero`, kept as it
   was.
+- `research-studies/` — two solar-system studies of the research map at
+  `/research-studies`: plain HTML, CSS and JavaScript with no build step,
+  linking the theme. `research-studies/README.md` says what each file owns
+  and what is still a placeholder; `tests/test_research_studies.py` refuses
+  an overlapping label and a floor that is not smaller than every planet.
 
 | Route | Serves |
 |---|---|
@@ -34,6 +39,7 @@ afterwards run
 | `/rung0`, `/rung1`, `/rung2` | the three benchmark apps (rock-paper-scissors, Kuhn, Leduc) |
 | `/cover` | `cover/cover.html`, unlinked from the nav |
 | `/hero` | `hero-studies/` |
+| `/research-studies` | `research-studies/`, the chooser; the two studies are `a.html` and `b.html` under it |
 
 `vercel.json` holds the rewrites; `scripts/site/serve_site.py` reads them
 from there.

@@ -1,0 +1,1034 @@
+/*
+ * orbit.css — the research orbit studies, on top of the site's theme.
+ *
+ * Paper, ink and the one accent come from /theme.css; this sheet adds the
+ * stage (a sky of orbits and bodies, the words beside them, and the focus
+ * scene the camera lands on) and the motion that makes the map answer:
+ *
+ *   hover   a body swells a few percent and settles with a small overshoot
+ *           (280 ms, inside the chrome's 300);
+ *           in study A its moons begin to revolve. Gated to pointers that
+ *           can hover.
+ *   click   the camera, which is the world group's transform, flies to the
+ *           body over 700 ms on the theme's in-out curve; the words leave
+ *           first and the reading pane arrives as the camera lands.
+ *
+ * Both are explanatory motion in web/DESIGN.md's sense (they say where you
+ * are and where you went), so the camera may run past the chrome's 300 ms.
+ * The one curve this sheet owns is --spring, the hover's overshoot: a body
+ * that "bobbles" is the brief, and no theme token overshoots.
+ * Under reduced motion the camera cuts, nothing revolves, nothing overshoots.
+ */
+
+.orbit-page {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-camera: 700ms;
+  --win: var(--act-call);
+  --neg: var(--accent);
+  --run: var(--act-check);
+  --mute: var(--ink-3);
+}
+
+/* ---------- the head: smaller than the map it introduces ---------------- */
+
+.orbit-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 36px 0 0;
+}
+
+.orbit-head h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin-top: 8px;
+  max-width: 900px;
+}
+
+.orbit-head .how {
+  margin: 12px 0 0;
+  font: 15px/1.5 var(--sans);
+  color: var(--ink-2);
+  max-width: 620px;
+}
+
+.switch {
+  display: flex;
+  gap: 4px;
+  flex: none;
+  font: 13px var(--sans);
+}
+
+.switch a {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--rule-2);
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform var(--t-press) var(--ease-out);
+}
+
+.switch a:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.switch a:active {
+  transform: scale(0.97);
+}
+
+.switch a[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+/* ---------- the stage ---------------------------------------------------- */
+
+.stage {
+  position: relative;
+  margin-top: 20px;
+  /* the scene is drawn at 1160 px and scaled down as one piece on a narrower page */
+  height: calc(var(--h) * var(--k, 1) * 1px);
+}
+
+.stage-inner {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1160px;
+  height: calc(var(--h) * 1px);
+  transform: scale(var(--k, 1));
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* the camera */
+.world {
+  transform-origin: 0 0;
+  transition: transform var(--t-camera) var(--ease-in-out);
+}
+
+/* a deep link's first paint: no flight, no fade. `.zoomed` is in the pane's
+   selector because the rule it has to beat is `.stage.zoomed .focus`. */
+.stage.cut .world,
+.stage.cut.zoomed .focus,
+.stage.cut .words,
+.stage.cut .body {
+  transition: none;
+}
+
+.orbit {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.15s;
+}
+
+.orbit.dashed {
+  stroke-dasharray: 2 6;
+}
+
+.orbit.hot {
+  stroke: var(--ink-3);
+}
+
+.edge {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.edge.fed {
+  stroke: var(--accent);
+  stroke-dasharray: 3 4;
+}
+
+.edge.hot {
+  opacity: 1;
+}
+
+.sun {
+  fill: var(--accent);
+}
+
+.sun-halo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.35;
+}
+
+/* a body: an <a> holding its disc and, in study A, its moons */
+.body {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.2s;
+}
+
+.disc {
+  fill: var(--ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 280ms var(--spring);
+}
+
+.disc.win,
+.moon.win {
+  fill: var(--win);
+}
+
+.disc.negative,
+.moon.negative {
+  fill: var(--neg);
+}
+
+.disc.running,
+.moon.running {
+  fill: var(--run);
+}
+
+.disc.null,
+.disc.level,
+.moon.null,
+.moon.level {
+  fill: var(--mute);
+}
+
+.disc.planned,
+.disc.parked,
+.moon.planned,
+.moon.parked {
+  fill: var(--paper);
+  stroke: var(--ink-3);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.moon {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.moon.planned,
+.moon.parked {
+  stroke-dasharray: none;
+}
+
+.moon-ring {
+  fill: none;
+  stroke: var(--rule-2);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the theme rings a focused link; a planet shows focus on its own disc instead */
+.body:focus-visible {
+  outline: none;
+}
+
+.body:focus-visible .disc {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- the words beside the bodies ---------------------------------- */
+
+.words {
+  position: absolute;
+  inset: 0;
+  /* the layer covers the sky; only the words themselves take the pointer */
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+
+.words .label {
+  pointer-events: auto;
+}
+
+.label {
+  position: absolute;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  /* the halo: paper behind the words, so an orbit never runs through one */
+  background: var(--paper);
+  outline: 6px solid var(--paper);
+}
+
+.label span {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+}
+
+.label.side-left span {
+  left: auto;
+  right: 0;
+}
+
+.label.side-above span,
+.label.side-below span {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.label .name {
+  font-family: var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  transition: color 0.15s;
+}
+
+.label .question {
+  font-family: var(--sans);
+  color: var(--ink-2);
+}
+
+.label .tests {
+  font-family: var(--sans);
+  color: var(--ink-3);
+}
+
+.label.hot .name {
+  color: var(--accent);
+}
+
+/* study B: an angle's block in a column, one row per test */
+.label .row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--sans);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.label .row i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.label .row i.win {
+  background: var(--win);
+}
+
+.label .row i.negative {
+  background: var(--neg);
+}
+
+.label .row i.running {
+  background: var(--run);
+}
+
+.label .row i.null,
+.label .row i.level {
+  background: var(--mute);
+}
+
+.label .row i.planned,
+.label .row i.parked {
+  background: transparent;
+  border: 1px dashed var(--ink-3);
+}
+
+.label .row small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.label .row.hot,
+.label .row:hover {
+  color: var(--accent);
+}
+
+.label.sun-label {
+  outline-width: 2px;
+}
+
+.sun-label span {
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ink-3);
+  font-family: var(--sans);
+}
+
+.sun-label .floor-value {
+  font-family: var(--serif);
+  color: var(--ink);
+}
+
+.ring-label {
+  position: absolute;
+  font: 11px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  background: var(--paper);
+  padding: 0 6px;
+  transform: translate(-50%, -50%);
+}
+
+/* when one thing is hot, the rest recedes. A label fades its lines, not
+   itself: its paper halo has to stay opaque or the orbit under it shows. */
+.stage.lit .body:not(.hot):not(.kin),
+.stage.lit .label:not(.hot):not(.kin):not(.sun-label) > * {
+  opacity: 0.32;
+}
+
+.label > * {
+  transition: opacity 0.2s;
+}
+
+.stage.lit .label.hot .row:not(.hot) {
+  opacity: 0.45;
+}
+
+/* ---------- zoomed: the camera has gone to one body ----------------------- */
+
+.stage.zoomed .words {
+  opacity: 0;
+}
+
+.stage.zoomed .words .label {
+  pointer-events: none;
+}
+
+.stage.zoomed .body:not(.focused) {
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.stage.zoomed .orbit {
+  opacity: 0.6;
+}
+
+/* in B the neighbours would land, enlarged, under the lineage's words */
+.stage[data-layout='B'].zoomed .body:not(.focused) {
+  opacity: 0;
+}
+
+.stage.zoomed .body.focused {
+  cursor: default;
+}
+
+/* B's wide hit disc is enlarged with its planet; the sky around the planet has to stay a way back */
+.stage.zoomed .hit {
+  pointer-events: none;
+}
+
+.stage.zoomed .body.focused .moon {
+  cursor: pointer;
+}
+
+.moon.hot,
+.moon.open {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.focus {
+  position: absolute;
+  inset: 0;
+  /* the layer covers the sky; the moons under it must still take a click */
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease,
+    visibility 0s 120ms;
+}
+
+.stage.zoomed .focus {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 260ms var(--ease-out) 540ms,
+    visibility 0s 540ms;
+}
+
+/* travelling from one body to another while zoomed: the pane waits for the camera */
+.stage.zoomed.travelling .focus {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.focus .back,
+.focus .pane,
+.focus .lineage {
+  pointer-events: auto;
+}
+
+.back {
+  position: absolute;
+  /* 3 px in from the stage's clipped edge, so its focus ring is whole */
+  left: 3px;
+  top: 3px;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px var(--sans);
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    transform var(--t-press) var(--ease-out);
+}
+
+.back:hover {
+  background: var(--paper-2);
+}
+
+.back:active {
+  transform: scale(0.97);
+}
+
+/* what is written on the planet the camera landed on */
+.on-planet {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  color: var(--paper);
+  font-family: var(--serif);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.on-planet small {
+  display: block;
+  margin-top: 6px;
+  font: 12px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.on-planet.hollow {
+  color: var(--ink);
+}
+
+.lineage {
+  position: absolute;
+  font-family: var(--sans);
+  /* paper behind the words: a ring the camera enlarged passes under here */
+  background: var(--paper);
+  padding: 6px 12px;
+}
+
+.lineage h4 + a,
+.lineage h4 + p {
+  border-top: 1px solid var(--rule);
+}
+
+.lineage h4:not(:first-child) {
+  margin-top: 26px;
+}
+
+.lineage h4,
+.pane h4 {
+  margin: 0 0 8px;
+  font: 500 11px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.lineage a,
+.lineage p {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 0;
+  padding: 5px 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lineage p {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.lineage a:hover {
+  color: var(--accent);
+}
+
+.lineage a small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+  position: relative;
+  top: -1px;
+}
+
+.dot.win {
+  background: var(--win);
+}
+
+.dot.negative {
+  background: var(--neg);
+}
+
+.dot.running {
+  background: var(--run);
+}
+
+.dot.null,
+.dot.level {
+  background: var(--mute);
+}
+
+.dot.planned,
+.dot.parked {
+  background: transparent;
+  border: 1px dashed var(--ink-3);
+}
+
+/* ---------- the reading pane ---------------------------------------------- */
+
+.pane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  /* paper behind the reading, so no orbit the camera drags past runs through a word */
+  background: var(--paper);
+  padding: 0 4px 24px 36px;
+  scrollbar-width: thin;
+}
+
+.pane .eyebrow {
+  margin: 6px 0 0;
+}
+
+.pane h2 {
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 10px 0 0;
+  text-wrap: balance;
+}
+
+.pane .lede {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  margin: 14px 0 0;
+  max-width: 600px;
+}
+
+.pane .verdict {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+  font: 15.5px/1.55 var(--sans);
+  color: var(--ink-2);
+  max-width: 620px;
+}
+
+.pane .verdict b {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+  border-top: 1px solid var(--rule);
+  max-width: 620px;
+}
+
+.nums div {
+  padding: 14px 16px 0 0;
+}
+
+.nums div + div {
+  border-left: 1px solid var(--rule);
+  padding-left: 16px;
+}
+
+.nums .v {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.nums .l {
+  margin: 8px 0 0;
+  font: 12.5px/1.4 var(--sans);
+  color: var(--ink-3);
+}
+
+.rigor {
+  margin: 16px 0 0;
+  font: 500 11.5px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.rigor.none {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 18px;
+  max-width: 620px;
+}
+
+.slot {
+  min-height: 92px;
+  padding: 12px 14px;
+  border: 1px dashed var(--rule-2);
+  border-radius: 6px;
+  font: 13px/1.45 var(--sans);
+  color: var(--ink-2);
+}
+
+.slot b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.quoted {
+  margin: 12px 0 0;
+  font: 12px/1.45 var(--sans);
+  color: var(--ink-3);
+  max-width: 620px;
+}
+
+/* an angle's tests, as rows that open (study A) */
+.tests-list {
+  margin: 24px 0 0;
+  border-top: 1px solid var(--ink);
+  max-width: 640px;
+}
+
+.tests-list details {
+  border-bottom: 1px solid var(--rule);
+}
+
+.tests-list summary {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 13px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tests-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.tests-list summary .t {
+  font: 600 16.5px/1.3 var(--sans);
+  color: var(--ink);
+  transition: color 0.15s;
+}
+
+.tests-list summary .s {
+  font: 12.5px var(--sans);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.tests-list summary .w {
+  grid-column: 2 / -1;
+  font: 14.5px/1.45 var(--sans);
+  color: var(--ink-2);
+}
+
+.tests-list summary:hover .t,
+.tests-list details.hot summary .t {
+  color: var(--accent);
+}
+
+.tests-list details[open] summary .t {
+  color: var(--ink);
+}
+
+.tests-list .body-in {
+  padding: 0 0 18px 24px;
+}
+
+.tests-list .body-in .verdict {
+  margin-top: 2px;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.tests-list .body-in .verdict b {
+  font-size: 20px;
+}
+
+.tests-list .grew {
+  margin: 12px 0 0;
+  font: 13px var(--sans);
+  color: var(--ink-3);
+}
+
+.tests-list .grew a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule-2);
+}
+
+.siblings {
+  margin: 26px 0 0;
+  max-width: 620px;
+}
+
+.siblings a {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  font: 14.5px var(--sans);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.siblings a.here {
+  font-weight: 600;
+}
+
+.siblings a small {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.siblings a:hover {
+  color: var(--accent);
+}
+
+/* ---------- under the stage ----------------------------------------------- */
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  margin: 14px 0 0;
+  font: 12.5px var(--sans);
+  color: var(--ink-3);
+}
+
+.legend-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.study-note {
+  margin: 18px 0 64px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font: 13px/1.5 var(--sans);
+  color: var(--ink-3);
+  max-width: 760px;
+}
+
+/* the chooser page */
+.choose {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin: 40px 0 80px;
+}
+
+.choose a {
+  display: block;
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+  color: inherit;
+  text-decoration: none;
+}
+
+.choose h2 {
+  font-size: 28px;
+  letter-spacing: -0.015em;
+  transition: color 0.15s;
+}
+
+.choose a:hover h2 {
+  color: var(--accent);
+}
+
+.choose p {
+  font: 15px/1.55 var(--sans);
+  color: var(--ink-2);
+  margin: 10px 0 0;
+  max-width: 46ch;
+}
+
+.choose ul {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font: 14px/1.6 var(--sans);
+  color: var(--ink-2);
+}
+
+/* ---------- motion that needs a pointer, and motion that can be turned off - */
+
+@media (hover: hover) and (pointer: fine) {
+  .body.hot .disc {
+    transform: scale(1.07);
+  }
+  .stage[data-layout='B'] .body.hot .disc {
+    transform: scale(1.3);
+  }
+  .body.hot .moons {
+    animation: revolve 16s linear infinite;
+  }
+  .stage.zoomed .body.hot .disc {
+    transform: none;
+  }
+  .stage.zoomed .body .moons {
+    animation: none;
+  }
+}
+
+/* a press, on every pointer: the planet gives before the camera goes */
+.body:active .disc {
+  transform: scale(0.97);
+}
+
+.stage.zoomed .body:active .disc {
+  transform: none;
+}
+
+.label .row,
+.lineage a,
+.siblings a,
+.tests-list summary,
+.choose a {
+  transition:
+    color 0.15s,
+    opacity 0.15s,
+    transform var(--t-press) var(--ease-out);
+}
+
+.label .row:active,
+.lineage a:active,
+.siblings a:active,
+.tests-list summary:active,
+.choose a:active {
+  transform: scale(0.98);
+}
+
+@keyframes revolve {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world {
+    transition: none;
+  }
+  .disc {
+    transition: none;
+  }
+  .body.hot .disc,
+  .stage[data-layout='B'] .body.hot .disc,
+  .body:active .disc {
+    transform: none;
+  }
+  .body.hot .moons {
+    animation: none;
+  }
+  .switch a:active,
+  .back:active,
+  .label .row:active,
+  .lineage a:active,
+  .siblings a:active,
+  .tests-list summary:active,
+  .choose a:active {
+    transform: none;
+  }
+  .stage.zoomed .focus {
+    transition: opacity 200ms ease;
+  }
+}
