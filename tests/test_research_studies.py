@@ -15,6 +15,8 @@ matter of taste, and this file holds them.
   The layout is a pure module, so the boxes it hands the page can be checked
   here, before a browser is opened. That check runs the module under Node
   and is skipped where Node is absent, so the default suite needs nothing new.
+  The boxes are sized by `textWidth`, an estimate measured against Geist and
+  Newsreader; a page painted in a fallback face is outside what this holds.
 
 The motion rules of `web/DESIGN.md` are read off `orbit.css` the same way
 `tests/test_ui_standard.py` reads them off the enforced sheets; a study is

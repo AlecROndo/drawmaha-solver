@@ -50,6 +50,12 @@ fails if any label touches another label or another body (a moon included), if
 a line is wider than its box, or if the floor is not smaller than every planet. A longer title
 that no longer fits fails there, by name, before a browser is opened.
 
+That check is as good as `textWidth` in `layout.js`, an estimate of each
+line's width set at or above what Chrome paints in Geist and Newsreader. It
+holds for the page as served, with the fonts from `/fonts.css`. Until they
+load, or if they fail to, the theme's fallback faces paint the words; those
+were not measured, and a line may run past the box the test checked.
+
 ## What is a placeholder
 
 - **The numbers are quoted** from the proposal, several from results that are

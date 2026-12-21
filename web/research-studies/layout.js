@@ -36,10 +36,14 @@
    * In: `text`; `px`, the font size; `face`, 'sans' (Geist) or 'serif'
    * (Newsreader); `weight`, 400–600. Out: pixels. The per-character
    * widths are set so the estimate is at or above what Chrome paints for
-   * every line on these two maps (measured in the browser); it is an
-   * estimate, not a guarantee for arbitrary text. Both layouts break lines
-   * and size label boxes with it, and the overlap test trusts the boxes,
-   * so it has to err wide.
+   * every line on these two maps (measured in the browser) in those two
+   * faces, as /fonts.css serves them; it is an estimate, not a guarantee
+   * for arbitrary text or for another face. Both layouts break lines and
+   * size label boxes with it, and the overlap test trusts the boxes, so it
+   * has to err wide. Where the web fonts have not loaded, a line is painted
+   * in the theme's fallback (Inter or the system sans, Georgia), which was
+   * not measured: a line may then run past its box, and the test cannot
+   * see it.
    */
   function textWidth(text, px, face = 'sans', weight = 400) {
     let em = 0;
