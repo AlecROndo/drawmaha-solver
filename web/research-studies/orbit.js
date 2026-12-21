@@ -149,7 +149,7 @@
     ].join('');
   }
 
-  const QUOTED = '<p class="quoted">Numbers are quoted from the content-map proposal of 22 Dec 2026; several come from results not yet committed. Figures are drawn from the grade files when the page is built.</p>';
+  const QUOTED = '<p class="quoted">Numbers are quoted from the content-map proposal of 22 Dec 2026; several come from results not yet committed. No figure is drawn yet: each slot names the figure that will go there.</p>';
 
   /**
    * Study A's focus scene: one angle, its tests as rows that open.
