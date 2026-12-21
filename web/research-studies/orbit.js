@@ -70,12 +70,15 @@
    * A status as a readable phrase.
    * In: the proposal's status ("WIN at equal hands, LEVEL at equal clock").
    * Out: the same words in sentence case ("Win at equal hands, level at
-   * equal clock"), which is the verdict's headline in the pane.
+   * equal clock"), which is the verdict's headline in the pane. A slash
+   * with a space on both sides separates two statuses and becomes a comma
+   * ("RUNNING (smoke) / PLANNED" reads "Running (smoke), planned"); a slash
+   * inside a phrase ("hands/clock") is left as written.
    */
   function statusPhrase(status) {
     const lowered = String(status)
       .replace(/\b(WIN|LEVEL|NULL|NEGATIVE|SETTLED|RUNNING|PLANNED|PARKED)\b/g, (w) => w.toLowerCase())
-      .replace(/\s*\/\s*/g, ', ');
+      .replace(/\s+\/\s+/g, ', ');
     return lowered.charAt(0).toUpperCase() + lowered.slice(1);
   }
 
