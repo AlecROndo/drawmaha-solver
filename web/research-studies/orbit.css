@@ -338,9 +338,16 @@
   color: var(--ink-2);
 }
 
-.label .tests {
-  font-family: var(--sans);
-  color: var(--ink-3);
+/* in study A a column's name is a link to its area */
+.label a.name {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.label a.name:hover {
+  color: var(--accent);
 }
 
 .label.hot .name {
@@ -442,7 +449,9 @@
   transition: opacity 0.2s;
 }
 
-.stage.lit .label.hot .row:not(.hot) {
+/* inside the hot block, a hot row sets the others back; a block that is hot
+   as a whole (its planet is pointed at) keeps every row at full strength */
+.stage.lit .label.hot:has(.row.hot) .row:not(.hot) {
   opacity: 0.45;
 }
 

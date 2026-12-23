@@ -5,7 +5,7 @@ iterate on. They are studies, not the research page: `/research` is untouched.
 
 | Page | What a planet is | Best at |
 |---|---|---|
-| `/research-studies/a.html` | an **angle** (seven of them); its moons are its tests | what the angles are and how much sits on each |
+| `/research-studies/a.html` | an **angle** (seven of them); its moons are its tests. Lists beside the map name every test, as in B | what the angles are, how much sits on each, and every test at a glance |
 | `/research-studies/b.html` | a **test** (27 of them), on the ring of the day it finished | when each test happened and what led to what |
 
 `/research-studies` is a chooser that links both. **Study A is the one Alec
@@ -36,6 +36,15 @@ reader sees for it.
 ## What both do
 
 - The 0.068 floor is at the centre and is smaller than every planet.
+- A reads without a click (Alec, 2026-12-23, of B's side columns: "I like how
+  I don't directly have to click in order to see all the titles and the
+  topics within each section"). The orbits sit between two columns that
+  carry B's lists: a block per angle, in the order the angles began, with
+  its question and a row per test (name, date, result). Each planet keeps
+  its name beside it so a block and its planet can be matched by eye, and
+  pointing at a row lights its planet and its own dot on the planet's ring.
+  A row or a block's name is a link: it opens that angle, a row with its
+  test already open.
 - In A the two levels read apart by fill: a research area is a pale disc with
   an edge, and the experiments that belong to it are the solid dots on the
   ring around it, coloured by result. Ink on both made an area and a
@@ -84,7 +93,7 @@ reader sees for it.
 
 - **Where a planet or its words sit**: `A.place` and `B.place` in `layout.js`
   (a bearing and a side or column per angle). Sizes of type are `TYPE` there;
-  planet sizes are `14 + 5.5 × tests` (A) and `B.radius` by verdict (B).
+  planet sizes are `12 + 4.5 × tests` (A) and `B.radius` by verdict (B).
 - **Where the camera lands**: `FOCUS` in `orbit.js`.
 - **Copy**: an angle's `name`, `question` and `blurb`; a test's `title`,
   `what`, `result`, `stats`, `figures` and (where it has one) `headline`, all

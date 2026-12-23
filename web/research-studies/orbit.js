@@ -237,7 +237,7 @@
   function worldA(scene) {
     const { sun } = scene;
     const at = Object.fromEntries(scene.bodies.map((b) => [b.id, b]));
-    const orbits = scene.orbits.map((o, k) => `<ellipse class="orbit" data-orbit="${k}" cx="${sun.x}" cy="${sun.y}" rx="${o.rx}" ry="${o.ry.toFixed(1)}"/>`);
+    const orbits = scene.orbits.map((o, k) => `<circle class="orbit" data-orbit="${k}" cx="${sun.x}" cy="${sun.y}" r="${o.r}"/>`);
     const pairs = new Set();
     MAP.tests.forEach((t) => t.from.forEach((p) => {
       if (p !== 'root' && testById(p).angle !== t.angle) pairs.add(`${testById(p).angle}>${t.angle}`);
@@ -293,26 +293,32 @@
   /**
    * The words layer as HTML.
    * In: a Scene. Out: one positioned element per label box, holding one
-   * child per line at the line's `dy`: the block beside a planet (A), an
-   * angle's column block with a linked row per test (B), the floor's value,
-   * and in B the ring names set on the rings. Sizes come from the Scene so
-   * what is painted is what the overlap test measured.
+   * child per line at the line's `dy`. A label is one of three kinds: a
+   * planet's name beside it (A), an angle's column block with a linked row
+   * per test (both studies), and the floor's value; in B the ring names are
+   * set on the rings as well. In A a block's name and a planet's name are
+   * links to the angle, and a row is a link to its test, which opens the
+   * angle with that test's row open. Sizes come from the Scene, so what is
+   * painted is what the overlap test measured.
    */
   function wordsMarkup(scene) {
     const out = scene.labels.map((label) => {
+      const id = label.id.replace(/^(planet|column):/, '');
       const lines = label.lines.map((line) => {
         const style = `top:${line.dy}px;font-size:${line.px}px;line-height:${line.lh}px;font-weight:${line.weight}`;
         if (line.role === 'row') {
           return `<a class="row" href="#${line.test}" data-id="${line.test}" style="${style};height:${line.lh}px"><i class="${line.status}"></i>${esc(line.text)}<small>${esc(line.date)}</small></a>`;
         }
-        const cls = { name: 'name', question: 'question', tests: 'tests', sun: 'floor-value', sunNote: 'floor-note' }[line.role];
+        if (line.role === 'name' && scene.layout === 'A') {
+          return `<a class="name" href="#${id}" data-id="${id}" style="${style}">${esc(line.text)}</a>`;
+        }
+        const cls = { name: 'name', planet: 'name', question: 'question', sun: 'floor-value', sunNote: 'floor-note' }[line.role];
         return `<span class="${cls}" style="${style}">${esc(line.text)}</span>`;
       });
       const box = `left:${label.x}px;top:${label.y}px;width:${label.w}px;height:${label.h}px`;
-      if (label.id === 'sun') return `<div class="label sun-label" style="${box}">${lines.join('')}</div>`;
-      const id = label.id.replace('angle:', '');
-      if (scene.layout === 'A') return `<a class="label side-${label.side}" href="#${id}" data-id="${id}" tabindex="-1" style="${box}">${lines.join('')}</a>`;
-      return `<div class="label" data-angle="${id}" style="${box}">${lines.join('')}</div>`;
+      if (label.kind === 'sun') return `<div class="label sun-label" style="${box}">${lines.join('')}</div>`;
+      if (label.kind === 'planet') return `<a class="label planet-name side-${label.side}" href="#${id}" data-id="${id}" tabindex="-1" style="${box}">${lines.join('')}</a>`;
+      return `<div class="label column" data-angle="${id}" style="${box}">${lines.join('')}</div>`;
     });
     if (scene.layout === 'B') {
       scene.orbits.filter((o) => o.label).forEach((o) => out.push(`<span class="ring-label" style="left:${scene.sun.x}px;top:${(scene.sun.y - o.r).toFixed(1)}px">${o.label}</span>`));
@@ -355,10 +361,12 @@
 
     /**
      * Mark one thing hot and let the rest recede, or clear it with `null`.
-     * In A the id is an angle: its planet, its words, its orbit and the arcs
-     * to the angles it fed or was fed by. In B the id is a test: its planet,
-     * its row and its angle's block, the arcs to what it grew out of and led
-     * to, with those kin kept at full strength.
+     * In A the id is an angle or one of its tests. The angle's planet, its
+     * name, its block in the column, its orbit and the arcs to the angles
+     * it fed or was fed by are hot; if the id is a test, so are that test's
+     * row and its dot on the planet's ring. In B the id is a test: its
+     * planet, its row and its angle's block, the arcs to what it grew out
+     * of and led to, with those kin kept at full strength.
      */
     function setHot(id) {
       all('.hot').forEach((el) => el.classList.remove('hot'));
@@ -367,10 +375,13 @@
       if (id == null) return;
       const mark = (selector, cls = 'hot') => all(selector).forEach((el) => el.classList.add(cls));
       if (layout === 'A') {
-        mark(`.body[data-id="${id}"], .label[data-id="${id}"], .orbit[data-orbit="${bodyAt[id].orbit}"]`);
-        all('.edge').filter((e) => e.dataset.ends.split(' ').includes(id)).forEach((e) => {
+        const test = testById(id);
+        const angle = test ? test.angle : id;
+        mark(`.body[data-id="${angle}"], .label[data-id="${angle}"], .label[data-angle="${angle}"], .orbit[data-orbit="${bodyAt[angle].orbit}"]`);
+        if (test) mark(`.row[data-id="${id}"], .moon[data-test="${id}"]`);
+        all('.edge').filter((e) => e.dataset.ends.split(' ').includes(angle)).forEach((e) => {
           e.classList.add('hot');
-          e.dataset.ends.split(' ').forEach((end) => mark(`.body[data-id="${end}"], .label[data-id="${end}"]`, end === id ? 'hot' : 'kin'));
+          e.dataset.ends.split(' ').filter((end) => end !== angle).forEach((end) => mark(`.body[data-id="${end}"], .label[data-id="${end}"], .label[data-angle="${end}"]`, 'kin'));
         });
       } else {
         const test = testById(id);
@@ -381,7 +392,7 @@
         });
       }
     }
-    all('.body, .label[data-id], .row').forEach((el) => {
+    all('.body, .label[data-id], .label .name[data-id], .row').forEach((el) => {
       const enter = () => { if (!stage.classList.contains('zoomed')) setHot(el.dataset.id); };
       el.addEventListener('mouseenter', enter);
       el.addEventListener('focus', enter);

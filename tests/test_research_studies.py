@@ -379,9 +379,37 @@ def test_the_floor_is_smaller_than_every_planet_and_everything_is_named(which: s
         assert angle["question"] in words.replace("\n", " "), f"{which} never states {angle['name']}'s question"
     expected = {a["id"] for a in data["angles"]} if which == "A" else {t["id"] for t in data["tests"]}
     assert expected <= drawn, f"{which} draws no body for {sorted(expected - drawn)}"
-    if which == "B":
-        for test in data["tests"]:
-            assert test["title"] in words, f"B never names the test {test['title']}"
+    for test in data["tests"]:
+        assert test["title"] in words, f"{which} never names the test {test['title']}"
+
+
+def test_study_a_lists_every_experiment_beside_its_map() -> None:
+    """Study A reads without a click: its areas and all their experiments stand in lists beside the map.
+
+    Alec, 2026-12-23, of study B's side columns: "I like how I don't
+    directly have to click in order to see all the titles and the topics
+    within each section." The chosen study had only the first experiments
+    of each area and "+ n more". It now carries B's lists: a block per
+    area, in the order the areas began, with a row per experiment that
+    names it, dates it and shows its result. Each planet keeps its own
+    name beside it, so a block and its planet can be matched by eye.
+    """
+    data = _content_map()
+    scene = _scenes()["A"]
+    columns = [label for label in scene["labels"] if label.get("kind") == "column"]
+    assert [c["id"] for c in columns] == [f"column:{b['id']}" for b in scene["bodies"]], (
+        "the lists do not follow the planets' order, innermost first"
+    )
+    rows = [line for c in columns for line in c["lines"] if line["role"] == "row"]
+    assert sorted(r["test"] for r in rows) == sorted(t["id"] for t in data["tests"]), "a list is missing an experiment, or has one twice"
+    for row in rows:
+        assert row["status"] and row["date"], f"{row['test']}'s row has no result or no date"
+    named = {label["owns"][0] for label in scene["labels"] if label.get("kind") == "planet"}
+    assert named == {b["id"] for b in scene["bodies"]}, "a planet has no name beside it"
+    # a list stands clear of the map: no part of any planet, out to its dots, enters a column
+    for c in columns:
+        for body in scene["bodies"]:
+            assert not _box_hits_disc(c, body, pad=16.0), f"{c['id']} crowds the planet {body['id']}"
 
 
 # -------------------------------------------------------------- the motion

@@ -10,10 +10,12 @@
  *
  * Two layouts of the same 27 tests on seven angles:
  *
- *   A  the angles are the planets. Seven elliptical orbits around the floor,
+ *   A  the angles are the planets. Seven circular orbits around the floor,
  *      one planet each, in the order the angles began; a planet's size is how
- *      many tests it carries and its moons are those tests. Beside each
- *      planet: its name, its question, its first tests by name.
+ *      many tests it carries and its moons are those tests. Each planet has
+ *      its name beside it. The rest of the words stand in two columns beside
+ *      the map, a block per angle in the same order: its name, its question,
+ *      and every one of its tests by name, date and result.
  *   B  the tests are the planets. Circular rings are dates (1 October inside,
  *      31 December outside, a dashed rim for what is planned); a test sits on
  *      its date inside its angle's sector, sized by its verdict. The words
@@ -135,7 +137,7 @@
   const TYPE = {
     name: { px: 24, face: 'serif', weight: 400, lh: 30 },
     question: { px: 14, face: 'sans', weight: 400, lh: 19 },
-    tests: { px: 13, face: 'sans', weight: 400, lh: 18 },
+    planet: { px: 19, face: 'serif', weight: 400, lh: 24 },
     row: { px: 14.5, face: 'sans', weight: 500, lh: 24 },
     sun: { px: 15, face: 'serif', weight: 400, lh: 17 },
     sunNote: { px: 11, face: 'sans', weight: 400, lh: 14 },
@@ -163,80 +165,108 @@
     return { id, w: Math.ceil(w), h: Math.ceil(y), lines: out };
   }
 
+  /* ------------------------------------------------- the side columns */
+
+  /**
+   * The words for one angle in a side column.
+   * In: the angle, its tests and the column's width in pixels. Out: an
+   * unplaced block: the name, the question wrapped to the column, then one
+   * row per test, its title with its date as a `tail` the DOM sets in the
+   * muted ink. Every experiment is named here at rest, so the map reads
+   * without a click.
+   */
+  function columnBlock(angle, tests, width) {
+    const lines = [{ text: angle.name, role: 'name', angle: angle.id }];
+    const q = wrap(angle.question, TYPE.question.px, 'sans', 400, width);
+    q.forEach((text, i) => lines.push({ text, role: 'question', last: i === q.length - 1 }));
+    tests.forEach((t) => {
+      const date = when(t);
+      lines.push({ text: t.title, role: 'row', test: t.id, status: statusWord(t.status), date, indent: 18, tail: textWidth(` ${date}`, 12, 'sans') + 10 });
+    });
+    return { ...block(`column:${angle.id}`, lines, { question: 8 }), kind: 'column', owns: [] };
+  }
+
+  /** The height of a column of blocks with `gap` px between them. */
+  function columnHeight(blocks, gap) {
+    return blocks.reduce((sum, b) => sum + b.h, 0) + gap * (blocks.length - 1);
+  }
+
+  /**
+   * Stand a list of blocks in the left or right column of a stage.
+   * In: the blocks top to bottom, the side, and `{ width, gap, stageWidth,
+   * top }`: the column's width, the space between blocks, the stage's
+   * width and the y of the first block's top. Out: the blocks placed, each
+   * as wide as the column. Both studies stack their columns this way.
+   */
+  function standColumn(blocks, side, { width, gap, stageWidth, top }) {
+    let y = Math.round(top);
+    return blocks.map((b) => {
+      const placed = { ...b, x: side === 'left' ? 0 : stageWidth - width, y, w: width, side };
+      y += b.h + gap;
+      return placed;
+    });
+  }
+
+  /** The floor's own two lines (its value, what it is), placed `above` or `below` the sun. */
+  function sunLabel(map, sun, side) {
+    const b = block('sun', [{ text: map.root.value, role: 'sun' }, { text: map.root.note, role: 'sunNote' }]);
+    const y = side === 'above' ? sun.y - sun.r - 11 - b.h : sun.y + sun.r + 11;
+    return { ...b, kind: 'sun', x: Math.round(sun.x - b.w / 2), y, owns: ['sun'], side };
+  }
+
   /* ---------------------------------------------------------- layout A */
 
   const A = {
     width: 1160,
-    height: 760,
-    sun: { x: 580, y: 372, r: 8 },
-    orbit: { rx0: 118, step: 70, squash: 0.6 },
-    moon: { r: 5.5, off: 13 },
-    labelGap: 16,
-    labelWidth: 214,
-    /* innermost first: the order the angles began. Each planet's bearing on
-       its orbit (degrees, 0 = right, counter-clockwise) and the side its
-       words stand on were placed by hand so that every block has clear
-       paper; the test refuses a placement that does not. */
+    height: 780,
+    sun: { x: 580, y: 392, r: 8 },
+    orbit: { r0: 84, step: 32 },
+    moon: { r: 5, off: 11 },
+    nameGap: 10,
+    column: { width: 252, gap: 28 },
+    /* innermost first: the order the angles began, which is also the order
+       their blocks are read in, down the left column and then the right.
+       Each planet's bearing on its orbit (degrees, 0 = right, counter-
+       clockwise) and the side its name stands on were placed by hand: the
+       left column's planets on the left of the floor, the right column's on
+       the right, every name on clear paper. The test refuses a placement
+       that is not. */
     place: [
-      { id: 'foundation', bearing: 200, side: 'left' },
-      { id: 'net', bearing: 115, side: 'above' },
-      { id: 'averaging', bearing: 20, side: 'right' },
-      { id: 'sampling', bearing: 300, side: 'right' },
-      { id: 'rigor', bearing: 155, side: 'above' },
-      { id: 'variance', bearing: 250, side: 'left' },
-      { id: 'sizing', bearing: 50, side: 'left' },
+      { id: 'foundation', bearing: 120, side: 'above', column: 'left' },
+      { id: 'net', bearing: 188, side: 'left', column: 'left' },
+      { id: 'averaging', bearing: 243, side: 'below', column: 'left' },
+      { id: 'sampling', bearing: 38, side: 'right', column: 'right' },
+      { id: 'rigor', bearing: 350, side: 'below', column: 'right' },
+      { id: 'variance', bearing: 300, side: 'below', column: 'right' },
+      { id: 'sizing', bearing: 72, side: 'right', column: 'right' },
     ],
   };
 
   /**
-   * The words beside an angle's planet in layout A.
-   * In: the angle and its tests. Out: an unplaced block of its name, its
-   * question wrapped to `A.labelWidth`, and as many of its tests' titles as
-   * fit on two lines, with "+ n more" when they do not all fit. This is the
-   * answer to "sampling, variance, averaging: what does that mean?" given
-   * on the diagram itself.
-   */
-  function angleBlockA(angle, tests) {
-    const lines = [{ text: angle.name, role: 'name' }];
-    const q = wrap(angle.question, TYPE.question.px, 'sans', 400, A.labelWidth);
-    q.forEach((text, i) => lines.push({ text, role: 'question', last: i === q.length - 1 }));
-    const titles = tests.map((t) => t.title);
-    let shown = titles.length;
-    let rows = [];
-    for (; shown >= 1; shown--) {
-      const more = titles.length - shown;
-      const sentence = titles.slice(0, shown).join(' · ') + (more ? ` · + ${more} more` : '');
-      rows = wrap(sentence, TYPE.tests.px, 'sans', 400, A.labelWidth);
-      if (rows.length <= 2) break;
-    }
-    rows.forEach((text) => lines.push({ text, role: 'tests' }));
-    return block(`angle:${angle.id}`, lines, { question: 5 });
-  }
-
-  /**
-   * Layout A: the angles as planets, their tests as moons.
+   * Layout A: the angles as planets, their tests as moons, the words in two columns.
    * In: the content map. Out: a Scene `{ layout, width, height, sun,
-   * orbits, bodies, labels }` in stage pixels (the floor's own label is the
-   * last of `labels`). A body is `{ id, kind:
-   * 'angle', x, y, r, ring, orbit, moons: [{ id, x, y, r, status }] }` (`ring`
-   * is the radius its moons sit at); a label
-   * is a placed block `{ id, x, y, w, h, lines, owns, side }`.
+   * orbits, bodies, labels }` in stage pixels. A body is `{ id, kind:
+   * 'angle', x, y, r, ring, orbit, moons: [{ id, x, y, r, status }] }`
+   * (`ring` is the radius its moons sit at). A label is a placed block `{
+   * id, kind, x, y, w, h, lines, owns, side }` of one of three kinds: a
+   * 'planet' name beside its planet, a 'column' block for an angle (in the
+   * planets' order), and the 'sun' label, last.
    */
   function layoutA(map) {
     const { sun } = A;
     const bodies = [];
-    const labels = [];
+    const names = [];
     const orbits = [];
+    const columns = { left: [], right: [] };
     A.place.forEach((p, k) => {
       const angle = map.angles.find((a) => a.id === p.id);
       const tests = testsOf(map, p.id);
-      const rx = A.orbit.rx0 + k * A.orbit.step;
-      const ry = rx * A.orbit.squash;
+      const radius = A.orbit.r0 + k * A.orbit.step;
       const th = (p.bearing * Math.PI) / 180;
-      const x = sun.x + rx * Math.cos(th);
-      const y = sun.y - ry * Math.sin(th);
-      const r = 14 + 5.5 * tests.length;
-      orbits.push({ rx, ry });
+      const x = sun.x + radius * Math.cos(th);
+      const y = sun.y - radius * Math.sin(th);
+      const r = 12 + 4.5 * tests.length;
+      orbits.push({ r: radius });
       const ring = r + A.moon.off;
       const moons = tests.map((t, i) => {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / tests.length;
@@ -244,19 +274,22 @@
       });
       bodies.push({ id: p.id, kind: 'angle', x, y, r, ring, orbit: k, moons });
 
-      const b = angleBlockA(angle, tests);
-      const reach = ring + A.moon.r + A.labelGap;
+      const b = block(`planet:${p.id}`, [{ text: angle.name, role: 'planet' }]);
+      const reach = ring + A.moon.r + A.nameGap;
       const pos = {
         right: { x: x + reach, y: y - b.h / 2 },
         left: { x: x - reach - b.w, y: y - b.h / 2 },
         above: { x: x - b.w / 2, y: y - reach - b.h },
         below: { x: x - b.w / 2, y: y + reach },
       }[p.side];
-      labels.push({ ...b, x: Math.round(pos.x), y: Math.round(pos.y), owns: [p.id], side: p.side });
+      names.push({ ...b, kind: 'planet', x: Math.round(pos.x), y: Math.round(pos.y), owns: [p.id], side: p.side });
+      columns[p.column].push(columnBlock(angle, tests, A.column.width));
     });
-    const sunBlock = block('sun', [{ text: map.root.value, role: 'sun' }, { text: map.root.note, role: 'sunNote' }]);
-    const sunLabel = { ...sunBlock, x: Math.round(sun.x - sunBlock.w / 2), y: sun.y + sun.r + 11, owns: ['sun'], side: 'below' };
-    return { layout: 'A', width: A.width, height: A.height, sun, orbits, bodies, labels: [...labels, sunLabel] };
+    /* both columns start level, at the top of the taller one centred on the floor: two headings side by side read as one list in two parts */
+    const tallest = Math.max(columnHeight(columns.left, A.column.gap), columnHeight(columns.right, A.column.gap));
+    const stand = { width: A.column.width, gap: A.column.gap, stageWidth: A.width, top: sun.y - tallest / 2 };
+    const blocks = [...standColumn(columns.left, 'left', stand), ...standColumn(columns.right, 'right', stand)];
+    return { layout: 'A', width: A.width, height: A.height, sun, orbits, bodies, labels: [...names, ...blocks, sunLabel(map, sun, 'below')] };
   }
 
   /* ---------------------------------------------------------- layout B */
@@ -338,24 +371,6 @@
   }
 
   /**
-   * The words for one angle in layout B's columns.
-   * In: the angle and its tests. Out: an unplaced block: the name, the
-   * question wrapped to the column, then one row per test, its title with
-   * its date as a `tail` the DOM sets in the muted ink. Every sub-category
-   * (PCS, VR-MCCFR, targeted sampling) is named here at rest.
-   */
-  function angleBlockB(angle, tests) {
-    const lines = [{ text: angle.name, role: 'name' }];
-    const q = wrap(angle.question, TYPE.question.px, 'sans', 400, B.column.width);
-    q.forEach((text, i) => lines.push({ text, role: 'question', last: i === q.length - 1 }));
-    tests.forEach((t) => {
-      const date = when(t);
-      lines.push({ text: t.title, role: 'row', test: t.id, status: statusWord(t.status), date, indent: 18, tail: textWidth(` ${date}`, 12, 'sans') + 10 });
-    });
-    return block(`angle:${angle.id}`, lines, { question: 8 });
-  }
-
-  /**
    * Layout B: every test a planet on dated rings, the words in two columns.
    * In: the content map. Out: a Scene like `layoutA`'s, with `orbits` as
    * the date rings `{ r, label, dashed }`, a body per test `{ id, kind:
@@ -372,18 +387,11 @@
         const th = (bearing * Math.PI) / 180;
         bodies.push({ id: test.id, kind: 'test', angle: p.id, x: sun.x + radius * Math.cos(th), y: sun.y - radius * Math.sin(th), r, status: statusWord(test.status) });
       });
-      columns[p.column].push({ ...angleBlockB(angle, tests), owns: [], side: p.column });
+      columns[p.column].push(columnBlock(angle, tests, B.column.width));
     });
-    const labels = [];
-    for (const side of ['left', 'right']) {
-      const blocks = columns[side];
-      const total = blocks.reduce((sum, b) => sum + b.h, 0) + B.column.gap * (blocks.length - 1);
-      let y = Math.round(sun.y - total / 2);
-      blocks.forEach((b) => {
-        labels.push({ ...b, x: side === 'left' ? 0 : B.width - B.column.width, y, w: B.column.width });
-        y += b.h + B.column.gap;
-      });
-    }
+    /* each column is centred on the floor by itself */
+    const stand = (blocks) => ({ width: B.column.width, gap: B.column.gap, stageWidth: B.width, top: sun.y - columnHeight(blocks, B.column.gap) / 2 });
+    const labels = [...standColumn(columns.left, 'left', stand(columns.left)), ...standColumn(columns.right, 'right', stand(columns.right))];
     const date = (d) => ringRadius({ date: d });
     const orbits = [
       { r: date('2026-11-01'), label: 'Nov' },
@@ -391,10 +399,8 @@
       { r: B.ring.r1, label: '' },
       { r: B.ring.planned, label: 'next', dashed: true },
     ];
-    const sunBlock = block('sun', [{ text: map.root.value, role: 'sun' }, { text: map.root.note, role: 'sunNote' }]);
     /* above the centre: the earliest experiments sit just below and to the left of it */
-    const sunLabel = { ...sunBlock, x: Math.round(sun.x - sunBlock.w / 2), y: sun.y - sun.r - 11 - sunBlock.h, owns: ['sun'], side: 'above' };
-    return { layout: 'B', width: B.width, height: B.height, sun, orbits, bodies, labels: [...labels, sunLabel] };
+    return { layout: 'B', width: B.width, height: B.height, sun, orbits, bodies, labels: [...labels, sunLabel(map, sun, 'above')] };
   }
 
   return { layoutA, layoutB, textWidth, wrap, statusWord, testsOf, when, TYPE };
