@@ -11,7 +11,8 @@ matter of taste, and this file holds them.
 - **Nothing overlaps.** The first round of concepts failed on exactly this:
   labels on labels, lines through words, a centre bigger than the planets.
   A label is held clear of every other label and of every other body out to
-  its moons.
+  its moons. An orbit's hairline is not a body: it runs behind a label's
+  words, which have no backing (`test_a_label_paints_nothing_behind_its_words`).
   The layout is a pure module, so the boxes it hands the page can be checked
   here, before a browser is opened. That check runs the module under Node
   and is skipped where Node is absent, so the default suite needs nothing new.
@@ -390,8 +391,8 @@ def test_the_floor_is_smaller_than_every_planet_and_everything_is_named(which: s
 # found as a substring of the declaration's line. An entry that matches no
 # line fails the test, the way a ghost in `EXPLANATORY` does. The scan reads
 # numbers, so it sees the camera's 700 ms where `--t-camera` is declared and
-# not where the token is used: the labels' return waits `var(--t-camera)` and
-# is held by `test_the_labels_do_not_return_before_the_camera` instead.
+# not where the token is used: the labels' transform runs `var(--t-camera)`
+# too, and is held by `test_the_labels_ride_the_camera` instead.
 SLOW_ON_PURPOSE = {
     "--t-camera: 700ms": "the camera's flight to a body: a thing moving while on screen that says where you went",
     "260ms var(--ease-out) 540ms": "the pane's fade is delayed so it arrives as the 700 ms camera lands",
@@ -483,14 +484,72 @@ def test_the_labels_ride_the_camera() -> None:
     assert len(re.findall(r"\.style\.transform\s*=", script)) == 2, "a transform is set outside aim(), so the two can drift apart"
 
 
+def _rules(css: str) -> list[tuple[list[str], str]]:
+    """Every rule of a stylesheet as (its selectors, its declarations), comments stripped.
+
+    In: a stylesheet. Out: one pair per innermost `{…}` block, in the
+    sheet's order, the selector list split at its commas. A rule inside an
+    `@media` block is returned like any other; the condition is dropped.
+    """
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    return [([s.strip() for s in selectors.split(",")], body) for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", bare)]
+
+
+def test_a_deep_link_arrives_without_a_flight_or_a_fade() -> None:
+    """A deep link's first paint is the focused view already: nothing flies and nothing fades.
+
+    `route(true)` puts `cut` on the stage for two frames, and one rule turns
+    the transitions off under it. That rule has to out-rank every zoomed
+    rule that declares a transition for the same layer, and `.stage.cut
+    .words` did not out-rank `.stage.zoomed .words`: three classes each, the
+    zoomed rule later in the sheet. So the map cut to its planet while the
+    labels stood at their resting places on top of it, fading for 200 ms and
+    flying for 700 (seen frame by frame in headless Chrome, 2026-12-23).
+    Wherever `.stage.zoomed <layer>` declares a transition, the cut rule
+    therefore names `.stage.cut.zoomed <layer>`, one class more.
+    """
+    rules = _rules((STUDY / "orbit.css").read_text())
+    cut = [selectors for selectors, body in rules if ".stage.cut .world" in selectors]
+    assert len(cut) == 1, "no single rule cuts the world's transition on a deep link"
+    assert re.fullmatch(r"\s*transition:\s*none;\s*", next(body for selectors, body in rules if selectors == cut[0])), (
+        "the cut rule does more, or less, than turn transitions off"
+    )
+    layers = set()
+    for selectors, body in rules:
+        for selector in selectors:
+            zoomed = re.fullmatch(r"\.stage\.zoomed (\.[\w-]+)", selector)
+            if zoomed and "transition" in body:
+                layers.add(zoomed.group(1))
+                assert f".stage.cut.zoomed {zoomed.group(1)}" in cut[0], (
+                    f"{selector} declares a transition the cut rule does not out-rank: it runs on a deep link's first paint"
+                )
+    assert {".words", ".focus"} <= layers, f"the labels and the pane no longer declare a zoomed transition: {sorted(layers)}"
+
+
 def test_a_label_paints_nothing_behind_its_words() -> None:
-    """The rings run unbroken: a label has no backing to cut them (Alec, 2026-12-23)."""
-    css = (STUDY / "orbit.css").read_text()
-    for selector in (".label", ".label.sun-label"):
-        bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
-        match = re.search(r"(?:^|\n)" + re.escape(selector) + r"\s*\{([^}]*)\}", bare)
-        if match:
-            assert "background" not in match.group(1) and "outline" not in match.group(1), f"{selector} paints behind its words"
+    """The rings run unbroken behind a label: it has no backing to cut them (Alec, 2026-12-23).
+
+    Read off every rule whose subject is the label's own box (`.label` or
+    `.sun-label`, with any class or state on it, under any ancestor), so a
+    backing that comes back as `.words .label` is refused like one on
+    `.label`, and the check cannot pass by finding nothing: `.label` has to
+    be among them. A label's lines and rows are not its box (the dot beside
+    a row in study B is a filled `i`). Not held here, because they are not
+    labels beside a planet: study B's ring names (`.ring-label`), each set
+    on its own ring's line with paper behind it, and the back link, the
+    lineage and the reading pane of the focused view.
+    """
+    boxes = {}
+    for selectors, body in _rules((STUDY / "orbit.css").read_text()):
+        for selector in selectors:
+            subject = re.sub(r":not\([^)]*\)", "", re.split(r"[\s>+~]+", selector)[-1])
+            if re.search(r"\.(?:label|sun-label)(?![\w-])", subject):
+                boxes.setdefault(selector, []).append(body)
+    assert ".label" in boxes, f"no rule for .label among {sorted(boxes)}"
+    for selector, bodies in boxes.items():
+        for body in bodies:
+            painted = re.search(r"(?<![\w-])(background|outline|box-shadow)[\w-]*\s*:", body)
+            assert not painted, f"{selector} paints behind its words ({painted.group(1)})"
 
 
 def test_an_area_is_pale_and_an_experiment_is_solid() -> None:

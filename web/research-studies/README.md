@@ -42,7 +42,11 @@ reader sees for it.
   completed experiment look like one kind of thing at two sizes.
 - A label has no backing: the rings run unbroken behind the words. (A paper
   backing was tried to keep lines out of the text; it cut gaps in the rings
-  that read as a mistake.)
+  that read as a mistake.) That is every label beside a planet and the
+  floor's value, which `test_a_label_paints_nothing_behind_its_words` holds.
+  Still on paper, and outside that test: study B's ring names, each set on
+  its own ring's line, and in the focused view the back link, B's lineage
+  and the reading pane.
 - Every angle states its question and names its tests at rest, on the diagram.
 - A pointer makes a body answer: it swells and settles, the rest recedes, and
   its connections draw themselves. In A a planet's moons revolve while it is
@@ -55,7 +59,9 @@ reader sees for it.
   places: first early, on top of planets still in flight, then late, rigid
   and popping in after the map had arrived.) The hash
   names what is focused (`a.html#sampling`, `a.html#pcs`, `b.html#pcs`), so
-  the browser's back button returns and a deep link arrives already focused.
+  the browser's back button returns and a deep link arrives already focused,
+  with no flight and no fade, the labels included
+  (`test_a_deep_link_arrives_without_a_flight_or_a_fade`).
   Escape and the "←" link return to the whole map too, as a new history
   entry rather than a popped one (a deep link has nothing behind it to pop),
   so Back after either flies to the body just left.

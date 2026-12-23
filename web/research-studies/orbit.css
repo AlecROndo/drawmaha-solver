@@ -129,10 +129,13 @@
 }
 
 /* a deep link's first paint: no flight, no fade. `.zoomed` is in the pane's
-   selector because the rule it has to beat is `.stage.zoomed .focus`. */
+   and the words' selectors because the rules they have to beat are
+   `.stage.zoomed .focus` and `.stage.zoomed .words`: three classes each and
+   later in the sheet, so `.stage.cut .words` lost to the second and the
+   labels faded at their resting places over a map already cut to its planet. */
 .stage.cut .world,
 .stage.cut.zoomed .focus,
-.stage.cut .words,
+.stage.cut.zoomed .words,
 .stage.cut .body {
   transition: none;
 }
@@ -425,8 +428,9 @@
   transform: translate(-50%, -50%);
 }
 
-/* when one thing is hot, the rest recedes. A label fades its lines, not
-   itself: its paper halo has to stay opaque or the orbit under it shows. */
+/* when one thing is hot, the rest recedes. A label's lines fade, not the
+   label: the fade is declared on the lines (`.label > *` below), and a hot
+   block in study B dims its other rows the same way. */
 .stage.lit .body:not(.hot):not(.kin),
 .stage.lit .label:not(.hot):not(.kin):not(.sun-label) > * {
   opacity: 0.32;
