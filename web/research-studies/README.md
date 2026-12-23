@@ -44,15 +44,19 @@ reader sees for it.
   its name beside it so a block and its planet can be matched by eye, and
   pointing at a row lights its planet and its own dot on the planet's ring.
   A row or a block's name is a link: it opens that angle, a row with its
-  test already open.
+  test already open. For the keyboard an angle is one stop, its planet:
+  the name beside the planet and the name at the head of its block are
+  links a pointer can press and Tab passes over, so the 27 rows follow the
+  seven planets with no name said twice.
 - In A the two levels read apart by fill: a research area is a pale disc with
   an edge, and the experiments that belong to it are the solid dots on the
   ring around it, coloured by result. Ink on both made an area and a
   completed experiment look like one kind of thing at two sizes.
 - A label has no backing: the rings run unbroken behind the words. (A paper
   backing was tried to keep lines out of the text; it cut gaps in the rings
-  that read as a mistake.) That is every label beside a planet and the
-  floor's value, which `test_a_label_paints_nothing_behind_its_words` holds.
+  that read as a mistake.) That is every planet's name, every block in the
+  two side columns and the floor's value, which
+  `test_a_label_paints_nothing_behind_its_words` holds.
   Still on paper, and outside that test: study B's ring names, each set on
   its own ring's line, and in the focused view the back link, B's lineage
   and the reading pane.
@@ -92,7 +96,8 @@ reader sees for it.
 ## Changing how it looks
 
 - **Where a planet or its words sit**: `A.place` and `B.place` in `layout.js`
-  (a bearing and a side or column per angle). Sizes of type are `TYPE` there;
+  (per angle: a bearing, the column its block stands in and, in A, the side
+  of the planet its name stands on). Sizes of type are `TYPE` there;
   planet sizes are `12 + 4.5 × tests` (A) and `B.radius` by verdict (B).
 - **Where the camera lands**: `FOCUS` in `orbit.js`.
 - **Copy**: an angle's `name`, `question` and `blurb`; a test's `title`,
@@ -142,7 +147,8 @@ explanatory motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there):
 `--spring`, the one curve the sheet owns, is the hover's overshoot (280 ms):
 the brief is a planet that bobbles, and no theme token overshoots. Everything
 pressable has a press: a planet gives to `scale(0.97)` before the camera goes,
-and the rows and links to `scale(0.98)`.
+and the rows, an area's two names in A (beside its planet and at the head
+of its block) and the links to `scale(0.98)`.
 
 Hover transforms are gated behind `(hover: hover) and (pointer: fine)`. Under
 reduced motion the camera cuts, nothing revolves and nothing overshoots.

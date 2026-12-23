@@ -230,7 +230,9 @@
        clockwise) and the side its name stands on were placed by hand: the
        left column's planets on the left of the floor, the right column's on
        the right, every name on clear paper. The test refuses a placement
-       that is not. */
+       that is not, and one that lists a right-column angle before a
+       left-column one: the blocks would then be read in another order than
+       the orbits (`test_study_a_lists_every_experiment_beside_its_map`). */
     place: [
       { id: 'foundation', bearing: 120, side: 'above', column: 'left' },
       { id: 'net', bearing: 188, side: 'left', column: 'left' },
@@ -374,7 +376,8 @@
    * Layout B: every test a planet on dated rings, the words in two columns.
    * In: the content map. Out: a Scene like `layoutA`'s, with `orbits` as
    * the date rings `{ r, label, dashed }`, a body per test `{ id, kind:
-   * 'test', angle, x, y, r, status }`, and one label block per angle.
+   * 'test', angle, x, y, r, status }`, and two kinds of label: a 'column'
+   * block per angle, then the 'sun' label, last.
    */
   function layoutB(map) {
     const { sun } = B;

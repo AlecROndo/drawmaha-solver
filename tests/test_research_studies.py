@@ -188,10 +188,10 @@ def test_the_words_are_literal() -> None:
         assert word is None, f"{place} says {word!r}: {text!r}"
 
 
-def _written_words() -> dict[str, str]:
-    """Everything `orbit.js` writes into either study, read without a browser.
+def _written_markup() -> dict[str, str]:
+    """Everything `orbit.js` writes into either study, as markup, without a browser.
 
-    In: nothing. Out: `{place: text}`: for each study the sky (the bodies'
+    In: nothing. Out: `{place: markup}`: for each study the sky (the bodies'
     spoken names and tooltips) and the words at rest, then the focus scene
     of every research area in A and of every experiment in B, which between
     them hold every status name, the line under each result, the note under
@@ -213,7 +213,12 @@ def _written_words() -> dict[str, str]:
     )
     out = _node(script)
     assert out.returncode == 0, f"orbit.js failed under Node:\n{out.stderr}"
-    return {place: _read_aloud(markup) for place, markup in json.loads(out.stdout).items()}
+    return json.loads(out.stdout)
+
+
+def _written_words() -> dict[str, str]:
+    """What a reader gets from each scene of `_written_markup`: `{place: text}`, through `_read_aloud`."""
+    return {place: _read_aloud(markup) for place, markup in _written_markup().items()}
 
 
 def test_what_the_script_writes_is_literal() -> None:
@@ -324,16 +329,18 @@ def test_no_label_overlaps_anything(which: str) -> None:
         assert body["r"] <= body["x"] <= width - body["r"], f"body {body['id']} leaves the stage"
         assert body["r"] <= body["y"] <= height - body["r"], f"body {body['id']} leaves the stage"
 
-    # In A a box is as wide as its widest line by construction; this binds in
-    # B, where every block is one column wide and a long title would spill.
+    # A planet's name and the floor's label are as wide as their widest line
+    # by construction; this binds on the column blocks of both studies, each
+    # one column wide, where a long title would spill.
     for label in labels:
         for line in label["lines"]:
             assert line["w"] <= label["w"] + 0.5, f"{line['text']!r} is wider than {label['id']}'s box"
 
     for a, b in itertools.combinations(labels, 2):
         assert not _boxes_intersect(a, b), f"labels {a['id']} and {b['id']} overlap"
-    # A label is exempt only from the one body it stands beside (A's planet,
-    # the floor's own value); B's column blocks stand beside nothing.
+    # A label is exempt only from the one body it stands beside (the name
+    # of a planet in A, the floor's own value); a column block, in either
+    # study, stands beside nothing.
     for label in labels:
         for body in [*bodies, {**scene["sun"], "id": "sun"}]:
             if body["id"] in label["owns"]:
@@ -398,7 +405,8 @@ def test_study_a_lists_every_experiment_beside_its_map() -> None:
     scene = _scenes()["A"]
     columns = [label for label in scene["labels"] if label.get("kind") == "column"]
     assert [c["id"] for c in columns] == [f"column:{b['id']}" for b in scene["bodies"]], (
-        "the lists do not follow the planets' order, innermost first"
+        "the lists, read down the left column and then the right, do not follow the planets' order, innermost first: "
+        "`A.place` in layout.js has to list every left-column area before the first right-column one"
     )
     rows = [line for c in columns for line in c["lines"] if line["role"] == "row"]
     assert sorted(r["test"] for r in rows) == sorted(t["id"] for t in data["tests"]), "a list is missing an experiment, or has one twice"
@@ -410,6 +418,54 @@ def test_study_a_lists_every_experiment_beside_its_map() -> None:
     for c in columns:
         for body in scene["bodies"]:
             assert not _box_hits_disc(c, body, pad=16.0), f"{c['id']} crowds the planet {body['id']}"
+
+
+def test_study_a_gives_the_keyboard_one_stop_per_area() -> None:
+    """In study A three links open one area; Tab stops at one of them, the planet.
+
+    The planet in the sky, the name beside it and the name at the head of
+    its block all go to `#<area>`. With all three in the tab order a
+    keyboard met every area twice or three times over on the way to the 27
+    rows. The planet is the stop (its spoken name carries the name, the
+    question and the count); the two names are `tabindex="-1"`, which a
+    pointer can still press. A row is the only link to its experiment and
+    stays in the order.
+    """
+    data = _content_map()
+    written = _written_markup()
+    links = re.findall(r"<a\b[^>]*>", written["A at rest"])
+    for angle in data["angles"]:
+        mine = [a for a in links if f'href="#{angle["id"]}"' in a]
+        assert len(mine) == 2, f"{angle['id']} has {len(mine)} name links among the words, not the two it is drawn with"
+        for a in mine:
+            assert 'tabindex="-1"' in a, f"a name link to {angle['id']} is a second tab stop for it: {a}"
+        (planet,) = re.findall(rf'<a\b[^>]*href="#{angle["id"]}"[^>]*>', written["A sky"])
+        assert "tabindex" not in planet, f"{angle['id']}'s planet is out of the tab order at rest: {planet}"
+    rows = [a for a in links if 'class="row"' in a]
+    assert len(rows) == len(data["tests"]), f"{len(rows)} rows for {len(data['tests'])} experiments"
+    for a in rows:
+        assert "tabindex" not in a, f"a row is out of the tab order: {a}"
+
+
+def test_a_row_keeps_its_dot_lit_while_the_pointer_stays_on_it() -> None:
+    """At rest a hot dot on a planet's ring is `setHot`'s; the pane's hover handler leaves it alone.
+
+    The stage's `mouseover` handler pairs a dot of the focused planet with
+    its row in the reading pane, and begins by clearing every hot dot. It
+    ran at rest too, where no planet is focused: a row in a side column lit
+    its dot on entry (`setHot`), and the next `mouseover` inside the same
+    row, the pointer crossing from the title to the date, put it out while
+    the row stayed lit (seen in headless Chrome, 2026-12-23). The handler
+    now returns at once unless the stage is zoomed.
+    """
+    script = (STUDY / "orbit.js").read_text()
+    handler = re.search(r"stage\.addEventListener\('mouseover', \(e\) => \{\n(.*?)\n    \}\);", script, re.DOTALL)
+    assert handler, "the stage's mouseover handler is gone, or is no longer written as one arrow function"
+    first = handler.group(1).strip().splitlines()[0].strip()
+    assert first == "if (!stage.classList.contains('zoomed')) return;", (
+        f"the pane's hover handler runs at rest and clears the dot a row lit; it opens with {first!r}"
+    )
+    assert "all('.moon.hot')" in handler.group(1), "the handler no longer clears hot dots, so this test guards nothing"
 
 
 # -------------------------------------------------------------- the motion
@@ -427,7 +483,10 @@ SLOW_ON_PURPOSE = {
     "visibility 0s 540ms": "the same delay, on the pane's visibility",
     "revolve 16s linear infinite": "a hovered planet's moons revolve at a constant rate for as long as it is pointed at",
 }
-PRESSABLES = (".switch a", ".back", ".label .row", ".lineage a", ".siblings a", ".tests-list summary", ".choose a", ".body")
+PRESSABLES = (
+    ".switch a", ".back", ".label .row", ".label a.name", ".planet-name",
+    ".lineage a", ".siblings a", ".tests-list summary", ".choose a", ".body",
+)
 
 
 def _milliseconds(line: str) -> list[float]:
@@ -573,7 +632,7 @@ def test_a_label_paints_nothing_behind_its_words() -> None:
     backing that comes back as `.words .label` is refused like one on
     `.label`, and the check cannot pass by finding nothing: `.label` has to
     be among them. A label's lines and rows are not its box (the dot beside
-    a row in study B is a filled `i`). Not held here, because they are not
+    a row, in either study, is a filled `i`). Not held here, because they are not
     labels beside a planet: study B's ring names (`.ring-label`), each set
     on its own ring's line with paper behind it, and the back link, the
     lineage and the reading pane of the focused view.

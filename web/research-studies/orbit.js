@@ -10,9 +10,10 @@
  *
  *   the sky    an SVG whose single group, the world, holds orbits, the floor
  *              and the bodies. The camera is that group's transform.
- *   the words  HTML over the sky, moved by the same camera: a label block
- *              per body or per angle, one
- *              element per line at the offsets the layout computed.
+ *   the words  HTML over the sky, moved by the same camera: a name beside
+ *              each planet (A), a block per angle in the two side columns
+ *              and the floor's value, one element per line at the offsets
+ *              the layout computed.
  *   the focus  what the camera lands on: what is written on the planet, and
  *              the reading pane beside it.
  *
@@ -298,8 +299,12 @@
    * per test (both studies), and the floor's value; in B the ring names are
    * set on the rings as well. In A a block's name and a planet's name are
    * links to the angle, and a row is a link to its test, which opens the
-   * angle with that test's row open. Sizes come from the Scene, so what is
-   * painted is what the overlap test measured.
+   * angle with that test's row open. Both names are `tabindex="-1"`: a
+   * pointer can press them, but the keyboard's one stop for an angle is its
+   * planet in the sky, which says the name, the question and the count, and
+   * Tab then goes through the 27 rows without meeting each name again
+   * (`test_study_a_gives_the_keyboard_one_stop_per_area`). Sizes come from
+   * the Scene, so what is painted is what the overlap test measured.
    */
   function wordsMarkup(scene) {
     const out = scene.labels.map((label) => {
@@ -310,7 +315,7 @@
           return `<a class="row" href="#${line.test}" data-id="${line.test}" style="${style};height:${line.lh}px"><i class="${line.status}"></i>${esc(line.text)}<small>${esc(line.date)}</small></a>`;
         }
         if (line.role === 'name' && scene.layout === 'A') {
-          return `<a class="name" href="#${id}" data-id="${id}" style="${style}">${esc(line.text)}</a>`;
+          return `<a class="name" href="#${id}" data-id="${id}" tabindex="-1" style="${style}">${esc(line.text)}</a>`;
         }
         const cls = { name: 'name', planet: 'name', question: 'question', sun: 'floor-value', sunNote: 'floor-note' }[line.role];
         return `<span class="${cls}" style="${style}">${esc(line.text)}</span>`;
@@ -392,6 +397,8 @@
         });
       }
     }
+    /* `.label[data-id]` and `.label .name[data-id]` are study A's two name links (beside a planet, at the head of a block);
+       B's names are spans with no `data-id`, so nothing there is bound twice */
     all('.body, .label[data-id], .label .name[data-id], .row').forEach((el) => {
       const enter = () => { if (!stage.classList.contains('zoomed')) setHot(el.dataset.id); };
       el.addEventListener('mouseenter', enter);
@@ -595,8 +602,11 @@
       const row = focus.querySelector(`details[data-test="${test}"]`);
       if (row) { row.open = true; row.scrollIntoView({ block: 'nearest' }); }
     });
-    /* a moon and its row answer one another: whichever the pointer is on, both are hot */
+    /* zoomed, a moon and its row in the pane answer one another: whichever the pointer is on, both are hot.
+       At rest the moons belong to `setHot`: a row in a side column lights its own, and this handler, which
+       clears every hot moon on each mouseover, put that one out as the pointer crossed from the row's title to its date */
     stage.addEventListener('mouseover', (e) => {
+      if (!stage.classList.contains('zoomed')) return;
       const id = e.target.closest?.('.body.focused .moon')?.dataset.test || e.target.closest?.('details[data-test]')?.dataset.test || null;
       all('.moon.hot').forEach((m) => m.classList.remove('hot'));
       focus.querySelectorAll('details.hot').forEach((row) => row.classList.remove('hot'));

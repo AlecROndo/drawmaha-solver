@@ -338,7 +338,9 @@
   color: var(--ink-2);
 }
 
-/* in study A a column's name is a link to its area */
+/* in study A a column's name is a link to its area, as the name beside a
+   planet is; their presses are with the other pressables' at the foot of
+   the sheet */
 .label a.name {
   position: absolute;
   left: 0;
@@ -354,7 +356,7 @@
   color: var(--accent);
 }
 
-/* study B: an angle's block in a column, one row per test */
+/* both studies: an angle's block in a side column, one row per test */
 .label .row {
   position: absolute;
   left: 0;
@@ -439,7 +441,7 @@
 
 /* when one thing is hot, the rest recedes. A label's lines fade, not the
    label: the fade is declared on the lines (`.label > *` below), and a hot
-   block in study B dims its other rows the same way. */
+   block in either study dims its other rows the same way. */
 .stage.lit .body:not(.hot):not(.kin),
 .stage.lit .label:not(.hot):not(.kin):not(.sun-label) > * {
   opacity: 0.32;
@@ -450,7 +452,9 @@
 }
 
 /* inside the hot block, a hot row sets the others back; a block that is hot
-   as a whole (its planet is pointed at) keeps every row at full strength */
+   as a whole (its planet is pointed at) keeps every row at full strength.
+   A browser without `:has()` drops this rule: the other rows then stay at
+   full strength beside the hot one, which is still the one in the accent. */
 .stage.lit .label.hot:has(.row.hot) .row:not(.hot) {
   opacity: 0.45;
 }
@@ -1032,6 +1036,8 @@
 }
 
 .label .row,
+.label a.name,
+.planet-name,
 .lineage a,
 .siblings a,
 .tests-list summary,
@@ -1043,6 +1049,8 @@
 }
 
 .label .row:active,
+.label a.name:active,
+.planet-name:active,
 .lineage a:active,
 .siblings a:active,
 .tests-list summary:active,
@@ -1079,6 +1087,8 @@
   .switch a:active,
   .back:active,
   .label .row:active,
+  .label a.name:active,
+  .planet-name:active,
   .lineage a:active,
   .siblings a:active,
   .tests-list summary:active,
