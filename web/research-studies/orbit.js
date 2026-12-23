@@ -27,9 +27,10 @@
   const MAP = root.CONTENT_MAP;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
+  /* what a reader is told a status means: the proposal's eight words, said plainly */
   const STATUS_NAME = {
-    win: 'Win', level: 'Level', null: 'Null', negative: 'Negative',
-    settled: 'Settled', running: 'Running', planned: 'Planned', parked: 'Parked',
+    win: 'Better', level: 'No difference', null: 'No real change', negative: 'Worse',
+    settled: 'Completed', running: 'Running', planned: 'Planned', parked: 'On hold',
   };
 
   /* where the camera puts a focused body, its radius there, and the pane's left edge (stage px) */
@@ -60,102 +61,72 @@
     return MAP.tests.filter((t) => t.from.includes(id));
   }
 
-  /** First letter upper-cased; the proposal's lines begin in lower case. */
-  function sentence(text) {
-    const s = String(text).trim();
-    return s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.');
-  }
-
   /**
-   * A status as a readable phrase.
-   * In: the proposal's status ("WIN at equal hands, LEVEL at equal clock").
-   * Out: the same words in sentence case ("Win at equal hands, level at
-   * equal clock"), which is the verdict's headline in the pane. A slash
-   * with a space on both sides separates two statuses and becomes a comma
-   * ("RUNNING (smoke) / PLANNED" reads "Running (smoke), planned"); a slash
-   * inside a phrase ("hands/clock") is left as written.
+   * The one-line answer to "did it work?" for a test.
+   * In: a test. Out: its status in plain words. The two tests that won at
+   * equal hands and tied at equal training time say both halves, because
+   * "Better" alone would hide the half that decides whether it is worth
+   * running.
    */
-  function statusPhrase(status) {
-    const lowered = String(status)
-      .replace(/\b(WIN|LEVEL|NULL|NEGATIVE|SETTLED|RUNNING|PLANNED|PARKED)\b/g, (w) => w.toLowerCase())
-      .replace(/\s+\/\s+/g, ', ');
-    return lowered.charAt(0).toUpperCase() + lowered.slice(1);
-  }
-
-  /**
-   * One number as it is printed.
-   * In: a number or a string. Out: a grade under 1 with exactly three
-   * decimals (0.14 prints 0.140, so a column of grades lines up); anything
-   * of 1 or more rounded to three decimals with trailing zeros dropped
-   * (1.121, 6.5, 9); a string unchanged.
-   */
-  function formatNumber(value) {
-    if (typeof value !== 'number') return String(value);
-    if (Math.abs(value) < 1) return value.toFixed(3);
-    return String(Math.round(value * 1000) / 1000);
+  function headline(test) {
+    if (/equal hands/i.test(test.status) && /equal clock/i.test(test.status)) {
+      return 'Better at the same number of hands, no better at the same training time';
+    }
+    return STATUS_NAME[L.statusWord(test.status)];
   }
 
   /* --------------------------------------------------------- the reading pane */
 
   /**
-   * The rigor strip: how much a verdict has been earned.
-   * In: a test. Out: HTML for one uppercase line ("3 seeds · pre-registered
-   * · equal clock read · placebo passed"), or a muted line saying the test
-   * is a measurement or has not run. It sits under every verdict so a
-   * one-seed finding never reads like a three-seed one.
+   * How well supported a result is, as one plain line.
+   * In: a test. Out: HTML: "3 random seeds · win rule written before the
+   * run · also compared at the same training time · placebo check passed",
+   * or a muted line saying the test is a measurement or has not run. It
+   * sits under every result so a one-seed finding never reads like a
+   * three-seed one.
    */
   function rigorStrip(test) {
     const parts = [];
-    if (test.seeds) parts.push(`${test.seeds} seed${String(test.seeds) === '1' ? '' : 's'}`);
-    if (test.prereg) parts.push(test.prereg === true ? 'pre-registered' : `pre-registered ${test.prereg}`);
-    if (test.equal_clock) parts.push('equal clock read');
-    if (test.placebo) parts.push('placebo passed');
+    if (test.seeds) parts.push(`${test.seeds} random seed${String(test.seeds) === '1' ? '' : 's'}`);
+    if (test.prereg) parts.push(`${test.prereg === true ? 'win rule' : test.prereg} written before the run`);
+    if (test.equal_clock) parts.push('also compared at the same training time');
+    if (test.placebo) parts.push('placebo check passed');
     if (parts.length) return `<p class="rigor">${esc(parts.join(' · '))}</p>`;
     const word = L.statusWord(test.status);
-    const idle = word === 'planned' || word === 'parked' ? 'Not run yet' : word === 'running' ? 'Running: no verdict yet' : 'A measurement, not a race';
+    const idle = word === 'planned' || word === 'parked' ? 'Not run yet' : word === 'running' ? 'Running: no result yet' : 'A measurement, not a comparison';
     return `<p class="rigor none">${idle}</p>`;
   }
 
   /**
-   * Up to three headline numbers of a test, as tiles.
-   * In: a test whose `numbers` maps a name to a number, a per-seed list of
-   * numbers, or a string. Out: HTML tiles (a per-seed list prints its mean
-   * with the seeds beneath), or '' when the test quotes none. Nested
-   * records in the proposal (a gain by iteration, a leak by stage) are
-   * skipped: they are figures, not headline numbers.
+   * A test's headline numbers, as tiles.
+   * In: a test whose `stats` is up to three `{ value, label }`, each
+   * written by hand in plain words. Out: HTML tiles, or '' when the test
+   * has none. The proposal's raw `numbers` record is not printed: its keys
+   * are field names, not labels.
    */
-  function numberTiles(test) {
-    const tiles = [];
-    for (const [key, value] of Object.entries(test.numbers || {})) {
-      const label = key.replace(/_/g, ' ');
-      if (Array.isArray(value) && value.every((v) => typeof v === 'number')) {
-        const mean = value.reduce((a, b) => a + b, 0) / value.length;
-        tiles.push(`<div><p class="v">${formatNumber(mean)}</p><p class="l">${esc(label)}, mean of ${value.length} seeds: ${value.map(formatNumber).join(' / ')}</p></div>`);
-      } else if (typeof value === 'number' || typeof value === 'string') {
-        tiles.push(`<div><p class="v">${esc(formatNumber(value))}</p><p class="l">${esc(label)}</p></div>`);
-      }
-      if (tiles.length === 3) break;
-    }
+  function statTiles(test) {
+    const tiles = (test.stats || []).map((s) => `<div><p class="v">${esc(s.value)}</p><p class="l">${esc(s.label)}</p></div>`);
     return tiles.length ? `<div class="nums">${tiles.join('')}</div>` : '';
   }
 
   /**
-   * The body of a test's TL;DR: verdict, numbers, rigor, the two figure slots.
-   * In: a test. Out: HTML. The figure slots are named, empty recesses: the
-   * proposal names each test's two figures, and the study draws no chart
-   * from invented points.
+   * The body of a test's summary: the result, its numbers, how well
+   * supported it is, and the two chart slots.
+   * In: a test. Out: HTML. The slots are named, empty boxes: each says
+   * which chart will go there, and the study draws none from invented
+   * points.
    */
   function testDetail(test) {
-    const slots = (test.figures || []).slice(0, 2).map((name, i) => `<div class="slot"><b>Figure ${i + 1}</b>${esc(sentence(name).replace(/\.$/, ''))}</div>`);
+    const slots = (test.figures || []).slice(0, 2).map((name, i) => `<div class="slot"><b>Chart ${i + 1}</b>${esc(name)}</div>`);
     return [
-      `<p class="verdict"><b>${esc(statusPhrase(test.status))}</b>${esc(sentence(test.line))}</p>`,
-      numberTiles(test),
+      `<p class="verdict"><b>${esc(headline(test))}</b>${esc(test.result)}</p>`,
+      statTiles(test),
       rigorStrip(test),
       slots.length ? `<div class="slots">${slots.join('')}</div>` : '',
     ].join('');
   }
 
-  const QUOTED = '<p class="quoted">Numbers are quoted from the content-map proposal of 22 Dec 2026; several come from results not yet committed. No figure is drawn yet: each slot names the figure that will go there.</p>';
+  const QUOTED = '<p class="quoted">Numbers are quoted from the research summary of 22 Dec 2026; some come from results not yet committed. The charts are not drawn yet: each box names the chart that will go there.</p>';
 
   /**
    * Study A's focus scene: one angle, its tests as rows that open.
@@ -177,7 +148,7 @@
       const word = L.statusWord(t.status);
       const outside = t.from.filter((p) => p !== 'root' && testById(p).angle !== angleId).map((p) => testById(p));
       const grew = outside.length
-        ? `<p class="grew">Grew out of ${outside.map((p) => `<a href="#${p.id}">${esc(p.title)}</a> on ${esc(angleById(p.angle).name)}`).join(' and ')}.</p>`
+        ? `<p class="grew">Follows from ${outside.map((p) => `<a href="#${p.id}">${esc(p.title)}</a> in ${esc(angleById(p.angle).name)}`).join(' and ')}.</p>`
         : '';
       return `<details data-test="${t.id}"${t.id === open ? ` open${openId ? '' : ' data-default'}` : ''}>
         <summary><span class="dot ${word}"></span><span class="t">${esc(t.title)}</span><span class="s">${STATUS_NAME[word]} · ${esc(L.when(t))}</span><span class="w">${esc(t.what)}</span></summary>
@@ -185,10 +156,10 @@
       </details>`;
     });
     return `
-      <a class="back" href="#">← All seven angles</a>
-      <div class="on-planet" style="left:${f.x}px;top:${f.y}px;font-size:31px">${esc(angle.name)}<small>${tests.length} test${tests.length === 1 ? '' : 's'}</small></div>
+      <a class="back" href="#">← All research areas</a>
+      <div class="on-planet" style="left:${f.x}px;top:${f.y}px;font-size:28px">${esc(angle.name)}<small>${tests.length} experiment${tests.length === 1 ? '' : 's'}</small></div>
       <article class="pane" style="left:${f.pane}px">
-        <p class="eyebrow">Angle ${index} of ${MAP.angles.length}${dated.length ? ` · since ${esc(L.when(dated[0]))}` : ''}</p>
+        <p class="eyebrow">Research area ${index} of ${MAP.angles.length}${dated.length ? ` · first experiment ${esc(L.when(dated[0]))}` : ''}</p>
         <h2>${esc(angle.question)}</h2>
         <p class="lede">${esc(angle.blurb)}</p>
         <div class="tests-list">${rows.join('')}</div>
@@ -208,7 +179,7 @@
     const word = L.statusWord(test.status);
     const angle = angleById(test.angle);
     const link = (t) => `<a href="#${t.id}"><span class="dot ${L.statusWord(t.status)}"></span>${esc(t.title)}<small>${esc(angleById(t.angle).name)}</small></a>`;
-    const parents = test.from.map((p) => (p === 'root' ? `<p><span class="dot negative"></span>The floor, ${esc(MAP.root.value)}</p>` : link(testById(p))));
+    const parents = test.from.map((p) => (p === 'root' ? `<p><span class="dot negative"></span>${esc(MAP.root.note)}, ${esc(MAP.root.value)}</p>` : link(testById(p))));
     const children = childrenOf(testId).map(link);
     const hollow = word === 'planned' || word === 'parked';
     const siblings = L.testsOf(MAP, test.angle).map(
@@ -218,7 +189,7 @@
       <a class="back" href="#">← The whole map</a>
       <div class="on-planet${hollow ? ' hollow' : ''}" style="left:${f.x}px;top:${f.y}px;font-size:26px">${STATUS_NAME[word]}<small>${esc(L.when(test))}</small></div>
       <div class="lineage" style="left:${f.x - 150}px;top:${f.y + f.r + 48}px;width:330px">
-        <h4>Grew out of</h4>${parents.join('')}
+        <h4>Follows from</h4>${parents.join('')}
         <h4>Led to</h4>${children.length ? children.join('') : '<p>Nothing yet</p>'}
       </div>
       <article class="pane" style="left:${f.pane}px">
@@ -265,7 +236,7 @@
     const bodies = scene.bodies.map((b) => {
       const angle = angleById(b.id);
       const moons = b.moons.map((m) => `<circle class="moon ${m.status}" data-test="${m.id}" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${m.r}"><title>${esc(testById(m.id).title)}</title></circle>`);
-      return `<a class="body" href="#${b.id}" data-id="${b.id}" aria-label="${esc(`${angle.name}: ${angle.question}. ${b.moons.length} tests.`)}">
+      return `<a class="body" href="#${b.id}" data-id="${b.id}" aria-label="${esc(`${angle.name}: ${angle.question}. ${b.moons.length} experiments.`)}">
         <circle class="moon-ring" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.ring.toFixed(1)}"/>
         <circle class="disc" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.r}"/>
         <g class="moons" style="transform-origin:${b.x.toFixed(1)}px ${b.y.toFixed(1)}px">${moons.join('')}</g>

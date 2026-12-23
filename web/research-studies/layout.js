@@ -52,7 +52,7 @@
       else if (WIDE.has(ch)) em += 0.88;
       else if (ch >= 'A' && ch <= 'Z') em += 0.69;
       else if (ch >= '0' && ch <= '9') em += 0.62;
-      else em += 0.57;
+      else em += 0.58;
     }
     const faceScale = face === 'serif' ? 0.98 : 1;
     const weightScale = weight >= 600 ? 1.05 : weight >= 500 ? 1.02 : 1;
@@ -242,7 +242,7 @@
       }[p.side];
       labels.push({ ...b, x: Math.round(pos.x), y: Math.round(pos.y), owns: [p.id], side: p.side });
     });
-    const sunBlock = block('sun', [{ text: map.root.value, role: 'sun' }, { text: 'the floor', role: 'sunNote' }]);
+    const sunBlock = block('sun', [{ text: map.root.value, role: 'sun' }, { text: map.root.note, role: 'sunNote' }]);
     const sunLabel = { ...sunBlock, x: Math.round(sun.x - sunBlock.w / 2), y: sun.y + sun.r + 11, owns: ['sun'], side: 'below' };
     return { layout: 'A', width: A.width, height: A.height, sun, orbits, bodies, labels: [...labels, sunLabel] };
   }
@@ -379,8 +379,9 @@
       { r: B.ring.r1, label: '' },
       { r: B.ring.planned, label: 'next', dashed: true },
     ];
-    const sunBlock = block('sun', [{ text: map.root.value, role: 'sun' }, { text: 'the floor', role: 'sunNote' }]);
-    const sunLabel = { ...sunBlock, x: Math.round(sun.x - sunBlock.w / 2), y: sun.y + sun.r + 11, owns: ['sun'], side: 'below' };
+    const sunBlock = block('sun', [{ text: map.root.value, role: 'sun' }, { text: map.root.note, role: 'sunNote' }]);
+    /* above the centre: the earliest experiments sit just below and to the left of it */
+    const sunLabel = { ...sunBlock, x: Math.round(sun.x - sunBlock.w / 2), y: sun.y - sun.r - 11 - sunBlock.h, owns: ['sun'], side: 'above' };
     return { layout: 'B', width: B.width, height: B.height, sun, orbits, bodies, labels: [...labels, sunLabel] };
   }
 

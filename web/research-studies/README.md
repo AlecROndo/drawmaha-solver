@@ -8,7 +8,21 @@ iterate on. They are studies, not the research page: `/research` is untouched.
 | `/research-studies/a.html` | an **angle** (seven of them); its moons are its tests | what the angles are and how much sits on each |
 | `/research-studies/b.html` | a **test** (27 of them), on the ring of the day it finished | when each test happened and what led to what |
 
-`/research-studies` is a chooser that links both.
+`/research-studies` is a chooser that links both. **Study A is the one Alec
+chose on 2026-12-23**; B is kept beside it until he says to remove it.
+
+## The words a reader sees
+
+The drawing is a solar system; the words are not. A reader is shown a
+**research area**, an **experiment**, a **result**, "better" and "worse",
+"the same number of hands" and "the same training time". The page never asks
+them to decode a planet, a moon, a floor, an angle or a clock: Alec's note on
+the first version was that he spent more time working out the metaphors than
+reading. `test_the_words_are_literal` holds every string study A shows to that.
+
+In the code and in this file the drawing's own names stay: an *angle* is a
+research area, a *test* an experiment, a *body* or *planet* a circle, a *moon*
+the small dot of one experiment, the *floor* or *sun* the 0.068 at the centre.
 
 ## What both do
 
@@ -18,7 +32,10 @@ iterate on. They are studies, not the research page: `/research` is untouched.
   its connections draw themselves. In A a planet's moons revolve while it is
   pointed at.
 - A click is a link: the camera flies to the body over 700 ms, the words
-  leave first and the reading pane arrives as the camera lands. The hash
+  leave first and the reading pane arrives as the camera lands. On the way
+  back the labels wait until the camera is nearly home: they stand at their
+  resting places, and returning at once put them on top of planets still in
+  flight. The hash
   names what is focused (`a.html#sampling`, `a.html#pcs`, `b.html#pcs`), so
   the browser's back button returns and a deep link arrives already focused.
   Escape and the "←" link return to the whole map too, as a new history
@@ -32,7 +49,7 @@ iterate on. They are studies, not the research page: `/research` is untouched.
 
 | File | Owns |
 |---|---|
-| `content-map.js` | the data: seven angles, 27 tests. A snapshot of the content-map proposal of 2026-12-22, with a short name and plain-words blurb per angle and a title and one-line description per test. |
+| `content-map.js` | the data: seven angles, 27 tests. A snapshot of the content-map proposal of 2026-12-22, plus the plain words a reader is shown: an angle's `name`, `question` and `blurb`; a test's `title`, `what` (what was tried), `result` (what happened), `stats` (up to three numbers, each with a label) and `figures` (the charts that will go there). |
 | `layout.js` | where everything sits. Pure geometry, no DOM; returns a Scene of bodies and label boxes in stage pixels for either study. |
 | `orbit.js` | draws a Scene, moves the camera, writes the reading pane, follows the hash. |
 | `orbit.css` | the stage and its motion, on top of `/theme.css`. |
@@ -45,8 +62,10 @@ iterate on. They are studies, not the research page: `/research` is untouched.
   (a bearing and a side or column per angle). Sizes of type are `TYPE` there;
   planet sizes are `14 + 5.5 × tests` (A) and `B.radius` by verdict (B).
 - **Where the camera lands**: `FOCUS` in `orbit.js`.
-- **Copy**: an angle's `name`, `question` and `blurb`, a test's `title` and
-  `what`, in `content-map.js`.
+- **Copy**: an angle's `name`, `question` and `blurb`; a test's `title`,
+  `what`, `result`, `stats` and `figures`, all in `content-map.js`. A test's
+  `line` and `numbers` are the proposal's shorthand, kept as the source the
+  plain words were written from, and are not shown.
 
 `uv run pytest tests/test_research_studies.py` runs `layout.js` under Node and
 fails if any label touches another label or another body (a moon included), if
@@ -67,19 +86,22 @@ were not measured, and a line may run past the box the test checked.
   file.
 - **No chart is drawn.** The pane shows each test's two figures as named,
   empty slots; the study invents no points.
-- **The pane's number labels** are the proposal's field names with the
-  underscores removed (`pcs at none clock`), not edited prose.
+- **The plain words are a rewrite.** Each test's `result` and `stats` were
+  written by hand from the proposal's `line` and `numbers`. They have not
+  been checked against the grade files, which is the real page's job.
 
 ## Motion, against `web/DESIGN.md`
 
 The study's sheet is not on the enforced list. It follows the standard, and
-`tests/test_research_studies.py` holds it to that, with three named pieces of
+`tests/test_research_studies.py` holds it to that, with four named pieces of
 explanatory motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there):
 
 - the camera runs 700 ms on `--ease-in-out`: it is a thing moving while on
   screen, and it says where you went;
 - the reading pane's fade is delayed 540 ms, so it arrives as the camera lands
   and not over a planet still in flight;
+- the labels' return is delayed 560 ms for the same reason on the way back
+  (`test_the_labels_do_not_return_before_the_camera`);
 - a hovered planet's moons revolve at a constant 16 s a turn, on `linear`,
   for as long as it is pointed at.
 

@@ -51,7 +51,7 @@
   margin: 12px 0 0;
   font: 15px/1.5 var(--sans);
   color: var(--ink-2);
-  max-width: 620px;
+  max-width: 780px;
 }
 
 .switch {
@@ -266,7 +266,9 @@
   inset: 0;
   /* the layer covers the sky; only the words themselves take the pointer */
   pointer-events: none;
-  transition: opacity 0.18s;
+  /* stepping back out: the labels stand at their resting places, so they
+     wait until the camera has brought the planets home before they return */
+  transition: opacity 200ms var(--ease-out) 560ms;
 }
 
 .words .label {
@@ -427,6 +429,8 @@
 
 .stage.zoomed .words {
   opacity: 0;
+  /* going in, they leave at once */
+  transition: opacity 120ms ease;
 }
 
 .stage.zoomed .words .label {
@@ -529,6 +533,8 @@
 /* what is written on the planet the camera landed on */
 .on-planet {
   position: absolute;
+  /* a two-word name wraps inside the disc instead of running past its edge */
+  width: 172px;
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
@@ -729,10 +735,9 @@
 
 .rigor {
   margin: 16px 0 0;
-  font: 500 11.5px var(--sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 13px/1.5 var(--sans);
   color: var(--ink-2);
+  max-width: 620px;
 }
 
 .rigor.none {
@@ -1007,6 +1012,10 @@
 @media (prefers-reduced-motion: reduce) {
   .world {
     transition: none;
+  }
+  /* the camera cuts, so there is nothing for the labels to wait for */
+  .words {
+    transition: opacity 200ms ease;
   }
   .disc {
     transition: none;

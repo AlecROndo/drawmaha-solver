@@ -100,6 +100,55 @@ def test_the_content_map_is_closed() -> None:
         assert test["from"], f"{test['id']} grew out of nothing"
         for parent in test["from"]:
             assert parent == "root" or parent in ids, f"{test['id']} grew out of the unknown {parent}"
+        for field in ("what", "result"):
+            assert test.get(field), f"{test['id']} has no {field}"
+        assert len(test.get("stats", [])) <= 3, f"{test['id']} has more than three headline numbers"
+        for stat in test.get("stats", []):
+            assert stat.get("value") and stat.get("label"), f"{test['id']} has a number with no label"
+
+
+# Words Alec had to decode before he could read the map (2026-12-23: "I spend
+# more time trying to understand the metaphors than actually reading it").
+# The map says what a thing is: a research area, an experiment, the loss, a
+# comparison. None of these may come back into what a reader sees.
+METAPHORS = (
+    "floor", "leak", "ruler", "race", "moon", "planet", "orbit", "solar", "angle",
+    "verdict", "ceiling", "lever", "yardstick", "clock", "dose", "screen",
+)
+
+
+def _shown_words() -> dict[str, str]:
+    """Every string study A shows a reader, keyed by where it comes from.
+
+    In: nothing. Out: `{place: text}` for the data's display fields (an
+    area's name, question and blurb; an experiment's title, description,
+    result, number labels and chart names; the centre's note) and for the
+    visible text of `a.html`. `line` and `numbers` are the proposal's own
+    shorthand, kept as the source the plain words were written from, and
+    are not shown.
+    """
+    data = _content_map()
+    shown = {"root.note": data["root"]["note"]}
+    for angle in data["angles"]:
+        for field in ("name", "question", "blurb"):
+            shown[f"{angle['id']}.{field}"] = angle[field]
+    for test in data["tests"]:
+        for field in ("title", "what", "result"):
+            shown[f"{test['id']}.{field}"] = test[field]
+        for i, stat in enumerate(test.get("stats", [])):
+            shown[f"{test['id']}.stats[{i}]"] = stat["label"]
+        for i, name in enumerate(test.get("figures", [])):
+            shown[f"{test['id']}.figures[{i}]"] = name
+    html = (STUDY / "a.html").read_text()
+    main = re.search(r"<main.*?</main>", html, re.DOTALL).group(0)
+    shown["a.html"] = re.sub(r"<[^>]+>", " ", main)
+    return shown
+
+
+def test_the_words_are_literal() -> None:
+    for place, text in _shown_words().items():
+        for word in METAPHORS:
+            assert not re.search(rf"\b{word}s?\b", text, re.IGNORECASE), f"{place} says {word!r}: {text!r}"
 
 
 # -------------------------------------------------------------- the layout
@@ -252,6 +301,7 @@ def test_the_floor_is_smaller_than_every_planet_and_everything_is_named(which: s
 # line fails the test, the way a ghost in `EXPLANATORY` does.
 SLOW_ON_PURPOSE = {
     "--t-camera: 700ms": "the camera's flight to a body: a thing moving while on screen that says where you went",
+    "200ms var(--ease-out) 560ms": "the labels wait for the camera to come home before they return",
     "260ms var(--ease-out) 540ms": "the pane's fade is delayed so it arrives as the 700 ms camera lands",
     "visibility 0s 540ms": "the same delay, on the pane's visibility",
     "revolve 16s linear infinite": "a hovered planet's moons revolve at a constant rate for as long as it is pointed at",
@@ -299,6 +349,25 @@ def test_nothing_runs_past_300_ms_without_a_reason() -> None:
         assert reason, f"{line.strip()!r} runs past 300 ms and is not in SLOW_ON_PURPOSE"
         used.add(reason)
     assert used == set(SLOW_ON_PURPOSE), f"SLOW_ON_PURPOSE names motion that is gone: {sorted(set(SLOW_ON_PURPOSE) - used)}"
+
+
+def test_the_labels_do_not_return_before_the_camera() -> None:
+    """Stepping back out: the labels stand at their resting places, so they wait for the planets.
+
+    Returning at once put every label, with its paper backing, on top of
+    planets still in flight (reported 2026-12-23). The labels' fade may
+    start only once the camera is at least three quarters of its time home,
+    by which point the in-out curve has it within a few pixels of rest.
+    """
+    bare = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
+    camera = float(re.search(r"--t-camera:\s*(\d+)ms", bare).group(1))
+    rule = re.search(r"\n\.words\s*\{([^}]*)\}", bare)
+    assert rule, "no .words rule"
+    transition = re.search(r"transition:\s*opacity\s+\d+ms\s+[^;]*?\s(\d+)ms\s*;", rule.group(1))
+    assert transition, "the labels' return has no delay"
+    assert float(transition.group(1)) >= 0.75 * camera, f"the labels return {transition.group(1)} ms into a {camera:.0f} ms flight"
+    leaving = re.search(r"\.stage\.zoomed \.words\s*\{([^}]*)\}", bare)
+    assert leaving and not re.search(r"\d+ms\s+\w[^;]*\s\d+ms", leaving.group(1)), "the labels must leave at once, with no delay"
 
 
 @pytest.mark.parametrize("selector", PRESSABLES)
