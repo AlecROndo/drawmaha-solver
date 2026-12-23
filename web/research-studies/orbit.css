@@ -6,26 +6,43 @@
  * scene the camera lands on), the reading pane with its charts, and the
  * motion that makes the map answer:
  *
+ *   rest    study A turns: its planets go round the floor together, each
+ *           name upright under its own planet, and each planet's ring of
+ *           moons goes round it at a period of its own. Slow, constant,
+ *           `transform` only. It holds where it is while anything is
+ *           pointed at and while an area is open, and goes on from there.
+ *           The three periods are the --t-system and --t-dots tokens below.
  *   hover   a body swells a few percent and settles with a small overshoot
  *           (280 ms, inside the chrome's 300);
- *           in study A its moons begin to revolve. Gated to pointers that
- *           can hover.
+ *           in study A its moons spin faster. Gated to pointers that can
+ *           hover.
  *   click   the camera, which is the world group's transform, flies to the
  *           body over 700 ms on the theme's in-out curve. The words take
  *           the same transform, so they travel with their planets, fading
  *           out on the way in and back in on the way home; the reading
  *           pane arrives as the camera lands.
  *
- * Both are explanatory motion in web/DESIGN.md's sense (they say where you
- * are and where you went), so the camera may run past the chrome's 300 ms.
+ * Hover and click are explanatory motion in web/DESIGN.md's sense (they say
+ * where you are and where you went), so the camera may run past the chrome's
+ * 300 ms; the turn at rest is the map's own figure, a system of orbits drawn
+ * as one, and is named with them in the test's SLOW_ON_PURPOSE.
  * The one curve this sheet owns is --spring, the hover's overshoot: a body
  * that "bobbles" is the brief, and no theme token overshoots.
- * Under reduced motion the camera cuts, nothing revolves, nothing overshoots.
+ * Under reduced motion the camera cuts, nothing turns, nothing overshoots.
  */
 
 .orbit-page {
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --t-camera: 700ms;
+  /* study A at rest, slow on purpose: to be noticed, not watched. The three
+     periods are set here and nowhere else.
+     --t-system     the five areas, once round the centre together
+     --t-dots       the innermost area's ring of dots, once round its disc
+     --t-dots-step  how much longer each area further out takes, so that no
+                    two rings keep step (64, 72, 80, 88 and 96 s) */
+  --t-system: 360s;
+  --t-dots: 64s;
+  --t-dots-step: 8s;
   --win: var(--act-call);
   --neg: var(--accent);
   --mute: var(--ink-3);
@@ -130,6 +147,13 @@
   height: 100%;
   display: block;
   overflow: visible;
+  /* the sky takes the stage's scale through its viewBox and not through
+     `zoom`: it fills the map's box, which is already the scaled size, and
+     its own zoom is undone here. Chrome runs no transform animation on the
+     compositor inside an SVG whose zoom is not 1, so on a window narrower
+     than the scene the resting turn restyled and repainted the sky on every
+     frame; like this it does neither at any width. */
+  zoom: calc(1 / var(--k, 1));
 }
 
 /* the camera */
@@ -307,6 +331,21 @@
 .label.side-below > span {
   left: 50%;
   transform: translateX(-50%);
+  /* a name the layout broke in two is centred line by line under its planet */
+  text-align: center;
+}
+
+/* study A's names go round with their planets. `.turn` is a point at the
+   centre that takes the system's own animation; each `.upright` is a point
+   at its planet's centre, turned back by as much, so a name keeps its place
+   under its planet and its words stay level. Both are points, not boxes:
+   their names hang off them at the layout's offsets, and the only thing
+   either is given to move is its `transform`. */
+.turn,
+.upright {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
 .label .name {
@@ -1216,14 +1255,55 @@
   .stage[data-layout='B'] .body.hot .disc {
     transform: scale(1.3);
   }
+  /* a pointed-at planet's ring spins on top of its resting turn. It is held
+     between visits, not removed, so the dots stay where the pointer left
+     them and do not jump back */
+  .moons {
+    animation: revolve 16s linear infinite paused;
+  }
   .body.hot .moons {
-    animation: revolve 16s linear infinite;
+    animation-play-state: running;
   }
   .stage.zoomed .body.hot .disc {
     transform: none;
   }
-  .stage.zoomed .body .moons {
-    animation: none;
+  .stage.zoomed .body.hot .moons {
+    animation-play-state: paused;
+  }
+}
+
+/* ---------- study A at rest: the map turns ------------------------------- */
+
+/* The five areas go round the centre as one arrangement, and each ring of
+   dots round its own disc. As one, because the discs with their rings are
+   wider than the room between two orbits: at speeds of their own they would
+   pass through one another. `.system` (the sky's planets) and `.turn` (their
+   names) are one declaration, so they cannot fall out of step; `.upright`
+   is the same period reversed. Only where motion is welcome: under reduced
+   motion nothing here is declared and the map stands in its resting pose.
+   A hidden tab draws no frames, so nothing is spent there. */
+@media (prefers-reduced-motion: no-preference) {
+  .system,
+  .turn {
+    animation: revolve var(--t-system) linear infinite;
+  }
+  .upright {
+    animation: revolve-back var(--t-system) linear infinite;
+  }
+  .dots {
+    animation: revolve calc(var(--t-dots) + var(--orbit, 0) * var(--t-dots-step)) linear infinite;
+  }
+  /* the pointer wins, and so does an open area: the turn holds where it is
+     (orbit.js reads where that is to aim the camera) and resumes from there */
+  .stage.lit .system,
+  .stage.lit .turn,
+  .stage.lit .upright,
+  .stage.lit .dots,
+  .stage.zoomed .system,
+  .stage.zoomed .turn,
+  .stage.zoomed .upright,
+  .stage.zoomed .dots {
+    animation-play-state: paused;
   }
 }
 
@@ -1264,9 +1344,28 @@
   transform: scale(0.97);
 }
 
+/* The planets' strokes keep their width under the camera (`non-scaling-stroke`
+   on the disc, the dots, the ring and the arcs), and Chrome will not turn a
+   group that holds such a stroke on the compositor: measured, it restyled
+   and repainted the sky on every frame of the turn. The stroke only needs
+   the help while the camera's scale is not 1, and orbit.js keeps `away` on
+   the stage for exactly that long, so at home it is let go: the strokes
+   paint the same, and the turn costs no style, layout or paint. Last in the
+   sheet's stroke rules on purpose: it ties `.body:focus-visible .disc` and
+   study A's disc on specificity and has to come after both. */
+.stage:not(.away) .system * {
+  vector-effect: none;
+}
+
 @keyframes revolve {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes revolve-back {
+  to {
+    transform: rotate(-360deg);
   }
 }
 
@@ -1287,7 +1386,12 @@
   .body:active .disc {
     transform: none;
   }
-  .body.hot .moons {
+  .moons,
+  .body.hot .moons,
+  .system,
+  .turn,
+  .upright,
+  .dots {
     animation: none;
   }
   .switch a:active,

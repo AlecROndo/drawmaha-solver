@@ -13,6 +13,9 @@ matter of taste, and this file holds them.
   A label is held clear of every other label and of every other body out to
   its moons. An orbit's hairline is not a body: it runs behind a label's
   words, which have no backing (`test_a_label_paints_nothing_behind_its_words`).
+  Study A's planets go round the centre while the page is at rest, so for
+  it the rule is held at every moment of the turn, not at one pose
+  (`test_nothing_overlaps_at_any_moment_of_the_turn`).
   The layout is a pure module, so the boxes it hands the page can be checked
   here, before a browser is opened. That check runs the module under Node
   and is skipped where Node is absent, so the default suite needs nothing new.
@@ -742,6 +745,136 @@ def test_no_label_overlaps_anything(which: str) -> None:
         assert gap >= 2, f"bodies {a['id']} and {b['id']} touch"
 
 
+# How finely the turn of study A is sampled, in degrees. Between two samples
+# nothing moves more than 0.6 px (the farthest corner of a name is under
+# 280 px from the centre, and 280 px × half of 0.25° in radians is 0.61 px),
+# which is inside the smallest clearance held below, 2 px.
+TURN_STEP = 0.25
+
+
+def _turn_of_study_a() -> dict:
+    """Study A at every moment of its turn, from the page's own module under Node.
+
+    In: nothing. Out: `{"scene": Scene, "poses": [{turn, bodies, names}]}`:
+    the resting Scene of `layoutA` and `poseA` of it every `TURN_STEP`
+    degrees from 0 to 360 inclusive. A pose's body is `[id, x, y]` (its
+    centre) and a name `[id, x, y]` (its box's top-left); sizes do not
+    change through the turn and are read off the Scene. Skips the calling
+    test where Node is not installed.
+    """
+    script = (
+        "const L = require('./layout.js'); const M = require('./content-map.js');"
+        "const scene = L.layoutA(M); const poses = [];"
+        f"for (let i = 0; i * {TURN_STEP} <= 360; i++) {{ const p = L.poseA(scene, i * {TURN_STEP});"
+        " poses.push({ turn: p.turn, bodies: p.bodies.map((b) => [b.id, b.x, b.y]), names: p.names.map((n) => [n.id, n.x, n.y]) }); }"
+        "console.log(JSON.stringify({ scene, poses }));"
+    )
+    out = _node(script)
+    assert out.returncode == 0, f"layout.js failed under Node:\n{out.stderr}"
+    return json.loads(out.stdout)
+
+
+def test_nothing_overlaps_at_any_moment_of_the_turn() -> None:
+    """Study A's map turns at rest, and the no-overlap rule holds through the whole turn, not at one pose.
+
+    The five areas go round the centre together, each name upright under its
+    own disc, and each area's ring of dots goes round its disc at a period
+    of its own. So the check above, one resting pose with every dot where
+    the layout first put it, is not enough: here the turn is sampled every
+    `TURN_STEP` degrees, and a ring of dots is taken as the whole ring it
+    sweeps (`_reach`: the disc out to its dots, at every bearing). At every
+    sample a name clears every other name, every disc with its ring but
+    the one it stands under (which it stays `A.nameGap` from), the centre
+    with its faint ring, the centre's own label and both side columns; a
+    disc with its ring clears every other, the centre's label and the
+    columns; and nothing leaves the stage. The words in the side columns
+    and at the centre do not move.
+
+    The placement the map had before it turned (orbits 100 to 252 px, the
+    names on one line on hand-picked sides) failed here 5.5° in, where
+    "Network capacity" reached the centre's label, and then for most of
+    the turn: names through neighbouring discs and through one another,
+    the innermost disc over the centre's label, and the outermost disc and
+    its name inside a side column for about 90° of every turn. So the
+    orbits were drawn in to 134 to 222 px, the bearings spaced evenly and
+    every name set under its disc, on two lines where it is long
+    (`A.orbit`, `A.place` and `A.nameWidth` in layout.js).
+    """
+    turn = _turn_of_study_a()
+    scene, poses = turn["scene"], turn["poses"]
+    width, height, sun = scene["width"], scene["height"], scene["sun"]
+    resting = {b["id"]: b for b in scene["bodies"]}
+    boxes = {label["id"]: label for label in scene["labels"] if label["kind"] == "planet"}
+    columns = [label for label in scene["labels"] if label["kind"] == "column"]
+    (sun_label,) = [label for label in scene["labels"] if label["kind"] == "sun"]
+    # orbit.js draws the centre's faint ring 7 px outside its disc; a name stays clear of the ring, not just the disc
+    centre = {**sun, "id": "sun", "r": sun["r"] + 7}
+    assert len(poses) == round(360 / TURN_STEP) + 1 and poses[0]["turn"] == 0 and poses[-1]["turn"] == 360
+
+    def close(a: float, b: float) -> bool:
+        return abs(a - b) < 1e-6
+
+    # the turn starts from the resting Scene and comes back to it
+    for pose in (poses[0], poses[-1]):
+        for body_id, x, y in pose["bodies"]:
+            assert close(x, resting[body_id]["x"]) and close(y, resting[body_id]["y"]), f"{body_id} at {pose['turn']}° is not where the Scene has it"
+        for name_id, x, y in pose["names"]:
+            assert close(x, boxes[name_id]["x"]) and close(y, boxes[name_id]["y"]), f"{name_id} at {pose['turn']}° is not where the Scene has it"
+
+    for pose in poses:
+        at = f"{pose['turn']}° into the turn"
+        bodies = [{**resting[body_id], "x": x, "y": y} for body_id, x, y in pose["bodies"]]
+        names = [{**boxes[name_id], "x": x, "y": y} for name_id, x, y in pose["names"]]
+        assert {b["id"] for b in bodies} == set(resting) and {n["id"] for n in names} == set(boxes), f"{at}: a pose is missing a disc or a name"
+
+        for body in bodies:
+            orbit = scene["orbits"][body["orbit"]]["r"]
+            assert close(((body["x"] - sun["x"]) ** 2 + (body["y"] - sun["y"]) ** 2) ** 0.5, orbit), f"{at}: {body['id']} has left its orbit"
+            reach = _reach(body)
+            assert reach <= body["y"] <= height - reach and reach <= body["x"] <= width - reach, f"{at}: {body['id']} leaves the stage"
+            assert not _box_hits_disc(sun_label, body), f"{at}: {body['id']} runs over the centre's label"
+            for column in columns:
+                assert not _box_hits_disc(column, body, pad=16.0), f"{at}: {body['id']} runs into {column['id']}"
+        for a, b in itertools.combinations(bodies, 2):
+            gap = ((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) ** 0.5 - _reach(a) - _reach(b)
+            assert gap >= 2, f"{at}: {a['id']} and {b['id']} touch"
+
+        for name in names:
+            (own,) = [b for b in bodies if b["id"] in name["owns"]]
+            rest = resting[own["id"]]
+            assert close(name["x"] - own["x"], boxes[name["id"]]["x"] - rest["x"]) and close(name["y"] - own["y"], boxes[name["id"]]["y"] - rest["y"]), (
+                f"{at}: {name['id']} is not where it stands beside its disc at rest"
+            )
+            assert name["x"] >= 0 and name["y"] >= 0 and name["x"] + name["w"] <= width and name["y"] + name["h"] <= height, f"{at}: {name['id']} leaves the stage"
+            for body in [*bodies, centre]:
+                assert not _box_hits_disc(name, body), f"{at}: {name['id']} sits on {body['id']}"
+            for still in [*columns, sun_label]:
+                assert not _boxes_intersect(name, still, pad=CLEAR), f"{at}: {name['id']} runs into {still['id']}"
+        for a, b in itertools.combinations(names, 2):
+            assert not _boxes_intersect(a, b, pad=CLEAR), f"{at}: {a['id']} and {b['id']} overlap"
+
+
+def test_a_name_too_wide_for_the_turn_is_set_on_two_lines() -> None:
+    """A planet's name wider than `A.nameWidth` is broken at a space by the layout and painted as broken.
+
+    A name on one line ("Variance reduction", 179 px) cannot go round: at
+    the side of its orbit it would reach into a column, and no orbit
+    narrow enough to stop that clears the centre's label. The layout breaks
+    it into `parts`, sizes the box for those lines, and the page prints the
+    same parts with a break between them, so the box the turn was checked
+    with is the box that is painted.
+    """
+    scene = _scenes()["A"]
+    words = _written_markup()["A at rest"]
+    names = [label for label in scene["labels"] if label["kind"] == "planet"]
+    assert any(len(label["lines"][0]["parts"]) > 1 for label in names), "no name is broken, so this test guards nothing"
+    for label in names:
+        (line,) = label["lines"]
+        assert " ".join(line["parts"]) == line["text"], f"{label['id']} lost words in wrapping"
+        assert label["h"] == line["lh"] * len(line["parts"]), f"{label['id']} is not as tall as its {len(line['parts'])} lines"
+        assert "<br>".join(_esc(part) for part in line["parts"]) in words, f"{label['id']} is laid out on {len(line['parts'])} lines and not painted that way"
+
+
 def test_a_sector_with_no_room_left_names_the_test_that_did_not_fit() -> None:
     """Study B's fan refuses a planet it cannot place clear of its own sector, by name.
 
@@ -929,6 +1062,10 @@ SLOW_ON_PURPOSE = {
     "260ms var(--ease-out) 540ms": "the pane's fade is delayed so it arrives as the 700 ms camera lands",
     "visibility 0s 540ms": "the same delay, on the pane's visibility",
     "revolve 16s linear infinite": "a hovered planet's moons revolve at a constant rate for as long as it is pointed at",
+    # study A's resting motion, by token and not by value: the periods are Alec's to tune in orbit.css alone
+    "--t-system:": "the five areas go once round the centre together, slowly enough to be noticed and not watched",
+    "--t-dots:": "an area's ring of dots goes once round its disc at rest, slower than the pointed-at 16 s",
+    "--t-dots-step:": "how much longer each area further out takes, so that no two rings keep step",
 }
 PRESSABLES = (
     ".switch a", ".back", ".label .row", ".label a.name", ".planet-name",
@@ -1016,6 +1153,260 @@ def test_the_labels_ride_the_camera() -> None:
         "one function must give the world and the labels the same transform"
     )
     assert len(re.findall(r"\.style\.transform\s*=", script)) == 2, "a transform is set outside aim(), so the two can drift apart"
+
+
+# What turns while study A's map is at rest: the planets' group in the sky,
+# the names' group over it, each name's own wrapper (turned back, so the
+# words stay upright), and each planet's ring of dots.
+TURNING = (".system", ".turn", ".upright", ".dots")
+
+
+def _media(css: str, condition: str) -> str:
+    """The inside of the one top-level `@media <condition>` block of a stylesheet, comments stripped.
+
+    In: a stylesheet and the condition as written, parentheses included.
+    Out: the text between the block's braces. Fails by name when the sheet
+    has no such block or more than one: a second block could hold a rule
+    the first one's test never reads.
+    """
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    found = re.findall(r"@media " + re.escape(condition) + r"\s*\{(.*?)\n\}", bare, re.DOTALL)
+    assert len(found) == 1, f"{len(found)} blocks for @media {condition}, not one"
+    return found[0]
+
+
+def _seconds(css: str, token: str) -> float:
+    """A duration token's value in seconds, read off its declaration (`--t-dots: 64s;` is 64.0)."""
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    (line,) = re.findall(re.escape(token) + r":\s*([^;]+);", bare)
+    (ms,) = _milliseconds(line)
+    return ms / 1000
+
+
+def test_the_map_turns_at_rest_only_where_motion_is_welcome() -> None:
+    """Study A turns slowly at rest: declared under `no-preference` alone, `transform` only, `linear`, named as slow.
+
+    Alec, 2026-12-23: the map "feels a bit static right now unless i click
+    something". The planets now go round the centre together and each ring
+    of dots round its planet. What is held here is how that is declared:
+
+    - every resting animation is inside `@media (prefers-reduced-motion:
+      no-preference)`, so under reduced motion nothing is running to be
+      quieted, and the reduced block names the four selectors all the same,
+      the way `web/DESIGN.md` asks of anything that pulses;
+    - outside that block and the pointer's gate, no rule declares an
+      animation at all;
+    - the two keyframes move `transform` and nothing else, and the one that
+      keeps a name upright is the exact reverse of the one that carries it;
+    - a constant revolution is `linear` and `infinite`;
+    - the periods are three tokens, declared once and named in
+      `SLOW_ON_PURPOSE` by token, not by value, so tuning a period is one
+      edit in `orbit.css`;
+    - a ring of dots at rest is slower than the 16 s a pointed-at planet's
+      ring runs at.
+    """
+    css = (STUDY / "orbit.css").read_text()
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    rest = _media(css, "(prefers-reduced-motion: no-preference)")
+    reduced = _media(css, "(prefers-reduced-motion: reduce)")
+    gate = _media(css, "(hover: hover) and (pointer: fine)")
+
+    declared = {selector: body for selectors, body in _rules(rest) for selector in selectors}
+    carried = r"animation:\s*revolve\s+var\(--t-system\)\s+linear\s+infinite;"
+    assert re.search(carried, declared.get(".system", "")), "the planets do not go round on --t-system, linear, for ever"
+    assert re.search(carried, declared.get(".turn", "")), "the names do not go round on the planets' own declaration"
+    assert re.search(r"animation:\s*revolve-back\s+var\(--t-system\)\s+linear\s+infinite;", declared.get(".upright", "")), (
+        "a name is not turned back on the planets' period, so it would tip over as it goes round"
+    )
+    assert re.search(r"animation:\s*revolve\s+calc\([^;]*var\(--t-dots\)[^;]*\)\s+linear\s+infinite;", declared.get(".dots", "")), (
+        "a ring of dots does not go round its planet on --t-dots, linear, for ever"
+    )
+
+    outside = bare
+    for block in (rest, reduced, gate):
+        outside = outside.replace(block, "")
+    stray = re.search(r"(?<![\w-])animation[\w-]*\s*:[^;]*;", outside)
+    assert not stray, f"an animation is declared outside the three motion blocks: {stray.group(0) if stray else ''}"
+    quieted = {selector: body for selectors, body in _rules(reduced) for selector in selectors}
+    for selector in TURNING:
+        assert re.search(r"animation:\s*none", quieted.get(selector, "")), f"the reduced-motion block does not name {selector}"
+
+    frames = dict(re.findall(r"@keyframes ([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", bare))
+    assert set(frames) == {"revolve", "revolve-back"}, f"the sheet's keyframes are {sorted(frames)}"
+    for name, body in frames.items():
+        moved = set(re.findall(r"([\w-]+)\s*:", "".join(re.findall(r"\{([^{}]*)\}", body))))
+        assert moved == {"transform"}, f"@keyframes {name} animates {sorted(moved)}, not transform alone"
+    assert re.search(r"to\s*\{\s*transform:\s*rotate\(360deg\);\s*\}", frames["revolve"]), "revolve is not one full turn"
+    assert re.search(r"to\s*\{\s*transform:\s*rotate\(-360deg\);\s*\}", frames["revolve-back"]), "revolve-back is not revolve reversed"
+
+    for token in ("--t-system", "--t-dots", "--t-dots-step"):
+        assert len(re.findall(re.escape(token) + r":", bare)) == 1, f"{token} is not declared exactly once"
+        assert f"{token}:" in SLOW_ON_PURPOSE, f"{token} is not named in SLOW_ON_PURPOSE"
+    assert _seconds(css, "--t-dots") > 16, "a ring of dots at rest is not slower than a pointed-at one"
+    assert re.search(r"revolve 16s linear infinite", gate), "the pointed-at ring no longer runs at 16 s, the rate the line above compares with"
+
+
+def test_the_turn_stops_for_a_pointer_and_for_an_open_area() -> None:
+    """While anything is hot, or an area is open, the map holds where it is, and goes on from there afterwards.
+
+    A target has to hold still under the pointer, the dashed connections a
+    hot planet draws have to join the planets where they are, and in the
+    focused view the ring of dots with its marked one has to stand still.
+    `lit` is on the stage while anything is hot (a pointer or the keyboard
+    on a planet, a name or a row) and `zoomed` while an area is open, so
+    one rule pauses every turning thing under either: paused, not removed,
+    which is what lets it resume from the same place. The camera then has
+    to aim at where the planet stopped: `route` asks `poseA` for the pose
+    at the turn the sky is painted at, and reads it before it clears what
+    is hot, so the turn cannot run on between the reading and the pause.
+    """
+    css = (STUDY / "orbit.css").read_text()
+    rest = _media(css, "(prefers-reduced-motion: no-preference)")
+    paused = [selectors for selectors, body in _rules(rest) if re.fullmatch(r"\s*animation-play-state:\s*paused;\s*", body)]
+    assert len(paused) == 1, "no single rule pauses the turn"
+    for state in (".stage.lit", ".stage.zoomed"):
+        for selector in TURNING:
+            assert f"{state} {selector}" in paused[0], f"{selector} goes on turning under {state}"
+    gate = _media(css, "(hover: hover) and (pointer: fine)")
+    hot = {selector: body for selectors, body in _rules(gate) for selector in selectors}
+    assert re.search(r"animation:\s*revolve 16s linear infinite paused;", hot.get(".moons", "")), (
+        "a pointed-at ring's own spin is not held between visits, so it would jump back when the pointer leaves"
+    )
+    assert re.fullmatch(r"\s*animation-play-state:\s*running;\s*", hot.get(".body.hot .moons", "x")), "pointing at a planet no longer spins its ring"
+
+    script = (STUDY / "orbit.js").read_text()
+    route = re.search(r"\n    function route\(cut = false\) \{(.*?)\n    \}\n", script, re.DOTALL)
+    assert route, "route() is gone, or is no longer written as one function"
+    aimed = route.group(1)
+    assert "whereNow(want.body)" in aimed, "the camera aims at a planet's resting place, not at where the turn has carried it"
+    focused = aimed.split("const body = whereNow(want.body);", 1)
+    assert len(focused) == 2 and "setHot(null)" in focused[1] and "classList.add('zoomed')" in focused[1], (
+        "route reads where the planet is after it has cleared what is hot: the turn runs on for a moment in between"
+    )
+    where = re.search(r"function whereNow\(id\) \{(.*?)\n    \}", script, re.DOTALL)
+    assert where and "L.poseA(scene, turnNow())" in where.group(1), "whereNow does not ask the layout for the pose at the painted turn"
+    turn = re.search(r"function turnNow\(\) \{(.*?)\n    \}", script, re.DOTALL)
+    assert turn and "getComputedStyle(system).transform" in turn.group(1), "the turn is not read off what is painted"
+
+
+def test_the_turn_is_left_to_the_compositor() -> None:
+    """At rest nothing in the turning group asks for a stroke of fixed width, which is what kept the turn on the main thread.
+
+    The disc, the dots, the ring around a disc and the arcs are stroked
+    with `vector-effect: non-scaling-stroke`, so that the camera's fourfold
+    zoom does not thicken them. Chrome will not run a transform animation
+    on the compositor for a group that holds such a stroke: traced in
+    headless Chrome 159 on 2026-12-23, the turn restyled, laid out and
+    repainted the sky sixty times a second, and with the strokes let go it
+    did none of the three. They are only needed while the camera's scale is
+    not 1. So `aim` keeps `away` on the stage from the moment the camera is
+    sent to a body until its flight home has ended, and one rule, after
+    every rule that asks for the fixed stroke, takes the request back
+    inside the turning group whenever the stage is not `away`.
+
+    The second thing that kept it there was the stage's own scaling. On a
+    window narrower than the scene the stage is scaled by `zoom`, and
+    Chrome runs no transform animation on the compositor inside an SVG
+    whose zoom is not 1 (traced the same day at 1000 px: 60 restyles and
+    120 paints a second, against none at 1440). So the sky undoes the
+    stage's zoom on itself and is scaled by its viewBox instead: it fills
+    the map's box, which is already the scaled size.
+    """
+    rules = _rules((STUDY / "orbit.css").read_text())
+    asking = [i for i, (_, body) in enumerate(rules) if "non-scaling-stroke" in body]
+    home = [i for i, (selectors, _) in enumerate(rules) if selectors == [".stage:not(.away) .system *"]]
+    assert asking, "nothing asks for a fixed stroke any more, so this test guards nothing"
+    assert len(home) == 1, "no single rule lets the turning group's strokes go while the camera is home"
+    assert re.fullmatch(r"\s*vector-effect:\s*none;\s*", rules[home[0]][1]), "the rule does more, or less, than let the strokes go"
+    assert home[0] > max(asking), "a rule after it asks for the fixed stroke again and wins on order"
+
+    script = (STUDY / "orbit.js").read_text()
+    aim = re.search(r"function aim\(transform\) \{(.*?)\n    \}", script, re.DOTALL)
+    assert aim, "aim() is gone"
+    sent, _, back = aim.group(1).partition("return;")
+    assert "if (transform)" in sent and "stage.classList.add('away')" in sent, "sending the camera to a body does not mark the stage away"
+    assert "stage.classList.remove('away')" in back and "flight.finished.then(home" in back, (
+        "the stage stops being away before the flight home has landed, or never does"
+    )
+    assert script.count("classList.add('away')") == 1 and script.count("classList.remove('away')") == 1, "`away` is set somewhere other than aim()"
+
+    css = (STUDY / "orbit.css").read_text()
+    assert re.search(r"zoom:\s*var\(--k, 1\);", _rule(css, ".stage-inner")), "the stage is no longer scaled by zoom: --k, so the sky has nothing to undo"
+    sky = _rule(css, ".sky")
+    assert re.search(r"zoom:\s*calc\(1 / var\(--k, 1\)\);", sky), "the sky keeps the stage's zoom, and its turn goes back to the main thread on a narrow window"
+    assert re.search(r"width:\s*100%;", sky) and re.search(r"height:\s*100%;", sky), "the sky does not fill the map's box, so its viewBox does not scale it to the stage"
+    assert 'viewBox="0 0 ${scene.width} ${scene.height}"' in script, "the sky has no viewBox of the scene's size to be scaled by"
+
+
+def test_the_sky_and_the_names_are_built_to_turn_together() -> None:
+    """Study A's planets are in one group that turns about the centre, and each name in a wrapper that goes with its planet.
+
+    The sky: every planet and every connection between two planets is
+    inside `<g class="system">`, whose origin is the centre; the orbits and
+    the centre are outside it (a circle about the centre looks the same
+    turned). A planet's dots are in `.dots`, which goes round the planet at
+    rest, around `.moons`, which spins under a pointer; both turn about the
+    planet's centre. The words: one `.turn` at the centre holds an
+    `.upright` per planet, set at the planet's offset from the centre, and
+    the name inside it at its offset from the planet, so the three add up
+    to the place the layout gave the name. The side columns and the
+    centre's label are outside `.turn` and do not move. Study B has none of
+    this.
+    """
+    scene = _scenes()["A"]
+    written = _written_markup()
+    sky, words = written["A sky"], written["A at rest"]
+    sun = scene["sun"]
+
+    system = re.search(r'<g class="system" style="transform-origin:([\d.]+)px ([\d.]+)px">(.*)</g>\s*$', sky, re.DOTALL)
+    assert system, "the sky has no group that turns about the centre, or something is drawn after it"
+    assert (float(system.group(1)), float(system.group(2))) == (sun["x"], sun["y"]), "the planets turn about a point that is not the centre"
+    before = sky[: system.start()]
+    assert before.count('class="orbit"') == len(scene["orbits"]) and 'class="sun"' in before, "an orbit or the centre is inside the turning group"
+    assert 'class="body"' not in before and 'class="edge' not in before, "a planet or a connection is outside the turning group"
+    for body in scene["bodies"]:
+        origin = f'transform-origin:{body["x"]:.1f}px {body["y"]:.1f}px'
+        assert re.search(rf'<g class="dots" style="{origin};--orbit:{body["orbit"]}"><g class="moons" style="{origin}">', sky), (
+            f"{body['id']}'s dots are not in a ring that turns about its centre, around the group a pointer spins"
+        )
+
+    turn = re.search(r'<div class="turn" style="left:([\d.]+)px;top:([\d.]+)px">(.*?</a></div>)</div>', words, re.DOTALL)
+    assert turn, "the words have no group that turns about the centre"
+    assert (float(turn.group(1)), float(turn.group(2))) == (sun["x"], sun["y"]), "the names turn about a point that is not the centre"
+    assert 'class="label column"' not in turn.group(3) and "sun-label" not in turn.group(3), "a column or the centre's label is inside the turning group"
+    uprights = re.findall(r'<div class="upright" style="left:(-?[\d.]+)px;top:(-?[\d.]+)px"><a class="label planet-name[^"]*" href="#([\w-]+)"[^>]*style="left:(-?[\d.]+)px;top:(-?[\d.]+)px;', turn.group(3))
+    assert [u[2] for u in uprights] == [b["id"] for b in scene["bodies"]], "not one upright name per planet, in the planets' order"
+    labels = {label["owns"][0]: label for label in scene["labels"] if label["kind"] == "planet"}
+    for (left, top, area, dx, dy), body in zip(uprights, scene["bodies"]):
+        assert abs(sun["x"] + float(left) - body["x"]) < 0.01 and abs(sun["y"] + float(top) - body["y"]) < 0.01, f"{area}'s name does not turn back about its planet's centre"
+        assert abs(body["x"] + float(dx) - labels[area]["x"]) < 0.01 and abs(body["y"] + float(dy) - labels[area]["y"]) < 0.01, f"{area}'s name is not painted where the layout put it"
+
+    assert 'class="system"' not in written["B sky"] and 'class="turn"' not in written["B at rest"], "study B has been given the turn"
+
+
+def test_a_connection_between_areas_never_crosses_the_centres_label() -> None:
+    """The dashed arc from one planet to another bows away from the centre, clear of the centre's label at any turn.
+
+    The arcs turn with the planets and the centre's label does not, so over
+    a turn an arc passes every bearing of the centre: it is clear of the
+    label through all of it exactly when its nearest point to the centre is
+    farther out than the label's farthest corner. Each arc is read off the
+    sky's markup (a quadratic, `M a Q c b`) and walked in 200 steps.
+    """
+    scene = _scenes()["A"]
+    sky = _written_markup()["A sky"]
+    sun = scene["sun"]
+    (label,) = [item for item in scene["labels"] if item["kind"] == "sun"]
+    far = max(((x - sun["x"]) ** 2 + (y - sun["y"]) ** 2) ** 0.5 for x in (label["x"], label["x"] + label["w"]) for y in (label["y"], label["y"] + label["h"]))
+    arcs = re.findall(r'<path class="edge fed" data-ends="([\w-]+) ([\w-]+)" d="M([\d.]+),([\d.]+) Q([\d.]+),([\d.]+) ([\d.]+),([\d.]+)"/>', sky)
+    assert arcs, "the sky draws no connection between two areas, so this test guards nothing"
+    for start, end, *numbers in arcs:
+        ax, ay, cx, cy, bx, by = map(float, numbers)
+        nearest = min(
+            (((1 - t) ** 2 * ax + 2 * t * (1 - t) * cx + t * t * bx - sun["x"]) ** 2 + ((1 - t) ** 2 * ay + 2 * t * (1 - t) * cy + t * t * by - sun["y"]) ** 2) ** 0.5
+            for t in (i / 200 for i in range(201))
+        )
+        assert nearest >= far + CLEAR, f"the arc from {start} to {end} comes within {nearest:.0f} px of the centre, inside its label's {far:.0f} px"
 
 
 def _rules(css: str) -> list[tuple[list[str], str]]:
