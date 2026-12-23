@@ -40,7 +40,14 @@
    * faces, as /fonts.css serves them; it is an estimate, not a guarantee
    * for arbitrary text or for another face. Both layouts break lines and
    * size label boxes with it, and the overlap test trusts the boxes, so it
-   * has to err wide. Where the web fonts have not loaded, a line is painted
+   * has to err wide. The widths are tuned to the copy as it stands and are
+   * re-measured when it changes: on 2026-12-23, after the rewrite in plain
+   * words, the tightest of the 86 lines the two maps draw was `compared`
+   * (the last line of a question, 14 px Geist), painted 65.4 px wide and
+   * estimated 65.9. That line is why the default width, a lowercase
+   * letter's, is 0.58 em; at 0.57 its estimate is 65.1, under what is
+   * painted.
+   * Where the web fonts have not loaded, a line is painted
    * in the theme's fallback (Inter or the system sans, Georgia), which was
    * not measured: a line may then run past its box, and the test cannot
    * see it.

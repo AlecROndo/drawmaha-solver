@@ -29,7 +29,13 @@
   const MAP = root.CONTENT_MAP;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  /* what a reader is told a status means: the proposal's eight words, said plainly */
+  /* what a reader is told a status means: the proposal's eight words, said plainly.
+     A body takes the name of the first word of its status (`statusWord`). Two of
+     the names read alike, "No difference" for LEVEL and "No real change" for
+     NULL, and only the second is printed today: NULL is targeted sampling
+     (1.2% better against a bar of 10%), while LEVEL appears in the data only
+     as the second half of the two wins at equal hands, which print their own
+     `headline`. No status opens with LEVEL or PARKED yet. */
   const STATUS_NAME = {
     win: 'Better', level: 'No difference', null: 'No real change', negative: 'Worse',
     settled: 'Completed', running: 'Running', planned: 'Planned', parked: 'On hold',
@@ -87,7 +93,10 @@
    * run · also compared at the same training time · placebo check passed",
    * or a muted line saying the test is a measurement or has not run. It
    * sits under every result so a one-seed finding never reads like a
-   * three-seed one.
+   * three-seed one. `prereg` is `true` where the win rule was written
+   * down first, or the name of what was ("stop rule"), which is printed
+   * as given in front of "written before the run": it has to be the name
+   * of a thing that can be written down, not a date or a note.
    */
   function rigorStrip(test) {
     const parts = [];

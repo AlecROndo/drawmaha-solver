@@ -47,8 +47,8 @@ the small dot of one experiment, the *floor* or *sun* the 0.068 at the centre.
   entry rather than a popped one (a deep link has nothing behind it to pop),
   so Back after either flies to the body just left.
 - In A the focused planet's moons are its tests; a moon and its row in the
-  pane open one another. In B the pane reads the test, and "grew out of" and
-  "led to" under the planet are links the camera flies along.
+  pane open one another. In B the pane reads the test, and "Follows from" and
+  "Led to" under the planet are links the camera flies along.
 
 ## Files
 
