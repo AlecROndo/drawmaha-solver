@@ -107,7 +107,12 @@ explanatory motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there):
 - the reading pane's fade is delayed 540 ms, so it arrives as the camera lands
   and not over a planet still in flight;
 - the labels' return is delayed 560 ms for the same reason on the way back
-  (`test_the_labels_do_not_return_before_the_camera`);
+  (`test_the_labels_do_not_return_before_the_camera`). By then the in-out
+  curve has the camera 97.4% of the way home, which is nearly and not quite:
+  the zoom stretches a planet's journey to hundreds or thousands of pixels,
+  so the last 2.6% can be tens of pixels, and a label may still touch an
+  arriving planet in the first frames of its fade. It no longer sits on one
+  for the whole flight;
 - a hovered planet's moons revolve at a constant 16 s a turn, on `linear`,
   for as long as it is pointed at.
 
