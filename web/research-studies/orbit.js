@@ -32,10 +32,11 @@
   /* what a reader is told a status means: the proposal's eight words, said plainly.
      A body takes the name of the first word of its status (`statusWord`). Two of
      the names read alike, "No difference" for LEVEL and "No real change" for
-     NULL, and only the second is printed today: NULL is targeted sampling
-     (1.2% better against a bar of 10%), while LEVEL appears in the data only
-     as the second half of the two wins at equal hands, which print their own
-     `headline`. No status opens with LEVEL or PARKED yet. */
+     NULL. In the snapshot of 2026-12-22 that `content-map.js` holds, only the
+     second is printed: NULL is targeted sampling (1.2% better against a bar of
+     10%), while LEVEL appears only as the second half of the two wins at equal
+     hands, which print their own `headline`. No status in that snapshot opens
+     with LEVEL or PARKED. */
   const STATUS_NAME = {
     win: 'Better', level: 'No difference', null: 'No real change', negative: 'Worse',
     settled: 'Completed', running: 'Running', planned: 'Planned', parked: 'On hold',
