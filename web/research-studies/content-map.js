@@ -8,7 +8,10 @@
  *   an area's   `name`, `question` and `blurb`
  *   a test's    `title`, `what` (what was tried), `result` (what happened),
  *               `stats` (up to three headline numbers, each with a label)
- *               and `figures` (the names of the charts that will go there)
+ *               and `figures` (the names of the charts that will go there);
+ *               and `headline` where one status word cannot answer "did it
+ *               work?": a win at equal hands that is a tie at equal training
+ *               time says both halves, and the test file demands it
  *
  * Those words are written to be read without decoding: no metaphor, the
  * proposal's jargon spelled out. `tests/test_research_studies.py` holds them
@@ -620,6 +623,7 @@
    "angle": "sampling",
    "title": "PCS",
    "what": "Public chance sampling. One sampled play-out of the opponent’s whole range at a public situation updates every hand the player could hold there, instead of one play-out per hand.",
+   "headline": "Better at the same number of hands, no better at the same training time",
    "result": "At the same number of hands, exploitability was 77% lower (0.14 against 0.62, all three seeds). At the same training time it was no better, because one PCS iteration costs 9 times a plain one. It would need to cost under 4.5 times to pay off.",
    "stats": [
     {
@@ -781,6 +785,7 @@
    "angle": "variance",
    "title": "VR-MCCFR",
    "what": "A running average of past returns is subtracted from each sampled return, so each sample is less noisy. Run on the table solver.",
+   "headline": "Better at the same number of hands, no better at the same training time",
    "result": "At the same number of hands, exploitability was 9 to 17% lower, in all three seeds. At the same training time it was no better, because each walk takes 20% longer.",
    "stats": [
     {

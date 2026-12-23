@@ -149,7 +149,8 @@ def _shown_words() -> dict[str, str]:
 
     In: nothing. Out: `{place: text}` for the data's display fields (an
     area's name, question and blurb; an experiment's title, description,
-    result, number labels and chart names; the centre's note) and for what
+    result, headline where it has one, number labels and chart names; the
+    centre's note) and for what
     each of the three pages says inside its `<main>`. `line` and `numbers`
     are the proposal's own shorthand, kept as the source the plain words
     were written from, and are not shown. What `orbit.js` writes around
@@ -163,6 +164,8 @@ def _shown_words() -> dict[str, str]:
     for test in data["tests"]:
         for field in ("title", "what", "result"):
             shown[f"{test['id']}.{field}"] = test[field]
+        if "headline" in test:
+            shown[f"{test['id']}.headline"] = test["headline"]
         for i, stat in enumerate(test.get("stats", [])):
             shown[f"{test['id']}.stats[{i}]"] = stat["label"]
         for i, name in enumerate(test.get("figures", [])):
@@ -228,6 +231,29 @@ def test_what_the_script_writes_is_literal() -> None:
     for place, text in written.items():
         word = _says_a_metaphor(text)
         assert word is None, f"{place} says {word!r}: {text!r}"
+
+
+def test_a_win_with_a_second_half_says_both() -> None:
+    """A status that opens WIN and goes on to name a tie, a null or a loss is two results, and the pane says both.
+
+    A body's colour and its one-word name are keyed on the first status
+    word, so "WIN at equal hands, LEVEL at equal clock" is drawn and named
+    as a win. Over the result the pane must not stop there: "Better" alone
+    hides the half that decides whether the method is worth running. The
+    words for both halves are the test's own `headline` in the data, where
+    this can demand them, and not a match on how the status happens to
+    phrase its second half, which fell back to "Better" without a word if
+    the phrase was edited.
+    """
+    data = _content_map()
+    written = _written_words()
+    for test in data["tests"]:
+        status = test["status"].upper()
+        if not (status.startswith("WIN") and re.search(r"\b(LEVEL|NULL|NEGATIVE)\b", status)):
+            continue
+        assert test.get("headline"), f"{test['id']} is {test['status']!r} and has no headline that says both halves"
+        for place in (f"A #{test['angle']}", f"B #{test['id']}"):
+            assert test["headline"] in written[place], f"{place} does not print {test['id']}'s headline"
 
 
 # -------------------------------------------------------------- the layout

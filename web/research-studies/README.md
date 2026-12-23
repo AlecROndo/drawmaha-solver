@@ -54,7 +54,7 @@ the small dot of one experiment, the *floor* or *sun* the 0.068 at the centre.
 
 | File | Owns |
 |---|---|
-| `content-map.js` | the data: seven angles, 27 tests. A snapshot of the content-map proposal of 2026-12-22, plus the plain words a reader is shown: an angle's `name`, `question` and `blurb`; a test's `title`, `what` (what was tried), `result` (what happened), `stats` (up to three numbers, each with a label) and `figures` (the charts that will go there). |
+| `content-map.js` | the data: seven angles, 27 tests. A snapshot of the content-map proposal of 2026-12-22, plus the plain words a reader is shown: an angle's `name`, `question` and `blurb`; a test's `title`, `what` (what was tried), `result` (what happened), `stats` (up to three numbers, each with a label) and `figures` (the charts that will go there); and a `headline` on the two tests that are better at the same number of hands and no better at the same training time, which the pane prints over the result in place of the one status word. |
 | `layout.js` | where everything sits. Pure geometry, no DOM; returns a Scene of bodies and label boxes in stage pixels for either study. |
 | `orbit.js` | draws a Scene, moves the camera, writes the reading pane, follows the hash. |
 | `orbit.css` | the stage and its motion, on top of `/theme.css`. |
@@ -68,7 +68,8 @@ the small dot of one experiment, the *floor* or *sun* the 0.068 at the centre.
   planet sizes are `14 + 5.5 × tests` (A) and `B.radius` by verdict (B).
 - **Where the camera lands**: `FOCUS` in `orbit.js`.
 - **Copy**: an angle's `name`, `question` and `blurb`; a test's `title`,
-  `what`, `result`, `stats` and `figures`, all in `content-map.js`. A test's
+  `what`, `result`, `stats`, `figures` and (where it has one) `headline`, all
+  in `content-map.js`. A test's
   `line` and `numbers` are the proposal's shorthand, kept as the source the
   plain words were written from, and are not shown.
 

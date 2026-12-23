@@ -65,16 +65,18 @@
 
   /**
    * The one-line answer to "did it work?" for a test.
-   * In: a test. Out: its status in plain words. The two tests that won at
-   * equal hands and tied at equal training time say both halves, because
-   * "Better" alone would hide the half that decides whether it is worth
-   * running.
+   * In: a test. Out: its `headline` where the data gives one, else its
+   * status in plain words. A status is drawn and named by its first word,
+   * and the two tests that won at equal hands and tied at equal training
+   * time need both halves said: "Better" alone would hide the half that
+   * decides whether it is worth running. Those words are the test's own,
+   * in `content-map.js`, and not a match on how the status phrases its
+   * second half, which went back to "Better" in silence if the phrase was
+   * edited; `test_a_win_with_a_second_half_says_both` refuses a WIN that
+   * goes on to name a tie, a null or a loss and carries no headline.
    */
   function headline(test) {
-    if (/equal hands/i.test(test.status) && /equal clock/i.test(test.status)) {
-      return 'Better at the same number of hands, no better at the same training time';
-    }
-    return STATUS_NAME[L.statusWord(test.status)];
+    return test.headline || STATUS_NAME[L.statusWord(test.status)];
   }
 
   /* --------------------------------------------------------- the reading pane */
