@@ -266,11 +266,11 @@
   inset: 0;
   /* the layer covers the sky; only the words themselves take the pointer */
   pointer-events: none;
-  /* stepping back out: the labels stand at their resting places, so they
-     wait until the camera has brought the planets nearly home before they
-     return: at 560 of its 700 ms the in-out curve is 97% of the way, not
-     all of it, so a label can still brush an arriving planet as it fades in */
-  transition: opacity 200ms var(--ease-out) 560ms;
+  /* stepping back out: the labels stand at their resting places, so their
+     fade starts when the camera lands and not before. Any head start put a
+     label's paper on a planet still arriving (at 560 of 700 ms the in-out
+     curve is 97% home, and the zoom makes the last 3% tens of pixels). */
+  transition: opacity 200ms var(--ease-out) var(--t-camera);
 }
 
 .words .label {

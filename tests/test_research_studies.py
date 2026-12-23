@@ -92,7 +92,7 @@ def test_the_pages_link_the_theme(page: str) -> None:
 def test_a_page_says_its_numbers_are_quoted(page: str) -> None:
     """A number here is quoted from a proposal, not read from a committed grade: the page says so."""
     html = (STUDY / page).read_text()
-    assert "quoted from the content-map proposal" in html
+    assert "quoted from the research summary" in html
 
 
 # ---------------------------------------------------------------- the data
@@ -392,7 +392,6 @@ def test_the_floor_is_smaller_than_every_planet_and_everything_is_named(which: s
 # line fails the test, the way a ghost in `EXPLANATORY` does.
 SLOW_ON_PURPOSE = {
     "--t-camera: 700ms": "the camera's flight to a body: a thing moving while on screen that says where you went",
-    "200ms var(--ease-out) 560ms": "the labels wait until the camera is nearly home (97% of the way) before they return",
     "260ms var(--ease-out) 540ms": "the pane's fade is delayed so it arrives as the 700 ms camera lands",
     "visibility 0s 540ms": "the same delay, on the pane's visibility",
     "revolve 16s linear infinite": "a hovered planet's moons revolve at a constant rate for as long as it is pointed at",
@@ -446,31 +445,24 @@ def test_the_labels_do_not_return_before_the_camera() -> None:
     """Stepping back out: the labels stand at their resting places, so they wait for the planets.
 
     Returning at once put every label, with its paper backing, on top of
-    planets still in flight (reported 2026-12-23). The labels' fade may
-    start only once three quarters of the camera's time has passed. On the
-    theme's in-out curve, cubic-bezier(0.77, 0, 0.175, 1), that is 95.6% of
-    the way home; at the 560 ms of 700 the sheet uses it is 97.4%, and 40 ms
-    on, when the fade is two-thirds done, 98.8%.
-
-    That is nearly home, not home. What is left is a share of each planet's
-    whole journey, and the zoom makes a journey long: stepping back from the
-    area with one experiment (radius 14 + 5.5 = 19.5, drawn at 104, so
-    enlarged 5.3 times) a planet 400 px away has about 4.3 × 400 = 1,700 px
-    to come, and 2.6% of that is some 45 px. So in the first frames of its
-    fade a label's paper can still touch a planet that is arriving; it no
-    longer sits on one for the length of the flight. Waiting out the
-    camera's whole time would end that as well, and keep the words away
-    for longer.
+    planets still in flight (reported 2026-12-23). A fixed head start was
+    tried first: at 560 of the camera's 700 ms the in-out curve is 97.4% of
+    the way home, and the zoom makes a planet's journey long enough that the
+    last 2.6% is tens of pixels, so a label still touched an arriving planet
+    in every flight back. The labels' fade therefore starts when the camera
+    lands and not before: its delay is the camera's own duration, by name,
+    so the two cannot drift apart.
     """
     bare = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
-    camera = float(re.search(r"--t-camera:\s*(\d+)ms", bare).group(1))
     rule = re.search(r"\n\.words\s*\{([^}]*)\}", bare)
     assert rule, "no .words rule"
-    transition = re.search(r"transition:\s*opacity\s+\d+ms\s+[^;]*?\s(\d+)ms\s*;", rule.group(1))
-    assert transition, "the labels' return has no delay"
-    assert float(transition.group(1)) >= 0.75 * camera, f"the labels return {transition.group(1)} ms into a {camera:.0f} ms flight"
+    assert re.search(r"transition:\s*opacity\s+\d+ms\s+var\(--ease-out\)\s+var\(--t-camera\)\s*;", rule.group(1)), (
+        "the labels' return must be delayed by var(--t-camera), the camera's whole flight"
+    )
     leaving = re.search(r"\.stage\.zoomed \.words\s*\{([^}]*)\}", bare)
-    assert leaving and not re.search(r"\d+ms\s+\w[^;]*\s\d+ms", leaving.group(1)), "the labels must leave at once, with no delay"
+    assert leaving and "var(--t-camera)" not in leaving.group(1) and not re.search(r"\d+ms\s+\w[^;]*\s\d+ms", leaving.group(1)), (
+        "the labels must leave at once, with no delay"
+    )
 
 
 @pytest.mark.parametrize("selector", PRESSABLES)

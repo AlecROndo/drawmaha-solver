@@ -18,7 +18,8 @@ The drawing is a solar system; the words are not. A reader is shown a
 "the same number of hands" and "the same training time". The page never asks
 them to decode a planet, a moon, a floor, an angle or a clock: Alec's note on
 the first version was that he spent more time working out the metaphors than
-reading. Two tests refuse those words wherever a reader would meet them, in
+reading. The pages call the content-map proposal "the research summary",
+the one name a reader sees for it. Two tests refuse those words wherever a reader would meet them, in
 either study: `test_the_words_are_literal` reads the data's display fields and
 what the three pages say, and `test_what_the_script_writes_is_literal` runs
 the functions in `orbit.js` that write the map and the reading pane (under
@@ -38,8 +39,8 @@ the small dot of one experiment, the *floor* or *sun* the 0.068 at the centre.
   pointed at.
 - A click is a link: the camera flies to the body over 700 ms, the words
   leave first and the reading pane arrives as the camera lands. On the way
-  back the labels wait until the camera is nearly home: they stand at their
-  resting places, and returning at once put them on top of planets still in
+  back the labels wait until the camera has landed: they stand at their
+  resting places, and any head start put them on top of planets still in
   flight. The hash
   names what is focused (`a.html#sampling`, `a.html#pcs`, `b.html#pcs`), so
   the browser's back button returns and a deep link arrives already focused.
@@ -100,19 +101,17 @@ were not measured, and a line may run past the box the test checked.
 
 The study's sheet is not on the enforced list. It follows the standard, and
 `tests/test_research_studies.py` holds it to that, with four named pieces of
-explanatory motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there):
+explanatory motion that run past the chrome's 300 ms (the first three are
+`SLOW_ON_PURPOSE` there; the labels' delay is the camera's token, by name):
 
 - the camera runs 700 ms on `--ease-in-out`: it is a thing moving while on
   screen, and it says where you went;
 - the reading pane's fade is delayed 540 ms, so it arrives as the camera lands
   and not over a planet still in flight;
-- the labels' return is delayed 560 ms for the same reason on the way back
-  (`test_the_labels_do_not_return_before_the_camera`). By then the in-out
-  curve has the camera 97.4% of the way home, which is nearly and not quite:
-  the zoom stretches a planet's journey to hundreds or thousands of pixels,
-  so the last 2.6% can be tens of pixels, and a label may still touch an
-  arriving planet in the first frames of its fade. It no longer sits on one
-  for the whole flight;
+- the labels' return is delayed by the camera's whole flight
+  (`var(--t-camera)`), so their fade starts when the camera lands
+  (`test_the_labels_do_not_return_before_the_camera`). A 560 ms head start
+  was tried and still let a label touch an arriving planet;
 - a hovered planet's moons revolve at a constant 16 s a turn, on `linear`,
   for as long as it is pointed at.
 
