@@ -11,7 +11,7 @@ matter of taste, and this file holds them.
 - **Nothing overlaps.** The first round of concepts failed on exactly this:
   labels on labels, lines through words, a centre bigger than the planets.
   A label is held clear of every other label and of every other body out to
-  its moons, by more than the paper halo the page paints around the words.
+  its moons.
   The layout is a pure module, so the boxes it hands the page can be checked
   here, before a browser is opened. That check runs the module under Node
   and is skipped where Node is absent, so the default suite needs nothing new.
@@ -286,11 +286,10 @@ def _boxes_intersect(a: dict, b: dict, pad: float = 2.0) -> bool:
     )
 
 
-# The page paints 6 px of paper around a label so no orbit runs through its
-# words (`.label { outline: 6px }` in orbit.css). A body closer than that
-# would be painted over, so a label keeps this far from everything.
-HALO = 6.0
-CLEAR = HALO + 2.0
+# Clear paper between a label's words and any body that is not its own. A
+# label has no backing of its own (the rings run behind the words), so this
+# is only the gap that keeps a word from touching a planet or a dot.
+CLEAR = 8.0
 
 
 def _reach(body: dict) -> float:
@@ -444,28 +443,68 @@ def test_nothing_runs_past_300_ms_without_a_reason() -> None:
     assert used == set(SLOW_ON_PURPOSE), f"SLOW_ON_PURPOSE names motion that is gone: {sorted(set(SLOW_ON_PURPOSE) - used)}"
 
 
-def test_the_labels_do_not_return_before_the_camera() -> None:
-    """Stepping back out: the labels stand at their resting places, so they wait for the planets.
+def _rule(css: str, selector: str) -> str:
+    """The declarations of the rule whose selector is exactly `selector`, comments stripped.
 
-    Returning at once put every label, with its paper backing, on top of
-    planets still in flight (reported 2026-12-23). A fixed head start was
-    tried first: at 560 of the camera's 700 ms the in-out curve is 97.4% of
-    the way home, and the zoom makes a planet's journey long enough that the
-    last 2.6% is tens of pixels, so a label still touched an arriving planet
-    in every flight back. The labels' fade therefore starts when the camera
-    lands and not before: its delay is the camera's own duration, by name,
-    so the two cannot drift apart.
+    In: a stylesheet and a selector as written at the start of a line. Out:
+    the text between its braces. Fails by name when the rule is gone, so a
+    renamed class cannot turn a check into a pass.
     """
-    bare = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
-    rule = re.search(r"\n\.words\s*\{([^}]*)\}", bare)
-    assert rule, "no .words rule"
-    assert re.search(r"transition:\s*opacity\s+\d+ms\s+var\(--ease-out\)\s+var\(--t-camera\)\s*;", rule.group(1)), (
-        "the labels' return must be delayed by var(--t-camera), the camera's whole flight"
+    bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    match = re.search(r"(?:^|\n)" + re.escape(selector) + r"\s*\{([^}]*)\}", bare)
+    assert match, f"no rule for {selector}"
+    return match.group(1)
+
+
+def test_the_labels_ride_the_camera() -> None:
+    """A label belongs to its planet, so it travels with it.
+
+    Two earlier versions kept the labels still: they faded in at their
+    resting places, first early (on top of planets still in flight), then
+    late (rigid, and popping in after the map had already arrived; Alec,
+    2026-12-23: "the boxes are rigid in place and don't move and adapt as
+    it zooms out"). The words layer now takes the world's own transform on
+    the camera's own timing, so every label keeps its place beside its
+    planet at every frame, in and out, and can never be on top of one: a
+    uniform scale and shift keeps apart what was apart at rest.
+    """
+    css = (STUDY / "orbit.css").read_text()
+    camera = r"transform\s+var\(--t-camera\)\s+var\(--ease-in-out\)"
+    assert re.search(camera, _rule(css, ".world")), "the world's transform is not on the camera's timing"
+    words = _rule(css, ".words")
+    assert re.search(camera, words), "the labels' transform is not on the camera's timing"
+    assert re.search(r"transform-origin:\s*0 0", words), "the labels scale about a different point than the world"
+    assert re.search(camera, _rule(css, ".stage.zoomed .words")), "going in, the labels stop riding the camera"
+    script = (STUDY / "orbit.js").read_text()
+    aim = re.search(r"function aim\(transform\) \{(.*?)\n    \}", script, re.DOTALL)
+    assert aim and "world.style.transform = transform" in aim.group(1) and "words.style.transform = transform" in aim.group(1), (
+        "one function must give the world and the labels the same transform"
     )
-    leaving = re.search(r"\.stage\.zoomed \.words\s*\{([^}]*)\}", bare)
-    assert leaving and "var(--t-camera)" not in leaving.group(1) and not re.search(r"\d+ms\s+\w[^;]*\s\d+ms", leaving.group(1)), (
-        "the labels must leave at once, with no delay"
-    )
+    assert len(re.findall(r"\.style\.transform\s*=", script)) == 2, "a transform is set outside aim(), so the two can drift apart"
+
+
+def test_a_label_paints_nothing_behind_its_words() -> None:
+    """The rings run unbroken: a label has no backing to cut them (Alec, 2026-12-23)."""
+    css = (STUDY / "orbit.css").read_text()
+    for selector in (".label", ".label.sun-label"):
+        bare = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+        match = re.search(r"(?:^|\n)" + re.escape(selector) + r"\s*\{([^}]*)\}", bare)
+        if match:
+            assert "background" not in match.group(1) and "outline" not in match.group(1), f"{selector} paints behind its words"
+
+
+def test_an_area_is_pale_and_an_experiment_is_solid() -> None:
+    """Study A's two levels read apart by fill: the parent pale with an edge, the children solid.
+
+    Both were ink, so a research area and a completed experiment looked
+    like the same kind of thing at two sizes (Alec, 2026-12-23: "the
+    hierarchies in the planets still feel unclear").
+    """
+    css = (STUDY / "orbit.css").read_text()
+    area = _rule(css, ".stage[data-layout='A'] .disc")
+    assert re.search(r"fill:\s*var\(--paper-[23]\)", area), "study A's area disc is not a pale fill"
+    assert "stroke:" in area, "study A's area disc has no edge"
+    assert re.search(r"fill:\s*var\(--ink\)", _rule(css, ".moon")), "an experiment's dot is not solid ink by default"
 
 
 @pytest.mark.parametrize("selector", PRESSABLES)

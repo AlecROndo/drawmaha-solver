@@ -36,15 +36,24 @@ reader sees for it.
 ## What both do
 
 - The 0.068 floor is at the centre and is smaller than every planet.
+- In A the two levels read apart by fill: a research area is a pale disc with
+  an edge, and the experiments that belong to it are the solid dots on the
+  ring around it, coloured by result. Ink on both made an area and a
+  completed experiment look like one kind of thing at two sizes.
+- A label has no backing: the rings run unbroken behind the words. (A paper
+  backing was tried to keep lines out of the text; it cut gaps in the rings
+  that read as a mistake.)
 - Every angle states its question and names its tests at rest, on the diagram.
 - A pointer makes a body answer: it swells and settles, the rest recedes, and
   its connections draw themselves. In A a planet's moons revolve while it is
   pointed at.
-- A click is a link: the camera flies to the body over 700 ms, the words
-  leave first and the reading pane arrives as the camera lands. On the way
-  back the labels wait until the camera has landed: they stand at their
-  resting places, and any head start put them on top of planets still in
-  flight. The hash
+- A click is a link: the camera flies to the body over 700 ms and the reading
+  pane arrives as it lands. The labels ride the camera: they take the same
+  transform as the planets, so each stays beside its own planet through
+  every frame, fading out on the way in and back in on the way home. (Two
+  earlier versions kept the labels still and faded them in at their resting
+  places: first early, on top of planets still in flight, then late, rigid
+  and popping in after the map had arrived.) The hash
   names what is focused (`a.html#sampling`, `a.html#pcs`, `b.html#pcs`), so
   the browser's back button returns and a deep link arrives already focused.
   Escape and the "←" link return to the whole map too, as a new history
@@ -103,19 +112,15 @@ were not measured, and a line may run past the box the test checked.
 ## Motion, against `web/DESIGN.md`
 
 The study's sheet is not on the enforced list. It follows the standard, and
-`tests/test_research_studies.py` holds it to that, with four named pieces of
-explanatory motion that run past the chrome's 300 ms (the camera, the pane
-and the moons are `SLOW_ON_PURPOSE` there; the labels' delay is the camera's
-token, by name, and has its own test):
+`tests/test_research_studies.py` holds it to that, with three named pieces of
+explanatory motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there):
 
 - the camera runs 700 ms on `--ease-in-out`: it is a thing moving while on
-  screen, and it says where you went;
+  screen, and it says where you went. The labels' transform runs on the same
+  token and curve (`test_the_labels_ride_the_camera`), because they are part
+  of what the camera moves;
 - the reading pane's fade is delayed 540 ms, so it arrives as the camera lands
   and not over a planet still in flight;
-- the labels' return is delayed by the camera's whole flight
-  (`var(--t-camera)`), so their fade starts when the camera lands
-  (`test_the_labels_do_not_return_before_the_camera`). A 560 ms head start
-  was tried and still let a label touch an arriving planet;
 - a hovered planet's moons revolve at a constant 16 s a turn, on `linear`,
   for as long as it is pointed at.
 

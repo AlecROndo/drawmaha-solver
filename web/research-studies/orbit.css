@@ -10,8 +10,10 @@
  *           in study A its moons begin to revolve. Gated to pointers that
  *           can hover.
  *   click   the camera, which is the world group's transform, flies to the
- *           body over 700 ms on the theme's in-out curve; the words leave
- *           first and the reading pane arrives as the camera lands.
+ *           body over 700 ms on the theme's in-out curve. The words take
+ *           the same transform, so they travel with their planets, fading
+ *           out on the way in and back in on the way home; the reading
+ *           pane arrives as the camera lands.
  *
  * Both are explanatory motion in web/DESIGN.md's sense (they say where you
  * are and where you went), so the camera may run past the chrome's 300 ms.
@@ -240,6 +242,21 @@
   stroke-dasharray: none;
 }
 
+/* study A's two levels: a research area is a pale disc with an edge, the
+   experiments that belong to it are the solid dots on the ring around it.
+   Ink on both made an area and a completed experiment look like one kind
+   of thing at two sizes. */
+.stage[data-layout='A'] .disc {
+  fill: var(--paper-3);
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.stage[data-layout='A'] .on-planet {
+  color: var(--ink);
+}
+
 .moon-ring {
   fill: none;
   stroke: var(--rule-2);
@@ -266,11 +283,14 @@
   inset: 0;
   /* the layer covers the sky; only the words themselves take the pointer */
   pointer-events: none;
-  /* stepping back out: the labels stand at their resting places, so their
-     fade starts when the camera lands and not before. Any head start put a
-     label's paper on a planet still arriving (at 560 of 700 ms the in-out
-     curve is 97% home, and the zoom makes the last 3% tens of pixels). */
-  transition: opacity 200ms var(--ease-out) var(--t-camera);
+  /* the labels ride the camera: the layer takes the world's transform
+     (orbit.js sets both at once) on the world's timing, so a label stays
+     beside its planet through every frame of a flight. Coming back they
+     fade in as they travel home. */
+  transform-origin: 0 0;
+  transition:
+    transform var(--t-camera) var(--ease-in-out),
+    opacity 300ms var(--ease-out) 150ms;
 }
 
 .words .label {
@@ -282,9 +302,6 @@
   display: block;
   color: inherit;
   text-decoration: none;
-  /* the halo: paper behind the words, so an orbit never runs through one */
-  background: var(--paper);
-  outline: 6px solid var(--paper);
 }
 
 .label span {
@@ -385,10 +402,6 @@
   color: var(--accent);
 }
 
-.label.sun-label {
-  outline-width: 2px;
-}
-
 .sun-label span {
   left: 50%;
   transform: translateX(-50%);
@@ -431,8 +444,10 @@
 
 .stage.zoomed .words {
   opacity: 0;
-  /* going in, they leave at once */
-  transition: opacity 120ms ease;
+  /* going in, they fade as they are carried off with their planets */
+  transition:
+    transform var(--t-camera) var(--ease-in-out),
+    opacity 200ms ease;
 }
 
 .stage.zoomed .words .label {
@@ -901,6 +916,21 @@
   color: var(--ink-3);
 }
 
+/* the legend's sample of a research area: the pale disc and its edge, small */
+.area-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper-3);
+  border: 1px solid var(--ink-3);
+}
+
+.legend-row .legend-group {
+  color: var(--ink-2);
+  margin-left: 12px;
+}
+
 .legend-row span {
   display: inline-flex;
   align-items: center;
@@ -1015,8 +1045,9 @@
   .world {
     transition: none;
   }
-  /* the camera cuts, so there is nothing for the labels to wait for */
-  .words {
+  /* the camera cuts, and the labels cut with it */
+  .words,
+  .stage.zoomed .words {
     transition: opacity 200ms ease;
   }
   .disc {

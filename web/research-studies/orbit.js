@@ -10,7 +10,8 @@
  *
  *   the sky    an SVG whose single group, the world, holds orbits, the floor
  *              and the bodies. The camera is that group's transform.
- *   the words  HTML over the sky: a label block per body or per angle, one
+ *   the words  HTML over the sky, moved by the same camera: a label block
+ *              per body or per angle, one
  *              element per line at the offsets the layout computed.
  *   the focus  what the camera lands on: what is written on the planet, and
  *              the reading pane beside it.
@@ -341,6 +342,7 @@
       <div class="focus" aria-live="polite"></div>
     </div>`;
     const world = stage.querySelector('.world');
+    const words = stage.querySelector('.words');
     const focus = stage.querySelector('.focus');
     const all = (selector) => [...stage.querySelectorAll(selector)];
 
@@ -405,7 +407,7 @@
      * pane and not through two dozen links that cannot be seen.
      */
     function fence(zoomed) {
-      stage.querySelector('.words').inert = zoomed;
+      words.inert = zoomed;
       all('.body').forEach((el) => {
         if (zoomed && !el.classList.contains('focused')) el.setAttribute('tabindex', '-1');
         else el.removeAttribute('tabindex');
@@ -426,6 +428,19 @@
       const at = document.activeElement;
       if (!at || at === document.body) return false;
       return focus.contains(at) || !stage.contains(at);
+    }
+
+    /**
+     * Point the camera.
+     * In: a CSS transform, or '' for the whole map. The world and the words
+     * over it take the same one, on the same timing (orbit.css), so a label
+     * keeps its place beside its planet at every frame of a flight. Setting
+     * either without the other is what made the labels sit still while the
+     * map moved under them.
+     */
+    function aim(transform) {
+      world.style.transform = transform;
+      words.style.transform = transform;
     }
 
     let seq = 0;
@@ -470,7 +485,7 @@
       all('.body.focused').forEach((el) => el.classList.remove('focused'));
       if (!want) {
         stage.classList.remove('zoomed', 'travelling');
-        world.style.transform = '';
+        aim('');
         all('.moon.open, .moon.hot').forEach((m) => m.classList.remove('open', 'hot'));
         fence(false);
         focusedId = null;
@@ -486,7 +501,7 @@
       setHot(null);
       const body = bodyAt[want.body];
       const scale = f.r / body.r;
-      world.style.transform = `translate(${(f.x - scale * body.x).toFixed(2)}px, ${(f.y - scale * body.y).toFixed(2)}px) scale(${scale.toFixed(4)})`;
+      aim(`translate(${(f.x - scale * body.x).toFixed(2)}px, ${(f.y - scale * body.y).toFixed(2)}px) scale(${scale.toFixed(4)})`);
       const flying = stage.classList.contains('zoomed') && focusedId !== want.body;
       stage.classList.add('zoomed');
       stage.classList.toggle('travelling', flying && !cut);
