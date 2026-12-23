@@ -26,14 +26,14 @@ What an app may transcribe is **rules arithmetic**: payoffs, the betting grammar
 | `rung0-viz` | `/rung0` | regret matching learning rock-paper-scissors live | none needed; the 63-line ledger is small enough to port safely |
 | `rung1-viz` | `/rung1` | Kuhn's twelve information sets converging, plus the Exploit tab | `kuhn-analysis --json`, copied into `src/data/`; Exploit posts to `kuhn-exploit-server` |
 | `rung2-viz` | `/rung2` | Leduc's solve on a timeline, a playable table, an exploit tab | `leduc-analysis --json`; `leduc-exploit-server` |
-| `rung3-viz` | `/research`, `/learn`, `/play`, `/rung3` | the research publication, the Learn range interface and the trainer | copies of `figures/rung3/` and `figures/rung4/` under `src/data/`; the deal pack under `public/deals/` |
+| `rung3-viz` | `/mini-drawmaha`, `/learn`, `/play`, `/rung3` | the research publication, the Learn range interface and the trainer | copies of `figures/rung3/` and `figures/rung4/` under `src/data/`; the deal pack under `public/deals/` |
 | `solver-viz` | `/solver` | the range explorer: mini-drawmaha exactly, full Drawmaha with an illustrative policy | three exports under `public/mini*/` written by `minidraw-ranges` |
 
 ### `rung3-viz`: one app, three tabs
 
-The tab comes from the path (`/research`, `/learn`, `/play`) or, at `/rung3`, from the hash. `parseLocation` in `src/learn.ts` reads it.
+The tab comes from the path (`/mini-drawmaha`, `/learn`, `/play`) or, at `/rung3`, from the hash. `parseLocation` in `src/learn.ts` reads it. `/research` opened the Research tab until 2026-12-23; it is the research map now, a static page under `web/research-studies/`, and no longer reaches this app.
 
-- **Research** is a publication, not a dashboard: a masthead whose results strip computes its three numbers from the data, a contents rail with scroll-spy, nine chapters and Methods. Its numbers come from exactly three modules, `src/research.ts`, `src/deep.ts` and `src/reach.ts`, each with a vitest file that pins what the prose quotes.
+- **Research**, the write-up "Mini-drawmaha, solved" at `/mini-drawmaha`, is a publication, not a dashboard: a masthead whose results strip computes its three numbers from the data, a contents rail with scroll-spy, nine chapters and Methods. Its numbers come from exactly three modules, `src/research.ts`, `src/deep.ts` and `src/reach.ts`, each with a vitest file that pins what the prose quotes.
 - **Learn** is `/solver`'s mini-drawmaha range interface, *imported* from `../solver-viz/src/ui/MiniRange.tsx`, not copied. A change to the range interface is made in `solver-viz` and shows up here.
 - **Play** deals from the pack written by `uv run minidraw-deals`: 600 deals in six chunks, each carrying the shipped strategy's mix at every node either player can reach. The bot is the release `deal_pack.PACK_RELEASE` names, which is the Deep CFR exact average from the ÷ √pot arm at iteration 200.
 

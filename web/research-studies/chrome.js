@@ -1,13 +1,17 @@
 /*
- * chrome.js — the site's top bar and footer, for the three study pages.
+ * chrome.js — the site's top bar and footer, for the three pages here: the
+ * research map (`a.html`, the site's Research page at `/research`), study B
+ * and the page that sets the two side by side.
  *
- * The product pages get this markup written into them by
- * `scripts/site/make_static_pages.py`; a study is hand-written HTML, so the
- * three pages here would each carry a copy that goes stale when the nav
- * changes. Instead each page leaves an empty `<header class="top">` and
- * `<footer>` and this file fills them, once, from the one copy below (taken
- * from the generator's output on 2026-12-22), then starts the two chips the
- * way every page does. If the nav or the footer changes, change it here.
+ * The other static pages get this markup written into them by
+ * `scripts/site/make_static_pages.py`; these are hand-written HTML, so the
+ * three would each carry a copy that goes stale when the nav changes.
+ * Instead each page leaves an empty `<header class="top">` and `<footer>`
+ * and this file fills them, once, from the one copy below, then starts the
+ * two chips the way every page does. Research is the current item on all
+ * three. If the nav or the footer changes in `site.tsx`, change it here:
+ * `test_the_map_pages_chrome_is_the_sites` holds every link of this copy,
+ * label and destination, to that file.
  */
 (function () {
   'use strict';
@@ -45,7 +49,7 @@
       <div>
         <h4>Research</h4>
         <ul>
-          <li><a href="/research">Mini-drawmaha, solved</a></li>
+          <li><a href="/mini-drawmaha">Mini-drawmaha, solved</a></li>
           <li><a href="/learn">Learn</a></li>
           <li><a href="/benchmarks">Benchmarks</a></li>
           <li><a href="https://github.com/AlecROndo/drawmaha-solver/blob/main/paper/drawmaha-ml-survey.pdf">ML survey (PDF)</a></li>
@@ -71,7 +75,7 @@
    * Fill the page's empty top bar and footer and start the chips.
    * In: nothing; reads `header.top` and `footer` from the document and
    * `mountChip` from /chip.js. Out: nothing. Called at the end of each
-   * study page; without it the page has no way home.
+   * of the three pages; without it the page has no way home.
    */
   function write() {
     document.querySelector('header.top').innerHTML = TOP;

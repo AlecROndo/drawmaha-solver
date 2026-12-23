@@ -53,6 +53,10 @@
     },
     {
       "source": "/research",
+      "destination": "/research-studies/a.html"
+    },
+    {
+      "source": "/mini-drawmaha",
       "destination": "/rung3/index.html"
     },
     {

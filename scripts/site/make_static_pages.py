@@ -647,7 +647,7 @@ FOOTER = f"""<footer>
       <div>
         <h4>Research</h4>
         <ul>
-          <li><a href="/research">Mini-drawmaha, solved</a></li>
+          <li><a href="/mini-drawmaha">Mini-drawmaha, solved</a></li>
           <li><a href="/learn">Learn</a></li>
           <li><a href="/benchmarks">Benchmarks</a></li>
           <li><a href="{REPO}/blob/main/paper/drawmaha-ml-survey.pdf">ML survey (PDF)</a></li>
@@ -910,9 +910,9 @@ def home() -> str:
   </div>
   <div class="split-main">
     <table class="hair index"><tbody>
-      <tr><td class="when num">{RESEARCH_DATES["write-up"]}</td><td><a class="title" href="/research">Mini-drawmaha, solved</a><span>Linear CFR grades {g3(LCFR[-1][1])} at {hands(LCFR[-1][0])} hands per seat, against {g3(cfrplus)} and {g3(dcfr)} for the two rules that drop negative regret; a Deep CFR run leads the table to {hands(LEAD_HANDS)} hands per seat.</span></td><td class="kind">Write-up</td></tr>
-      <tr><td class="when num">{RESEARCH_DATES["endpoint"]}</td><td><a class="title" href="/research#ch-05">The table passes the net</a><span>The ÷ pot network grades {g3(net_lead)} at {hands(LEAD_HANDS)} hands per seat and {g3(DEEP[-1][1])} at {hands(DEEP_HANDS)}; the table, at {g3(lcfr_lead)} and then {g3(LCFR[-1][1])}, passes it between the two marks. One seed.</span></td><td class="kind">Chapter</td></tr>
-      <tr><td class="when num">{RESEARCH_DATES["pot"]}</td><td><a class="title" href="/research#ch-06">√pot targets train a better net</a><span>{g3(SQRT[-1][1])} against {g3(raw_at_pot)} undivided at {hands(POT_HANDS)} hands per seat, same network, same steps; dividing by the whole pot gives {g3(pot_one_at_pot)}.</span></td><td class="kind">Chapter</td></tr>
+      <tr><td class="when num">{RESEARCH_DATES["write-up"]}</td><td><a class="title" href="/mini-drawmaha">Mini-drawmaha, solved</a><span>Linear CFR grades {g3(LCFR[-1][1])} at {hands(LCFR[-1][0])} hands per seat, against {g3(cfrplus)} and {g3(dcfr)} for the two rules that drop negative regret; a Deep CFR run leads the table to {hands(LEAD_HANDS)} hands per seat.</span></td><td class="kind">Write-up</td></tr>
+      <tr><td class="when num">{RESEARCH_DATES["endpoint"]}</td><td><a class="title" href="/mini-drawmaha#ch-05">The table passes the net</a><span>The ÷ pot network grades {g3(net_lead)} at {hands(LEAD_HANDS)} hands per seat and {g3(DEEP[-1][1])} at {hands(DEEP_HANDS)}; the table, at {g3(lcfr_lead)} and then {g3(LCFR[-1][1])}, passes it between the two marks. One seed.</span></td><td class="kind">Chapter</td></tr>
+      <tr><td class="when num">{RESEARCH_DATES["pot"]}</td><td><a class="title" href="/mini-drawmaha#ch-06">√pot targets train a better net</a><span>{g3(SQRT[-1][1])} against {g3(raw_at_pot)} undivided at {hands(POT_HANDS)} hands per seat, same network, same steps; dividing by the whole pot gives {g3(pot_one_at_pot)}.</span></td><td class="kind">Chapter</td></tr>
       <tr><td class="when num">{RESEARCH_DATES["survey"]}</td><td><a class="title" href="{REPO}/blob/main/paper/drawmaha-ml-survey.pdf">The ML survey</a><span>A survey: regret matching, CFR and its sampled and discounted variants, Deep CFR, and how each is graded.</span></td><td class="kind">PDF</td></tr>
       <tr><td class="when num">{RESEARCH_DATES["benchmarks"]}</td><td><a class="title" href="/benchmarks">Rock-paper-scissors, Kuhn and Leduc, graded</a><span>The three small games against a closed form and an OpenSpiel solve, each with a live demo.</span></td><td class="kind">Benchmarks</td></tr>
     </tbody></table>
@@ -1280,14 +1280,14 @@ def benchmarks() -> str:
     <p class="eyebrow">Benchmark 4 · Mini-drawmaha</p>
     <h2>Mini-drawmaha: exploitable by {g3(LCFR[-1][1])}</h2>
     <p class="sub">6,220,050 information sets, sampled by lockstep MCCFR, four regret rules raced on one seed. The grader is an exact best-response walk; no outside engine plays this game.</p>
-    {figure(None, f"Linear CFR is four times less exploitable than CFR+ and DCFR at {hands(LCFR[-1][0])} hands per seat", "Exploitability of the linear average by hands per seat, seed 0, log scales", race_chart(896, 360), f"Vanilla ends at {g3(vanilla)}, CFR+ at {g3(cfrplus)} and DCFR at {g3(dcfr)}; uniform random play is {UNIFORM:.2f}. The full write-up is <a href=\"/research\">on the research page</a>.")}
+    {figure(None, f"Linear CFR is four times less exploitable than CFR+ and DCFR at {hands(LCFR[-1][0])} hands per seat", "Exploitability of the linear average by hands per seat, seed 0, log scales", race_chart(896, 360), f"Vanilla ends at {g3(vanilla)}, CFR+ at {g3(cfrplus)} and DCFR at {g3(dcfr)}; uniform random play is {UNIFORM:.2f}. The full write-up is <a href=\"/mini-drawmaha\">Mini-drawmaha, solved</a>.")}
   </section>
 
   <section class="b" id="deep">
     <p class="eyebrow">Benchmark 5 · Deep CFR</p>
     <h2>Deep CFR: exploitable by {g3(DEEP[-1][1])}</h2>
     <p class="sub">The same sampler and the same grader, with the regret table replaced by a 4 × 256 network per seat and its regret targets divided by the pot, run to the table's own endpoint. Graded at equal hands per seat against the table.</p>
-    {figure(None, "Net vs table at equal hands", "Exploitability at equal hands per seat, exact average against tabular LCFR, log scales", equal_hands_chart(896, 340), f"At {hands(LEAD_HANDS)} hands per seat the table grades {g3(lcfr_lead)} against the net's {g3(net_lead)}; at {hands(DEEP_HANDS)} it grades {g3(lcfr_at_deep)}, under the net for the first time, while the net's last ten million hands moved it from {g4(net_lead)} to {g4(DEEP[-1][1])}. The run's policy network grades {g3(pi_deep)} at the end; the chapter on the network is <a href=\"/research#ch-05\">on the research page</a>.")}
+    {figure(None, "Net vs table at equal hands", "Exploitability at equal hands per seat, exact average against tabular LCFR, log scales", equal_hands_chart(896, 340), f"At {hands(LEAD_HANDS)} hands per seat the table grades {g3(lcfr_lead)} against the net's {g3(net_lead)}; at {hands(DEEP_HANDS)} it grades {g3(lcfr_at_deep)}, under the net for the first time, while the net's last ten million hands moved it from {g4(net_lead)} to {g4(DEEP[-1][1])}. The run's policy network grades {g3(pi_deep)} at the end; the chapter on the network is <a href=\"/mini-drawmaha#ch-05\">in the write-up</a>.")}
   </section>
 
   <section class="b" id="full">
@@ -1386,7 +1386,7 @@ def releases_page() -> str:
   <table class="hair releases"><thead><tr><th>Release</th><th>Published</th><th>Tag</th><th>Exploitability</th><th>Shipped to</th><th>Exported by</th></tr></thead>
   <tbody>{"".join(rows)}</tbody></table>
   <p class="note">The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
-  <p class="note">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/research#ch-07">the research page</a> traces the gap to Π's fit.</p>
+  <p class="note">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/mini-drawmaha#ch-07">the write-up</a> traces the gap to Π's fit.</p>
 </section>
 """
     css = """

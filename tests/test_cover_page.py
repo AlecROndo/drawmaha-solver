@@ -53,7 +53,12 @@ ORIGIN = "https://drawmaha.app"
 REPO = "https://github.com/AlecROndo/drawmaha-solver"
 
 # Routes served by an app that reads its own fragment (a tab, a chapter).
-APP_ROUTES = {"/rung0", "/rung1", "/rung2", "/rung3", "/research", "/learn", "/play", "/solver"}
+APP_ROUTES = {"/rung0", "/rung1", "/rung2", "/rung3", "/mini-drawmaha", "/learn", "/play", "/solver"}
+# The research map, the page the Research tab opens: its fragment names a research area or an experiment.
+MAP_ROUTE = "/research"
+# The rung-3 app's write-up, "Mini-drawmaha, solved": its fragment names a chapter. It was at `/research` until the map took the tab.
+WRITE_UP_ROUTE = "/mini-drawmaha"
+WRITE_UP_TITLE = "Mini-drawmaha, solved"
 
 
 @pytest.fixture(scope="module")
@@ -116,10 +121,46 @@ def test_every_link_goes_somewhere_that_exists(
         if fragment and target.lstrip("/") + ".html" in PAGES:
             other = pages[target.lstrip("/") + ".html"]
             assert fragment in _ids(other), f"{name}: {href} anchors into {target} at an id it does not have"
+        elif fragment and target == MAP_ROUTE:
+            # The map opens the research area or the experiment its fragment
+            # names and ignores any other, so a chapter anchor left on a
+            # link to it would open the whole map and say nothing.
+            assert fragment in _map_ids(), f"{name}: {href} names no research area or experiment of the map"
         elif fragment:
             # Cross-page fragments into an app are the app's business; the
             # route existing is all this page can promise.
             assert target in APP_ROUTES, f"{name}: {href} anchors into a page with no app"
+
+
+def _map_ids() -> set[str]:
+    """The ids the research map answers to in a fragment: every research area's and every experiment's.
+
+    In: nothing; reads the JSON between the two markers of
+    `web/research-studies/content-map.js`. Out: the ids as a set. Restated
+    from `tests/test_research_studies.py`, which test modules do not import.
+    """
+    text = (ROOT / "web" / "research-studies" / "content-map.js").read_text()
+    data = json.loads(re.search(r"/\* content-map:begin \*/(.*?)/\* content-map:end \*/", text, re.DOTALL).group(1))
+    return {entry["id"] for entry in (*data["angles"], *data["tests"])}
+
+
+@pytest.mark.parametrize("name", GENERATED)
+def test_a_link_to_the_write_up_opens_the_write_up(name: str, pages: dict[str, str]) -> None:
+    """A link named for the write-up, or into one of its chapters, goes to `/mini-drawmaha` and not to `/research`.
+
+    `/research` opened the write-up until the research map took the
+    Research tab. A link that means that one document (its title, a
+    chapter of it) and still says `/research` now opens the map, with
+    every route valid and every page building.
+    """
+    for href, label in re.findall(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>', pages[name]):
+        target, _, fragment = href.partition("#")
+        if target.startswith(ORIGIN):
+            target = target[len(ORIGIN) :] or "/"
+        if _squash(label) == WRITE_UP_TITLE:
+            assert target == WRITE_UP_ROUTE, f"{name}: the link named {WRITE_UP_TITLE!r} opens {href}"
+        if re.fullmatch(r"ch-\d+", fragment) and not target.startswith(REPO):
+            assert target == WRITE_UP_ROUTE, f"{name}: {href} is a chapter of the write-up at another page's address"
 
 
 @pytest.mark.parametrize("name", PAGES)

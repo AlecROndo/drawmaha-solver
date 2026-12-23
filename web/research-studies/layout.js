@@ -486,8 +486,8 @@
    * Out: the index of the last section reached; the first when none has
    * been, because an area just opened is read from its first experiment;
    * the last when the page is at its end, where a short final section's
-   * top may never climb to the line; -1 for no sections. It is the live
-   * research page's rule (rung3-viz's `contents.ts`) but for the first
+   * top may never climb to the line; -1 for no sections. It is the rung-3
+   * write-up's rule (rung3-viz's `contents.ts`) but for the first
    * case, and `orbit.js` marks the contents list and the planet's ring
    * with its answer on every scroll.
    */

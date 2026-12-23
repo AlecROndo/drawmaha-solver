@@ -1083,7 +1083,7 @@
 .test {
   border-top: 1px solid var(--ink);
   padding-top: 14px;
-  /* where a link to the section lands it: a little paper over its rule, as on the live research page */
+  /* where a link to the section lands it: a little paper over its rule, as in the rung-3 write-up */
   scroll-margin-top: 24px;
 }
 

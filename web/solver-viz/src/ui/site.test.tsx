@@ -25,3 +25,12 @@ test('the footer has three columns and the chip', () => {
   expect(html).toContain('class="chip-end"')
   expect(html).not.toMatch(BANNED)
 })
+
+// The Research tab is the research map; the write-up that had the tab before
+// it, "Mini-drawmaha, solved", is the rung-3 app's page at /mini-drawmaha.
+test('Research opens the map, and the footer names the write-up at its own address', () => {
+  expect(renderToStaticMarkup(<TopBar here="research" />)).toContain(
+    '<a class="navbtn" href="https://drawmaha.app/research" aria-current="page">Research</a>',
+  )
+  expect(renderToStaticMarkup(<Footer />)).toContain('<a href="https://drawmaha.app/mini-drawmaha">Mini-drawmaha, solved</a>')
+})

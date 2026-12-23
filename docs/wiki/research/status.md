@@ -89,5 +89,5 @@ The exact average beats Π at every graded mark of every linear arm, so Π's fit
 - [The run log](wiki:research/run-log) Every Deep CFR arm, its settings and what its grades say.
 - [Open questions](wiki:research/open-questions) What has not been run, and what the literature audit says is missing.
 - [Full Drawmaha](wiki:research/full-drawmaha) The target game, what changes from mini, and how it will be graded.
-- [The research publication](/research) The same results as nine chapters with figures.
+- [The research publication](/mini-drawmaha) The same results as nine chapters with figures.
 :::

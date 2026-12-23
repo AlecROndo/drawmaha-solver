@@ -1,11 +1,17 @@
-# `rung3-viz/` — `/research`, `/learn`, `/play`: the research publication, Learn, and the trainer
+# `rung3-viz/` — `/mini-drawmaha`, `/learn`, `/play`: the research publication, Learn, and the trainer
 
-- **One app, three tabs, picked by path or hash.** `/research`, `/learn`
-  and `/play` (and `/rung3`, which picks by hash) all serve this app;
-  `parseLocation` in `src/learn.ts` reads the tab from a hash that names
-  one, else from the path's first segment, and `addressOf` writes the
-  address back in the form the page was opened at. The top bar marks Play
-  on the Play tab and Research on the other two.
+- **One app, three tabs, picked by path or hash.** `/mini-drawmaha`,
+  `/learn` and `/play` (and `/rung3`, which picks by hash) all serve this
+  app; `parseLocation` in `src/learn.ts` reads the tab from a hash that
+  names one, else from the path's first segment, and `addressOf` writes the
+  address back in the form the page was opened at. The path each tab is
+  served at is `PATH_OF` there, and `tests/test_vercel_config.py` fails if
+  one of them has no rewrite to this app. The top bar marks Play on the
+  Play tab and Research on the other two.
+- **`/research` is not this app.** It opened the Research tab until
+  2026-12-23; it is the research map now (`web/research-studies/a.html`),
+  which links the write-up here by its title, as the footer does. Nothing
+  in this app writes or links `/research` meaning the write-up.
 - **The Research tab is a publication, not a dashboard.** One title block
   for the page (`ui/Masthead.tsx`: eyebrow, serif title stating the
   finding, dek, meta row, and a results strip of three numbers on a top

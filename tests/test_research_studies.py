@@ -1,11 +1,18 @@
-"""The research orbit studies at `/research-studies` stay wired, closed and legible.
+"""The research map at `/research`, and the study kept beside it, stay wired, closed and legible.
 
-`web/research-studies/` is a study surface: two solar-system drawings of the
-research map that Alec iterates on by eye. Four things about it are not a
-matter of taste, and this file holds them.
+`web/research-studies/` holds two solar-system drawings of the research map.
+`a.html` was study A and is the site's Research page now, served at
+`/research`; `b.html` is study B, kept beside it, and `index.html` the page
+that set the two side by side. Five things about them are not a matter of
+taste, and this file holds them.
 
-- **The surface is wired.** A study that the build does not copy, or that no
+- **The surface is wired.** A page that the build does not copy, or that no
   rewrite reaches, is a page nobody can open.
+- **The Research page is a page of the site and not a study.** `/research`
+  opens the map; the map says nothing of being a study, offers no switch to
+  study B and is not hidden from a search engine; it links the write-up it
+  took the address from, now at `/mini-drawmaha`; and its top bar and
+  footer say what every other page's do.
 - **The data is closed.** Every test names an angle that exists and a parent
   that exists, so a page never draws half a system and stops.
 - **Nothing overlaps.** The first round of concepts failed on exactly this:
@@ -89,6 +96,141 @@ def test_the_surface_is_routed_and_built() -> None:
     assert rewrites.get("/research-studies") == "/research-studies/index.html"
     build = (ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
     assert "cp -r web/research-studies public/research-studies" in build
+
+
+# The page the Research tab opens, and the address of the write-up that had the tab before it.
+MAP_PAGE = "a.html"
+MAP_ROUTE = "/research"
+WRITE_UP_ROUTE = "/mini-drawmaha"
+SITE_TSX = ROOT / "web" / "rung0-viz" / "src" / "ui" / "site.tsx"
+
+
+def _rewrites() -> dict[str, str]:
+    """`{source: destination}` for every rewrite in `vercel.json`: the paths the deploy answers that are not files."""
+    return {r["source"]: r["destination"] for r in json.loads((ROOT / "vercel.json").read_text())["rewrites"]}
+
+
+def _main_of(page: str) -> str:
+    """One page's `<main>` as markup, whitespace squashed: what the page itself says, without the chrome a script writes."""
+    return re.sub(r"\s+", " ", re.search(r"<main.*?</main>", (STUDY / page).read_text(), re.DOTALL).group(0))
+
+
+def test_the_research_tab_opens_the_map() -> None:
+    """`/research`, the address the top bar's Research item links, is the map and not the rung-3 write-up.
+
+    The map was built and merged as a study at `/research-studies/a.html`
+    while `/research` went on opening the older write-up, so the live
+    Research tab did not change (Alec, 2026-12-23: "why hasnt it updated").
+    """
+    assert _rewrites().get(MAP_ROUTE) == f"/research-studies/{MAP_PAGE}", f"{MAP_ROUTE} does not open the research map"
+    assert (STUDY / MAP_PAGE).is_file()
+
+
+def test_the_map_page_is_not_framed_as_a_study() -> None:
+    """The Research page says nothing of being a study, has no switch to study B and may be indexed.
+
+    The two pages that are still studies keep `noindex`: they are kept for
+    Alec and are not pages of the site.
+    """
+    html = (STUDY / MAP_PAGE).read_text()
+    title = re.search(r"<title>(.*?)</title>", html).group(1)
+    said = f"{title} {_read_aloud(_main_of(MAP_PAGE))}"
+    framed = re.search(r"\bstud(?:y|ies)\b", said, re.IGNORECASE)
+    assert not framed, f"{MAP_PAGE} still calls itself a study: {said[max(0, framed.start() - 60):framed.end() + 60]!r}"
+    assert "being decided" not in said, f"{MAP_PAGE} still says its layout is being decided"
+    assert 'class="switch"' not in html, f"{MAP_PAGE} still offers the switch between the two studies"
+    assert "/research-studies/b.html" not in html, f"{MAP_PAGE} still links study B"
+    assert "noindex" not in html, f"{MAP_PAGE} is the Research page and still asks not to be indexed"
+    for study in ("b.html", "index.html"):
+        assert '<meta name="robots" content="noindex">' in (STUDY / study).read_text(), f"{study} is a study and lost its noindex"
+
+
+def test_the_map_page_links_the_write_up() -> None:
+    """The map names the write-up that `/research` used to open and links its new address, which reaches the rung-3 app.
+
+    The write-up is the full account of the tabular and Deep CFR solves;
+    with the Research tab on the map, this line and the footer are the two
+    ways to it.
+    """
+    links = dict(re.findall(r'<a href="([^"]+)">(.*?)</a>', _main_of(MAP_PAGE)))
+    assert links.get(WRITE_UP_ROUTE) == "Mini-drawmaha, solved", f"{MAP_PAGE} does not link the write-up by its title: {links}"
+    assert _rewrites().get(WRITE_UP_ROUTE) == "/rung3/index.html", f"{WRITE_UP_ROUTE} does not reach the rung-3 app"
+
+
+def test_an_old_chapter_link_is_sent_on_to_the_write_up() -> None:
+    """`/research#ch-05` was a chapter of the write-up until 2026-12-23; the map sends such a link on, fragment kept.
+
+    Every link in the repository was repointed with the route, and one
+    shared outside it was not. On the map a chapter's fragment names
+    nothing, so the reader would land on the whole map with no sign of the
+    chapter they followed. The page forwards it before anything is drawn,
+    with `location.replace` so Back does not return to the forwarder. The
+    write-up's chapters are `ch-01` … in `ResearchTab.tsx`, which is the
+    form matched.
+    """
+    head = (STUDY / MAP_PAGE).read_text().split("</head>")[0]
+    script = re.search(r"<script>(.*?)</script>", head, re.DOTALL)
+    assert script, f"{MAP_PAGE} forwards nothing before it draws"
+    assert r"/^#ch-\d+/" in script[1] and "location.replace" in script[1], script[1]
+    assert f"'{WRITE_UP_ROUTE}' + location.hash" in script[1], script[1]
+    chapters = re.findall(r"id: '(ch-\d+)'", (ROOT / "web/rung3-viz/src/ui/ResearchTab.tsx").read_text())
+    assert chapters and all(re.match(r"^ch-\d+$", c) for c in chapters), chapters
+    taken = {t["id"] for t in _content_map()["tests"]} | {a["id"] for a in _content_map()["angles"]}
+    assert not taken & set(chapters), "an area or experiment now has a chapter's id"
+
+
+@pytest.mark.parametrize("page", ("b.html", "index.html"))
+def test_a_study_links_the_research_page_where_it_means_a(page: str) -> None:
+    """Study B's switch and the chooser's card open `/research` for A: the page has one address a reader is sent to."""
+    html = (STUDY / page).read_text()
+    assert f'href="/research-studies/{MAP_PAGE}"' not in html, f"{page} still links the map at its file's address"
+    assert f'<a href="{MAP_ROUTE}"' in html, f"{page} no longer links the map"
+
+
+def test_the_chooser_says_a_is_the_research_page() -> None:
+    assert "is now the Research page" in _main_of("index.html"), "index.html still presents A as a candidate"
+
+
+def _tsx_href(expr: str) -> str:
+    """A JSX href of `site.tsx` (`REPO`, `` `${HOME}/solver` ``) as a static page writes it: root-relative, or the repo's URL.
+
+    Restated from `tests/test_cover_page.py`, which test modules here do not import.
+    """
+    repo = re.search(r"const REPO = '([^']+)'", SITE_TSX.read_text()).group(1)
+    expr = expr.strip().strip("`'\"")
+    if expr == "REPO":
+        return repo
+    return expr.replace("${REPO}", repo).replace("${HOME}", "") or "/"
+
+
+def test_the_map_pages_chrome_is_the_sites() -> None:
+    """`chrome.js` is a third copy of the top bar and footer; its links are `site.tsx`'s, label and destination, in order.
+
+    The generated pages are held to `site.tsx` by `tests/test_cover_page.py`.
+    This copy is written by hand and was held by nothing, so a link moved in
+    the other two (the footer's write-up, when `/research` became the map)
+    would have gone on pointing at the old address here. Research is the
+    current item on all three pages.
+    """
+    source = SITE_TSX.read_text()
+    want_nav = [
+        (_tsx_href(href), label)
+        for label, href in re.findall(r"\{\s*id:\s*'\w+',\s*label:\s*'([^']+)',\s*href:\s*(`[^`]+`|'[^']+')\s*\}", source)
+    ]
+    footer = re.search(r"<footer>(.*?)</footer>", source, re.DOTALL).group(1)
+    want_links = [
+        (_tsx_href(href), re.sub(r"\s+", " ", label).strip())
+        for href, label in re.findall(r"<li>\s*<a\s+href=\{(`[^`]*`|\w+)\}\s*>(.*?)</a>\s*</li>", footer, re.DOTALL)
+    ]
+    assert want_nav and want_links, "site.tsx's NAV or footer links stopped matching"
+
+    chrome = (STUDY / "chrome.js").read_text()
+    nav = re.search(r'<nav class="nav"[^>]*>(.*?)</nav>', chrome, re.DOTALL).group(1)
+    got_nav = re.findall(r'<a class="navbtn" href="([^"]+)"[^>]*>(.*?)</a>', nav)
+    assert got_nav == want_nav, f"chrome.js nav {got_nav} != site.tsx {want_nav}"
+    got_links = re.findall(r'<li><a href="([^"]+)">(.*?)</a></li>', chrome)
+    assert got_links == want_links, f"chrome.js footer links {got_links} != site.tsx {want_links}"
+    assert re.findall(r'href="([^"]+)" aria-current="page"', nav) == [MAP_ROUTE], "chrome.js does not mark Research as the current item"
 
 
 @pytest.mark.parametrize("page", PAGES)

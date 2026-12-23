@@ -604,7 +604,7 @@
      * top of the stage; and `instant`, true to cut there. Out: nothing.
      * Without `instant` the page scrolls as the theme says a page does
      * (smoothly, and at once under reduced motion), which is how a link
-     * to a section on the live research page lands too. The stage is only
+     * to a chapter of the rung-3 write-up lands too. The stage is only
      * scrolled to when the page has gone past its top: a pane is long, and
      * a link at the foot of one (or Escape pressed there) would otherwise
      * change the stage above the window.
@@ -619,7 +619,7 @@
      * Mark the section being read, in study A's focused view.
      * The test whose section the reading line is in (`currentSection` in
      * `layout.js`; the line is 30% of the way down the window, as on the
-     * live research page) becomes the current item of the contents list
+     * rung-3 write-up) becomes the current item of the contents list
      * and its dot on the planet's ring takes the ring. Run on every
      * scroll, resize and change of the pane's height, one layout read per
      * section, at most once a frame. It marks and does nothing else: the

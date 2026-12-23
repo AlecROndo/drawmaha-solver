@@ -3,34 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Research map, study A · Drawmaha Solver</title>
+<title>Research · Drawmaha Solver</title>
 <meta name="description" content="13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f5f0">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/research-studies/orbit.css">
+<!-- /research#ch-05 was a chapter of the write-up until this page took the address; send such a link on to it -->
+<script>if (/^#ch-\d+/.test(location.hash)) location.replace('/mini-drawmaha' + location.hash);</script>
 </head>
 <body>
 <header class="top"></header>
 <main class="wrap orbit-page">
   <div class="orbit-head">
     <div>
-      <p class="eyebrow">Research · study A · 23 Dec 2026</p>
+      <p class="eyebrow">Research · 23 Dec 2026</p>
       <h1>13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas</h1>
       <p class="how">Each large pale circle is a research area, and each solid dot around it is one experiment in that area, coloured by its result. The number at the centre is Deep CFR's exploitability at its last graded mark, in chips per hand: what a best response wins against it, so lower is better. The lists on either side name every experiment. Click a circle or any name to open it and read each experiment's method, result, charts and references.</p>
+      <p class="how">The tabular and Deep CFR solves are written up in full in <a href="/mini-drawmaha">Mini-drawmaha, solved</a>.</p>
     </div>
-    <nav class="switch" aria-label="The two studies">
-      <a href="/research-studies/a.html" aria-current="page">A · one circle per research area</a>
-      <a href="/research-studies/b.html">B · one circle per experiment</a>
-    </nav>
   </div>
 
   <div class="stage" id="stage"></div>
 
   <div class="legend-row"><span><i class="area-swatch"></i>a research area, sized by its number of experiments</span><span class="legend-group">one experiment, coloured by its result:</span><span><i class="dot win"></i>better</span><span><i class="dot"></i>completed</span><span><i class="dot negative"></i>worse</span><span><i class="dot null"></i>no real change</span></div>
-  <p class="study-note">A study of the map's layout, sizes and motion, which are what is being decided here. Every number and chart on it is read from a committed result file by <code>scripts/site/make_research_map.py</code>, and each chart names the files it was read from.</p>
+  <p class="study-note">Every number and chart on this page is read from a committed result file by <code>scripts/site/make_research_map.py</code>, and each chart names the files it was read from.</p>
 </main>
 <footer></footer>
 <script src="/chip.js"></script>

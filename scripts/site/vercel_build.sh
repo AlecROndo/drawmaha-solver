@@ -28,9 +28,10 @@ done
 # The hero studies: a static page and its clips, served at /hero.
 cp -r web/hero-studies public/hero
 
-# The research orbit studies: two solar-system drawings of the research map,
-# plain files with no build step, served at /research-studies. They link the
-# theme, the fonts and the chip copied below.
+# The research map: plain files with no build step. a.html is the site's
+# Research page, which vercel.json serves at /research; b.html is the study
+# kept beside it, with index.html at /research-studies. They link the theme,
+# the fonts and the chip copied below.
 cp -r web/research-studies public/research-studies
 
 # Every app bundles the same @fontsource files, so any copy serves the site;
