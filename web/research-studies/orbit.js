@@ -1,8 +1,10 @@
 /*
  * orbit.js — draws a research map, moves the camera, writes the reading pane.
  *
- * One entry point, `OrbitStudy.mount(stage, { layout })`, used by both
- * studies. `layout.js` says where everything sits; this file turns that
+ * One entry point for a page, `OrbitStudy.mount(stage, { layout })`, used
+ * by both studies (the functions that write the markup are exported beside
+ * it for the test, which reads their words under Node).
+ * `layout.js` says where everything sits; this file turns that
  * Scene into three layers inside the stage and keeps them in step with one
  * piece of state, the URL's hash:
  *
@@ -572,5 +574,9 @@
     route(true);
   }
 
-  root.OrbitStudy = { mount };
+  /* `mount` is what a page calls. `write` is the five functions that turn data
+     into markup, and `FOCUS` the geometry two of them take: none touches the
+     document, so `tests/test_research_studies.py` runs them under Node and
+     reads the words they write without opening a browser. */
+  root.OrbitStudy = { mount, write: { worldA, worldB, wordsMarkup, focusA, focusB }, FOCUS };
 })(typeof self !== 'undefined' ? self : this);

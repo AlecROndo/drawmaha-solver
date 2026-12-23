@@ -18,7 +18,12 @@ The drawing is a solar system; the words are not. A reader is shown a
 "the same number of hands" and "the same training time". The page never asks
 them to decode a planet, a moon, a floor, an angle or a clock: Alec's note on
 the first version was that he spent more time working out the metaphors than
-reading. `test_the_words_are_literal` holds every string study A shows to that.
+reading. Two tests refuse those words wherever a reader would meet them, in
+either study: `test_the_words_are_literal` reads the data's display fields and
+what the three pages say, and `test_what_the_script_writes_is_literal` runs
+the functions in `orbit.js` that write the map and the reading pane (under
+Node, skipped without it) and reads every scene they produce, so a word added
+to the pane is checked like one added to the data.
 
 In the code and in this file the drawing's own names stay: an *angle* is a
 research area, a *test* an experiment, a *body* or *planet* a circle, a *moon*

@@ -54,6 +54,21 @@ def _content_map() -> dict:
     return json.loads(match.group(1))
 
 
+def _node(script: str) -> subprocess.CompletedProcess:
+    """Run one script under Node beside the study's modules, or skip the calling test.
+
+    In: `script`, JavaScript that may `require('./layout.js')` and
+    `require('./content-map.js')`, and read `./orbit.js`. Out: the finished
+    process, its stdout and stderr as text and its exit code unchecked, so a
+    caller can read why the module refused. Skips the calling test where
+    Node is not installed.
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed; this check needs it to run the study's own modules")
+    return subprocess.run([node, "-e", script], cwd=STUDY, capture_output=True, text=True)
+
+
 # ------------------------------------------------------------ the surface
 
 
@@ -117,15 +132,28 @@ METAPHORS = (
 )
 
 
+def _read_aloud(markup: str) -> str:
+    """What a reader gets from a piece of markup: its text, and what a screen reader says for it.
+
+    In: HTML or SVG markup. Out: the text between the tags followed by every
+    `aria-label`, space-separated. Class names and `data-` attributes keep
+    the drawing's own names (`on-planet`, `data-angle`) and are not words a
+    reader meets, so they are dropped with the tags.
+    """
+    spoken = re.findall(r'aria-label="([^"]*)"', markup)
+    return " ".join([re.sub(r"<[^>]+>", " ", markup), *spoken])
+
+
 def _shown_words() -> dict[str, str]:
-    """Every string study A shows a reader, keyed by where it comes from.
+    """The words a reader is shown that can be read off the files, keyed by where they come from.
 
     In: nothing. Out: `{place: text}` for the data's display fields (an
     area's name, question and blurb; an experiment's title, description,
-    result, number labels and chart names; the centre's note) and for the
-    visible text of `a.html`. `line` and `numbers` are the proposal's own
-    shorthand, kept as the source the plain words were written from, and
-    are not shown.
+    result, number labels and chart names; the centre's note) and for what
+    each of the three pages says inside its `<main>`. `line` and `numbers`
+    are the proposal's own shorthand, kept as the source the plain words
+    were written from, and are not shown. What `orbit.js` writes around
+    these words is `_written_words`, which needs Node.
     """
     data = _content_map()
     shown = {"root.note": data["root"]["note"]}
@@ -139,33 +167,70 @@ def _shown_words() -> dict[str, str]:
             shown[f"{test['id']}.stats[{i}]"] = stat["label"]
         for i, name in enumerate(test.get("figures", [])):
             shown[f"{test['id']}.figures[{i}]"] = name
-    html = (STUDY / "a.html").read_text()
-    main = re.search(r"<main.*?</main>", html, re.DOTALL).group(0)
-    shown["a.html"] = re.sub(r"<[^>]+>", " ", main)
+    for page in PAGES:
+        main = re.search(r"<main.*?</main>", (STUDY / page).read_text(), re.DOTALL).group(0)
+        shown[page] = _read_aloud(main)
     return shown
+
+
+def _says_a_metaphor(text: str) -> str | None:
+    """The first of `METAPHORS` that `text` uses as a word, singular or plural, or None."""
+    return next((word for word in METAPHORS if re.search(rf"\b{word}s?\b", text, re.IGNORECASE)), None)
 
 
 def test_the_words_are_literal() -> None:
     for place, text in _shown_words().items():
-        for word in METAPHORS:
-            assert not re.search(rf"\b{word}s?\b", text, re.IGNORECASE), f"{place} says {word!r}: {text!r}"
+        word = _says_a_metaphor(text)
+        assert word is None, f"{place} says {word!r}: {text!r}"
+
+
+def _written_words() -> dict[str, str]:
+    """Everything `orbit.js` writes into either study, read without a browser.
+
+    In: nothing. Out: `{place: text}`: for each study the sky (the bodies'
+    spoken names and tooltips) and the words at rest, then the focus scene
+    of every research area in A and of every experiment in B, which between
+    them hold every status name, the line under each result, the note under
+    the pane and the links back. `orbit.js` exports the five functions that
+    write that markup as `OrbitStudy.write`; they take data and return a
+    string, so Node can run them with `self` standing in for the window.
+    Skips the calling test where Node is not installed.
+    """
+    script = (
+        "const page = { OrbitLayout: require('./layout.js'), CONTENT_MAP: require('./content-map.js') };"
+        "require('vm').runInNewContext(require('fs').readFileSync('./orbit.js', 'utf8'), { self: page });"
+        "const { write, FOCUS } = page.OrbitStudy; const L = page.OrbitLayout; const M = page.CONTENT_MAP;"
+        "const A = L.layoutA(M); const B = L.layoutB(M);"
+        "const out = { 'A sky': write.worldA(A), 'A at rest': write.wordsMarkup(A),"
+        " 'B sky': write.worldB(B), 'B at rest': write.wordsMarkup(B) };"
+        "for (const a of M.angles) out[`A #${a.id}`] = write.focusA(a.id, null, FOCUS.A);"
+        "for (const t of M.tests) out[`B #${t.id}`] = write.focusB(t.id, FOCUS.B);"
+        "console.log(JSON.stringify(out));"
+    )
+    out = _node(script)
+    assert out.returncode == 0, f"orbit.js failed under Node:\n{out.stderr}"
+    return {place: _read_aloud(markup) for place, markup in json.loads(out.stdout).items()}
+
+
+def test_what_the_script_writes_is_literal() -> None:
+    """The words `orbit.js` adds are held to the same list as the data's and the pages'.
+
+    The data and the three pages are checked by `test_the_words_are_literal`.
+    The pane's own strings ("Follows from", "A measurement, not a
+    comparison", the note under it, a status's plain name) live in
+    `orbit.js`, and a metaphor written there would otherwise reach a reader
+    unchecked.
+    """
+    written = _written_words()
+    data = _content_map()
+    scenes = 4 + len(data["angles"]) + len(data["tests"])
+    assert len(written) == scenes, f"{len(written)} of the {scenes} scenes were written"
+    for place, text in written.items():
+        word = _says_a_metaphor(text)
+        assert word is None, f"{place} says {word!r}: {text!r}"
 
 
 # -------------------------------------------------------------- the layout
-
-
-def _node(script: str) -> subprocess.CompletedProcess:
-    """Run one script under Node beside the study's modules, or skip the calling test.
-
-    In: `script`, JavaScript that may `require('./layout.js')` and
-    `require('./content-map.js')`. Out: the finished process, its stdout and
-    stderr as text and its exit code unchecked, so a caller can read why the
-    module refused. Skips the calling test where Node is not installed.
-    """
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node is not installed; the layout check needs it to run layout.js")
-    return subprocess.run([node, "-e", script], cwd=STUDY, capture_output=True, text=True)
 
 
 def _scenes() -> dict:
