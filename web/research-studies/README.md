@@ -18,8 +18,7 @@ The drawing is a solar system; the words are not. A reader is shown a
 "the same number of hands" and "the same training time". The page never asks
 them to decode a planet, a moon, a floor, an angle or a clock: Alec's note on
 the first version was that he spent more time working out the metaphors than
-reading. The pages call the content-map proposal "the research summary",
-the one name a reader sees for it. Two tests refuse those words wherever a reader would meet them, in
+reading. Two tests refuse those words wherever a reader would meet them, in
 either study: `test_the_words_are_literal` reads the data's display fields and
 what the three pages say, and `test_what_the_script_writes_is_literal` runs
 the functions in `orbit.js` that write the map and the reading pane (under
@@ -29,6 +28,10 @@ to the pane is checked like one added to the data.
 In the code and in this file the drawing's own names stay: an *angle* is a
 research area, a *test* an experiment, a *body* or *planet* a circle, a *moon*
 the small dot of one experiment, the *floor* or *sun* the 0.068 at the centre.
+*The proposal* here and in the code is the content-map proposal of 2026-12-22
+that `content-map.js` is a snapshot of. The note under each map and the
+reading pane call that same document "the research summary", the one name a
+reader sees for it.
 
 ## What both do
 
@@ -101,8 +104,9 @@ were not measured, and a line may run past the box the test checked.
 
 The study's sheet is not on the enforced list. It follows the standard, and
 `tests/test_research_studies.py` holds it to that, with four named pieces of
-explanatory motion that run past the chrome's 300 ms (the first three are
-`SLOW_ON_PURPOSE` there; the labels' delay is the camera's token, by name):
+explanatory motion that run past the chrome's 300 ms (the camera, the pane
+and the moons are `SLOW_ON_PURPOSE` there; the labels' delay is the camera's
+token, by name, and has its own test):
 
 - the camera runs 700 ms on `--ease-in-out`: it is a thing moving while on
   screen, and it says where you went;

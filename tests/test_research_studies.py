@@ -389,7 +389,10 @@ def test_the_floor_is_smaller_than_every_planet_and_everything_is_named(which: s
 
 # Motion that runs past the chrome's 300 ms on purpose, each with its reason,
 # found as a substring of the declaration's line. An entry that matches no
-# line fails the test, the way a ghost in `EXPLANATORY` does.
+# line fails the test, the way a ghost in `EXPLANATORY` does. The scan reads
+# numbers, so it sees the camera's 700 ms where `--t-camera` is declared and
+# not where the token is used: the labels' return waits `var(--t-camera)` and
+# is held by `test_the_labels_do_not_return_before_the_camera` instead.
 SLOW_ON_PURPOSE = {
     "--t-camera: 700ms": "the camera's flight to a body: a thing moving while on screen that says where you went",
     "260ms var(--ease-out) 540ms": "the pane's fade is delayed so it arrives as the 700 ms camera lands",
