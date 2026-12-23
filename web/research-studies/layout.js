@@ -407,9 +407,11 @@
    * sizes unchanged; a name is `{ id, owns, x, y, w, h }`, the planet
    * label's box moved by exactly what its planet moved, so it is upright
    * and on the same side of its planet at every turn. The moons are not
-   * placed: each ring goes round its planet at a period of its own, so
-   * over time a ring covers every bearing, and a caller takes it as the
-   * whole circle of radius `ring`. The floor, its label and the side
+   * placed: each ring goes round its planet at a period of its own, out
+   * of step with the system's turn, so where a moon stands at a given
+   * `degrees` is not fixed. A caller that checks clearance takes the ring
+   * as the whole circle of radius `ring`: a bound that holds wherever the
+   * moons are, not a claim about where they are. The floor, its label and the side
    * columns do not move and are read off the Scene.
    *
    * The page turns by CSS alone (orbit.css: one group of planets and one
