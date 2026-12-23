@@ -1,0 +1,2343 @@
+{
+  "deep/00010/current": {
+    "br0": 2.5127721893125035,
+    "br1": 3.3087395945635305,
+    "exploitability": 2.9107558919380168,
+    "value_p0": 0.08791304857779186,
+    "hands_per_seat": 100000,
+    "wall_clock_s": 78.396,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 101.6,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          1732871,
+          1152407
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 78.396
+      }
+    }
+  },
+  "deep/00010/exact": {
+    "br0": 2.7014210571260606,
+    "br1": 3.4344684743630682,
+    "exploitability": 3.0679447657445644,
+    "value_p0": 0.31486249486525153,
+    "hands_per_seat": 100000,
+    "wall_clock_s": 78.396,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 110.2,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          1732871,
+          1152407
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 78.396
+      }
+    }
+  },
+  "deep/00020/current": {
+    "br0": 1.9774127538344322,
+    "br1": 2.904017130876895,
+    "exploitability": 2.4407149423556636,
+    "value_p0": -0.13282968816359988,
+    "hands_per_seat": 200000,
+    "wall_clock_s": 152.823,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 103.1,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          3476332,
+          2347563
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 152.823
+      }
+    }
+  },
+  "deep/00020/exact": {
+    "br0": 2.270152428975079,
+    "br1": 3.1220566254250675,
+    "exploitability": 2.696104527200073,
+    "value_p0": 0.0954992398651544,
+    "hands_per_seat": 200000,
+    "wall_clock_s": 152.823,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 101.7,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          3476332,
+          2347563
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 152.823
+      }
+    }
+  },
+  "deep/00050/current": {
+    "br0": 1.2626237164463388,
+    "br1": 1.5303721942140935,
+    "exploitability": 1.3964979553302161,
+    "value_p0": -0.08332339881040435,
+    "hands_per_seat": 500000,
+    "wall_clock_s": 373.894,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 101.1,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          8695039,
+          5724284
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 373.894
+      }
+    }
+  },
+  "deep/00050/exact": {
+    "br0": 1.5699359512389186,
+    "br1": 2.135275852839336,
+    "exploitability": 1.8526059020391275,
+    "value_p0": -0.1049797464092315,
+    "hands_per_seat": 500000,
+    "wall_clock_s": 373.894,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 101.3,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          8695039,
+          5724284
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 373.894
+      }
+    }
+  },
+  "deep/00100/current": {
+    "br0": 0.6591555084470172,
+    "br1": 0.8565055079053008,
+    "exploitability": 0.7578305081761589,
+    "value_p0": -0.037473444550425644,
+    "hands_per_seat": 1000000,
+    "wall_clock_s": 731.799,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 100.7,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          17060134,
+          10869639
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 731.799
+      }
+    }
+  },
+  "deep/00100/exact": {
+    "br0": 1.0043744522533196,
+    "br1": 1.2367911372562825,
+    "exploitability": 1.120582794754801,
+    "value_p0": -0.0676486848095371,
+    "hands_per_seat": 1000000,
+    "wall_clock_s": 731.799,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 100.8,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          17060134,
+          10869639
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 731.799
+      }
+    }
+  },
+  "deep/00200/current": {
+    "br0": 0.3599558011611797,
+    "br1": 0.5228918381658898,
+    "exploitability": 0.4414238196635347,
+    "value_p0": -0.049869680266409824,
+    "hands_per_seat": 2000000,
+    "wall_clock_s": 1478.29,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 99.7,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          33501231,
+          20583737
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 1478.29
+      }
+    }
+  },
+  "deep/00200/exact": {
+    "br0": 0.5263506237264565,
+    "br1": 0.7241185747972327,
+    "exploitability": 0.6252345992618447,
+    "value_p0": -0.050781428489189484,
+    "hands_per_seat": 2000000,
+    "wall_clock_s": 1478.29,
+    "config": {
+      "seed": 0,
+      "walks": 10000,
+      "workers": 8,
+      "capacity": 50000000,
+      "width": 64,
+      "depth": 3,
+      "steps": 4000,
+      "batch": 10000,
+      "lr": 0.001,
+      "clip": 1.0,
+      "threads": 8,
+      "device": "cpu",
+      "rule": "linear",
+      "pot_power": 0.5,
+      "target": null,
+      "boost_sampling": {
+        "playouts": 1,
+        "opponent_range": null,
+        "board_cards": 1,
+        "opponent_draws": 1,
+        "hero_draws": 1,
+        "opponent_actions": 1
+      },
+      "grid": [
+        10,
+        20,
+        50,
+        100,
+        200
+      ],
+      "save_every_s": 1800.0
+    },
+    "grade_s": 100.7,
+    "run": {
+      "tier": "table",
+      "arm": "none",
+      "seed": 0,
+      "name": "table-none-s0"
+    },
+    "boost": {
+      "rows": {
+        "boosted": [
+          0,
+          0
+        ],
+        "skipped": [
+          0,
+          0
+        ],
+        "turned_down": [
+          0,
+          0
+        ],
+        "advantage": [
+          33501231,
+          20583737
+        ]
+      },
+      "seconds": {
+        "boost": [
+          0.0,
+          0.0
+        ],
+        "refresh": 0.0,
+        "refreshes": 0,
+        "iteration": 1478.29
+      }
+    },
+    "leak": {
+      "exploitability": 0.6252345992618445,
+      "gain": [
+        0.5771320522156459,
+        0.6733371463080431
+      ],
+      "infosets": 6220050,
+      "reached": 5872025,
+      "groups": {
+        "line": 141,
+        "line_class": 3870
+      },
+      "lines": [
+        {
+          "point": 0,
+          "seat": 0,
+          "stage": "round 1",
+          "line": "R1 open \u2192 P0",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.02707573352464106,
+          "frequency": 0.9999999999999977,
+          "classes": 6
+        },
+        {
+          "point": 1,
+          "seat": 1,
+          "stage": "round 1",
+          "line": "R1 X \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.029394500588752114,
+          "frequency": 0.7035319719159536,
+          "classes": 6
+        },
+        {
+          "point": 2,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 X-X \u2192 P0",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.014463762798979948,
+          "frequency": 0.4704858536759058,
+          "classes": 6
+        },
+        {
+          "point": 3,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-X, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.007939526951012025,
+          "frequency": 0.15560660531267606,
+          "classes": 6
+        },
+        {
+          "point": 4,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-X, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8806,
+          "exploitability": 0.001857590268018162,
+          "frequency": 0.04626104406358775,
+          "classes": 33
+        },
+        {
+          "point": 5,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-X, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0007214779080120362,
+          "frequency": 0.03153724563910503,
+          "classes": 33
+        },
+        {
+          "point": 6,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-X, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8212,
+          "exploitability": 0.0013126371692371154,
+          "frequency": 0.01226227074574011,
+          "classes": 33
+        },
+        {
+          "point": 7,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-X, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0020159592385475887,
+          "frequency": 0.0020191698145839536,
+          "classes": 33
+        },
+        {
+          "point": 8,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B-R-R | R1 X-X, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 7087,
+          "exploitability": 0.0002765166521897733,
+          "frequency": 0.0012569268174832861,
+          "classes": 33
+        },
+        {
+          "point": 9,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-X, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0022160098642368792,
+          "frequency": 0.014723798438664839,
+          "classes": 33
+        },
+        {
+          "point": 10,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-X, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8322,
+          "exploitability": 0.0017655801991019499,
+          "frequency": 0.003335920697801824,
+          "classes": 33
+        },
+        {
+          "point": 11,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B-R-R | R1 X-X, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.000454755761605502,
+          "frequency": 0.001791542064632745,
+          "classes": 33
+        },
+        {
+          "point": 12,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-X, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8806,
+          "exploitability": 0.003727897733943285,
+          "frequency": 0.10934556123647639,
+          "classes": 33
+        },
+        {
+          "point": 13,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-X, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.00448060018218626,
+          "frequency": 0.07790241392523824,
+          "classes": 33
+        },
+        {
+          "point": 14,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-X, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8000,
+          "exploitability": 0.003693242387331386,
+          "frequency": 0.033060466572255656,
+          "classes": 33
+        },
+        {
+          "point": 15,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-X, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.011452336094484861,
+          "frequency": 0.007676930989237413,
+          "classes": 33
+        },
+        {
+          "point": 16,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B-R-R | R1 X-X, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6680,
+          "exploitability": 0.0005270458532847697,
+          "frequency": 0.004504545043327119,
+          "classes": 33
+        },
+        {
+          "point": 17,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-X, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.010601314749889165,
+          "frequency": 0.031443147234599796,
+          "classes": 33
+        },
+        {
+          "point": 18,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-X, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8313,
+          "exploitability": 0.0042911313641760115,
+          "frequency": 0.007398581392905881,
+          "classes": 33
+        },
+        {
+          "point": 19,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B-R-R | R1 X-X, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0032864394019357585,
+          "frequency": 0.0047058977806252855,
+          "classes": 33
+        },
+        {
+          "point": 20,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-X, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.00902361328339204,
+          "frequency": 0.314879248459893,
+          "classes": 6
+        },
+        {
+          "point": 21,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-X, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 95567,
+          "exploitability": 0.005168438970359321,
+          "frequency": 0.07524305084414165,
+          "classes": 33
+        },
+        {
+          "point": 22,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-X, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0009467526791262905,
+          "frequency": 0.04702790220398827,
+          "classes": 33
+        },
+        {
+          "point": 23,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-X, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 93258,
+          "exploitability": 0.0040435582907528,
+          "frequency": 0.02318767613158481,
+          "classes": 33
+        },
+        {
+          "point": 24,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-X, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0036268481261382424,
+          "frequency": 0.003213542768059592,
+          "classes": 33
+        },
+        {
+          "point": 25,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B-R-R | R1 X-X, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 90506,
+          "exploitability": 0.0013267347605092142,
+          "frequency": 0.00239137849206015,
+          "classes": 33
+        },
+        {
+          "point": 26,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-X, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0037639538425962077,
+          "frequency": 0.028215148635328313,
+          "classes": 33
+        },
+        {
+          "point": 27,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-X, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 94073,
+          "exploitability": 0.009114528463857111,
+          "frequency": 0.009192195693956087,
+          "classes": 33
+        },
+        {
+          "point": 28,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B-R-R | R1 X-X, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0004672612089753549,
+          "frequency": 0.0049488779859054016,
+          "classes": 33
+        },
+        {
+          "point": 29,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-X, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 95567,
+          "exploitability": 0.010394482774989111,
+          "frequency": 0.23963619741913084,
+          "classes": 33
+        },
+        {
+          "point": 30,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-X, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0059442518747640765,
+          "frequency": 0.15903676463615662,
+          "classes": 33
+        },
+        {
+          "point": 31,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-X, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 91326,
+          "exploitability": 0.011037642564226416,
+          "frequency": 0.07174637941776198,
+          "classes": 33
+        },
+        {
+          "point": 32,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-X, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.02018271911981838,
+          "frequency": 0.015050509589164795,
+          "classes": 33
+        },
+        {
+          "point": 33,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B-R-R | R1 X-X, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 86716,
+          "exploitability": 0.0022626860411796975,
+          "frequency": 0.010208755205695077,
+          "classes": 33
+        },
+        {
+          "point": 34,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-X, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.01837706608210684,
+          "frequency": 0.08059943277975787,
+          "classes": 33
+        },
+        {
+          "point": 35,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-X, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 93394,
+          "exploitability": 0.017790652256900734,
+          "frequency": 0.023600031977180465,
+          "classes": 33
+        },
+        {
+          "point": 36,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B-R-R | R1 X-X, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0037939239760818064,
+          "frequency": 0.01407770220197825,
+          "classes": 33
+        },
+        {
+          "point": 37,
+          "seat": 0,
+          "stage": "round 1",
+          "line": "R1 X-B \u2192 P0",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0552422838915073,
+          "frequency": 0.23304611870182712,
+          "classes": 6
+        },
+        {
+          "point": 38,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 X-B-C \u2192 P0",
+          "infosets": 970,
+          "reached": 924,
+          "exploitability": 0.0031074931277862315,
+          "frequency": 0.06260957507214307,
+          "classes": 6
+        },
+        {
+          "point": 39,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-B-C, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.002439491091805899,
+          "frequency": 0.0199412176990837,
+          "classes": 6
+        },
+        {
+          "point": 40,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 7027,
+          "exploitability": 0.0015974842250743553,
+          "frequency": 0.010148882444713143,
+          "classes": 33
+        },
+        {
+          "point": 41,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.001037296220631569,
+          "frequency": 0.006675488683942582,
+          "classes": 33
+        },
+        {
+          "point": 42,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6541,
+          "exploitability": 0.0016417976257896132,
+          "frequency": 0.004191301244368049,
+          "classes": 33
+        },
+        {
+          "point": 43,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-B-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0005681740345421473,
+          "frequency": 0.001168217661361166,
+          "classes": 33
+        },
+        {
+          "point": 44,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.002096090075833611,
+          "frequency": 0.00347339375650845,
+          "classes": 33
+        },
+        {
+          "point": 45,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-B-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6183,
+          "exploitability": 0.0003880159605139683,
+          "frequency": 0.0018161608541764074,
+          "classes": 33
+        },
+        {
+          "point": 46,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 7027,
+          "exploitability": 0.0019324815138580232,
+          "frequency": 0.009792335240006497,
+          "classes": 33
+        },
+        {
+          "point": 47,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0025438878664531227,
+          "frequency": 0.004806756772291946,
+          "classes": 33
+        },
+        {
+          "point": 48,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6175,
+          "exploitability": 0.0013154934140526303,
+          "frequency": 0.0017916454512773073,
+          "classes": 33
+        },
+        {
+          "point": 49,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-B-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.001698061337941847,
+          "frequency": 0.0010894924756742659,
+          "classes": 33
+        },
+        {
+          "point": 50,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.006005471249350303,
+          "frequency": 0.004985578465714008,
+          "classes": 33
+        },
+        {
+          "point": 51,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-B-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6034,
+          "exploitability": 0.0004123114516324233,
+          "frequency": 0.0018411063964478597,
+          "classes": 33
+        },
+        {
+          "point": 52,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-B-C, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.003845955260778036,
+          "frequency": 0.04266835738119286,
+          "classes": 6
+        },
+        {
+          "point": 53,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 89349,
+          "exploitability": 0.004710779109963342,
+          "frequency": 0.018809813664338367,
+          "classes": 33
+        },
+        {
+          "point": 54,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0016911641521808445,
+          "frequency": 0.01283555052265789,
+          "classes": 33
+        },
+        {
+          "point": 55,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 87215,
+          "exploitability": 0.006374693850956831,
+          "frequency": 0.008750039499218133,
+          "classes": 33
+        },
+        {
+          "point": 56,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-B-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.000554671195604808,
+          "frequency": 0.002720720950215739,
+          "classes": 33
+        },
+        {
+          "point": 57,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.003461982834510033,
+          "frequency": 0.005974263141599812,
+          "classes": 33
+        },
+        {
+          "point": 58,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-B-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 85095,
+          "exploitability": 0.0019477803557684387,
+          "frequency": 0.003701775329859015,
+          "classes": 33
+        },
+        {
+          "point": 59,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 89349,
+          "exploitability": 0.007220593859103559,
+          "frequency": 0.0238585437387025,
+          "classes": 33
+        },
+        {
+          "point": 60,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.005203534110602849,
+          "frequency": 0.01270473837365677,
+          "classes": 33
+        },
+        {
+          "point": 61,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 84178,
+          "exploitability": 0.0061037992019827465,
+          "frequency": 0.005604205935492963,
+          "classes": 33
+        },
+        {
+          "point": 62,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 X-B-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0025986817000075396,
+          "frequency": 0.002862788187738812,
+          "classes": 33
+        },
+        {
+          "point": 63,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.010634872452248681,
+          "frequency": 0.011153805365000151,
+          "classes": 33
+        },
+        {
+          "point": 64,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 X-B-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 82959,
+          "exploitability": 0.0031891117089004745,
+          "frequency": 0.005131592843351001,
+          "classes": 33
+        },
+        {
+          "point": 65,
+          "seat": 1,
+          "stage": "round 1",
+          "line": "R1 X-B-R \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.008302874734275037,
+          "frequency": 0.02765759630857199,
+          "classes": 6
+        },
+        {
+          "point": 66,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 X-B-R-C \u2192 P0",
+          "infosets": 970,
+          "reached": 759,
+          "exploitability": 0.0005781768403350535,
+          "frequency": 0.007494068531391384,
+          "classes": 6
+        },
+        {
+          "point": 67,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-B-R-C, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0008177854796246116,
+          "frequency": 0.005020343207529868,
+          "classes": 6
+        },
+        {
+          "point": 68,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-R-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6313,
+          "exploitability": 0.000518201331566511,
+          "frequency": 0.002663764435562917,
+          "classes": 33
+        },
+        {
+          "point": 69,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-R-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.000425229679511558,
+          "frequency": 0.0005794532187786904,
+          "classes": 33
+        },
+        {
+          "point": 70,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-R-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 5658,
+          "exploitability": 0.0002855487443310343,
+          "frequency": 0.0004009623330606953,
+          "classes": 33
+        },
+        {
+          "point": 71,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-R-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0005969017494894895,
+          "frequency": 0.002084311219245196,
+          "classes": 33
+        },
+        {
+          "point": 72,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-R-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6313,
+          "exploitability": 0.000447167597139724,
+          "frequency": 0.002356578776913554,
+          "classes": 33
+        },
+        {
+          "point": 73,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-R-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0006353513145710922,
+          "frequency": 0.0005619879850955031,
+          "classes": 33
+        },
+        {
+          "point": 74,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-R-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 5034,
+          "exploitability": 0.0002358024673110917,
+          "frequency": 0.0002875810375735743,
+          "classes": 33
+        },
+        {
+          "point": 75,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-R-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0012886839546724853,
+          "frequency": 0.0017945907895981412,
+          "classes": 33
+        },
+        {
+          "point": 76,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-B-R-C, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.00031889792395187655,
+          "frequency": 0.002473725336353545,
+          "classes": 6
+        },
+        {
+          "point": 77,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-R-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 89274,
+          "exploitability": 0.0007226306340453716,
+          "frequency": 0.0014168978916917795,
+          "classes": 33
+        },
+        {
+          "point": 78,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-R-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0001669698143585082,
+          "frequency": 0.000475226367946331,
+          "classes": 33
+        },
+        {
+          "point": 79,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-R-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 87040,
+          "exploitability": 0.0006153648948660237,
+          "frequency": 0.00039403015647898956,
+          "classes": 33
+        },
+        {
+          "point": 80,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-R-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0003424915553919608,
+          "frequency": 0.0009416715240411291,
+          "classes": 33
+        },
+        {
+          "point": 81,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 X-B-R-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 89274,
+          "exploitability": 0.0003274136072660659,
+          "frequency": 0.00105682744393329,
+          "classes": 33
+        },
+        {
+          "point": 82,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 X-B-R-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.00024477745269110634,
+          "frequency": 0.0003422782219506602,
+          "classes": 33
+        },
+        {
+          "point": 83,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 X-B-R-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 84366,
+          "exploitability": 0.0005043820202487085,
+          "frequency": 0.00021481785023793075,
+          "classes": 33
+        },
+        {
+          "point": 84,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 X-B-R-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0008249947466146875,
+          "frequency": 0.0007145492220285757,
+          "classes": 33
+        },
+        {
+          "point": 85,
+          "seat": 0,
+          "stage": "round 1",
+          "line": "R1 X-B-R-R \u2192 P0",
+          "infosets": 970,
+          "reached": 759,
+          "exploitability": 5.599120181350471e-05,
+          "frequency": 0.009449669950456345,
+          "classes": 6
+        },
+        {
+          "point": 86,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 X-B-R-R-C \u2192 P0",
+          "infosets": 970,
+          "reached": 754,
+          "exploitability": 0.0004143155972145856,
+          "frequency": 0.009431224745010973,
+          "classes": 6
+        },
+        {
+          "point": 87,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-B-R-R-C, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0004929234680382885,
+          "frequency": 0.006051554993634622,
+          "classes": 6
+        },
+        {
+          "point": 88,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 X-B-R-R-C, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.00021936048178403442,
+          "frequency": 0.0033796697612748774,
+          "classes": 6
+        },
+        {
+          "point": 89,
+          "seat": 1,
+          "stage": "round 1",
+          "line": "R1 B \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.06523386167336509,
+          "frequency": 0.29646802921162796,
+          "classes": 6
+        },
+        {
+          "point": 90,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 B-C \u2192 P0",
+          "infosets": 970,
+          "reached": 965,
+          "exploitability": 0.003992195256046166,
+          "frequency": 0.10488818815365991,
+          "classes": 6
+        },
+        {
+          "point": 91,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 B-C, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0032091596594907837,
+          "frequency": 0.04139672109426344,
+          "classes": 6
+        },
+        {
+          "point": 92,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8524,
+          "exploitability": 0.001673257267396945,
+          "frequency": 0.011879372295116146,
+          "classes": 33
+        },
+        {
+          "point": 93,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0010532881876700046,
+          "frequency": 0.006149415911729035,
+          "classes": 33
+        },
+        {
+          "point": 94,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8255,
+          "exploitability": 0.0012762655062715344,
+          "frequency": 0.0031770492855035847,
+          "classes": 33
+        },
+        {
+          "point": 95,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 B-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0004392429666038475,
+          "frequency": 0.0011810302525118947,
+          "classes": 33
+        },
+        {
+          "point": 96,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.002259114189844671,
+          "frequency": 0.005729956389197248,
+          "classes": 33
+        },
+        {
+          "point": 97,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 B-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 7869,
+          "exploitability": 0.00037830082751244364,
+          "frequency": 0.002278396500622377,
+          "classes": 33
+        },
+        {
+          "point": 98,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8524,
+          "exploitability": 0.003740430285673204,
+          "frequency": 0.029517348829312947,
+          "classes": 33
+        },
+        {
+          "point": 99,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0051792973959237775,
+          "frequency": 0.0148342944830288,
+          "classes": 33
+        },
+        {
+          "point": 100,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 8012,
+          "exploitability": 0.0030636360576913636,
+          "frequency": 0.00601464497850069,
+          "classes": 33
+        },
+        {
+          "point": 101,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 B-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0027187903698102085,
+          "frequency": 0.0030195674378912093,
+          "classes": 33
+        },
+        {
+          "point": 102,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.011664845048119037,
+          "frequency": 0.014683054349845402,
+          "classes": 33
+        },
+        {
+          "point": 103,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 B-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 7784,
+          "exploitability": 0.0006025706369418607,
+          "frequency": 0.005289724960224276,
+          "classes": 33
+        },
+        {
+          "point": 104,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 B-C, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0032693085821847052,
+          "frequency": 0.06349146707823021,
+          "classes": 6
+        },
+        {
+          "point": 105,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 96876,
+          "exploitability": 0.004289614751974029,
+          "frequency": 0.01816875022813435,
+          "classes": 33
+        },
+        {
+          "point": 106,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0014966355166223277,
+          "frequency": 0.012193548240799417,
+          "classes": 33
+        },
+        {
+          "point": 107,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 96201,
+          "exploitability": 0.005471739970428446,
+          "frequency": 0.007886565658768245,
+          "classes": 33
+        },
+        {
+          "point": 108,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 B-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.000551880359367411,
+          "frequency": 0.0023320744218591196,
+          "classes": 33
+        },
+        {
+          "point": 109,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0030597506579062195,
+          "frequency": 0.005975201989758839,
+          "classes": 33
+        },
+        {
+          "point": 110,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 B-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 95301,
+          "exploitability": 0.0018286704550222919,
+          "frequency": 0.003163300231611284,
+          "classes": 33
+        },
+        {
+          "point": 111,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 96876,
+          "exploitability": 0.009387159352923842,
+          "frequency": 0.04532271691415508,
+          "classes": 33
+        },
+        {
+          "point": 112,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.007066393196847008,
+          "frequency": 0.026941980445470727,
+          "classes": 33
+        },
+        {
+          "point": 113,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 95123,
+          "exploitability": 0.010155579135362757,
+          "frequency": 0.014287449883101322,
+          "classes": 33
+        },
+        {
+          "point": 114,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X-B-R | R1 B-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.003765981204676956,
+          "frequency": 0.005254192120392187,
+          "classes": 33
+        },
+        {
+          "point": 115,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.01568483587810263,
+          "frequency": 0.018380736471939173,
+          "classes": 33
+        },
+        {
+          "point": 116,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 B-R | R1 B-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 94370,
+          "exploitability": 0.0031316272987482593,
+          "frequency": 0.00860032612709926,
+          "classes": 33
+        },
+        {
+          "point": 117,
+          "seat": 0,
+          "stage": "round 1",
+          "line": "R1 B-R \u2192 P0",
+          "infosets": 970,
+          "reached": 965,
+          "exploitability": 0.009838484750980248,
+          "frequency": 0.05081174830814907,
+          "classes": 6
+        },
+        {
+          "point": 118,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 B-R-C \u2192 P0",
+          "infosets": 970,
+          "reached": 906,
+          "exploitability": 0.0009744185896973536,
+          "frequency": 0.02066864630369806,
+          "classes": 6
+        },
+        {
+          "point": 119,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 B-R-C, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0010996179425083058,
+          "frequency": 0.008476792595986372,
+          "classes": 6
+        },
+        {
+          "point": 120,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-R-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6983,
+          "exploitability": 0.0009843142042584533,
+          "frequency": 0.005937409871700528,
+          "classes": 33
+        },
+        {
+          "point": 121,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-R-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0007041528200290382,
+          "frequency": 0.001655081158116274,
+          "classes": 33
+        },
+        {
+          "point": 122,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-R-C, draws 0-0 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6068,
+          "exploitability": 0.0004198515336229443,
+          "frequency": 0.0012298099782394314,
+          "classes": 33
+        },
+        {
+          "point": 123,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-R-C, draws 0-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0008890418456794293,
+          "frequency": 0.004282328710270929,
+          "classes": 33
+        },
+        {
+          "point": 124,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-R-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 6983,
+          "exploitability": 0.00040745076994903244,
+          "frequency": 0.002539382728247285,
+          "classes": 33
+        },
+        {
+          "point": 125,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-R-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0006516903753946348,
+          "frequency": 0.0005420134684379602,
+          "classes": 33
+        },
+        {
+          "point": 126,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-R-C, draws 0-1 \u2192 P0",
+          "infosets": 10170,
+          "reached": 5237,
+          "exploitability": 0.00011443894613911695,
+          "frequency": 0.0002786764646867737,
+          "classes": 33
+        },
+        {
+          "point": 127,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-R-C, draws 0-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0016508164488903952,
+          "frequency": 0.001997369259254326,
+          "classes": 33
+        },
+        {
+          "point": 128,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 B-R-C, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.001225875768174361,
+          "frequency": 0.012191853658278906,
+          "classes": 6
+        },
+        {
+          "point": 129,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-R-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 93284,
+          "exploitability": 0.0030857872034379345,
+          "frequency": 0.008685591335862018,
+          "classes": 33
+        },
+        {
+          "point": 130,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-R-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0006729803919013883,
+          "frequency": 0.0031172083079400235,
+          "classes": 33
+        },
+        {
+          "point": 131,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-R-C, draws 1-0 \u2192 P0",
+          "infosets": 100400,
+          "reached": 90904,
+          "exploitability": 0.0014345104887902712,
+          "frequency": 0.002657884523083625,
+          "classes": 33
+        },
+        {
+          "point": 132,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-R-C, draws 1-0 \u2192 P1",
+          "infosets": 10170,
+          "reached": 10170,
+          "exploitability": 0.0012237610659809215,
+          "frequency": 0.005568383028838506,
+          "classes": 33
+        },
+        {
+          "point": 133,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 open | R1 B-R-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 93284,
+          "exploitability": 0.0011120924314806753,
+          "frequency": 0.003506262300210574,
+          "classes": 33
+        },
+        {
+          "point": 134,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 X | R1 B-R-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0005921894606710103,
+          "frequency": 0.001031335712813097,
+          "classes": 33
+        },
+        {
+          "point": 135,
+          "seat": 0,
+          "stage": "round 2",
+          "line": "R2 X-B | R1 B-R-C, draws 1-1 \u2192 P0",
+          "infosets": 100400,
+          "reached": 87298,
+          "exploitability": 0.0009280592955410391,
+          "frequency": 0.0006596980211654496,
+          "classes": 33
+        },
+        {
+          "point": 136,
+          "seat": 1,
+          "stage": "round 2",
+          "line": "R2 B | R1 B-R-C, draws 1-1 \u2192 P1",
+          "infosets": 100400,
+          "reached": 100400,
+          "exploitability": 0.0020713011901330215,
+          "frequency": 0.002474926588097241,
+          "classes": 33
+        },
+        {
+          "point": 137,
+          "seat": 1,
+          "stage": "round 1",
+          "line": "R1 B-R-R \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.00013115986186060943,
+          "frequency": 0.01194704142948096,
+          "classes": 6
+        },
+        {
+          "point": 138,
+          "seat": 0,
+          "stage": "draw",
+          "line": "draw | R1 B-R-R-C \u2192 P0",
+          "infosets": 970,
+          "reached": 870,
+          "exploitability": 0.00025659478522727216,
+          "frequency": 0.011793297967457692,
+          "classes": 6
+        },
+        {
+          "point": 139,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 B-R-R-C, 0 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0008322940310707028,
+          "frequency": 0.008417988043239635,
+          "classes": 6
+        },
+        {
+          "point": 140,
+          "seat": 1,
+          "stage": "draw",
+          "line": "draw | R1 B-R-R-C, 1 drawn \u2192 P1",
+          "infosets": 970,
+          "reached": 970,
+          "exploitability": 0.0005254201940656093,
+          "frequency": 0.003375309901129363,
+          "classes": 6
+        }
+      ],
+      "by_stage": {
+        "round 1": 0.19527489022719496,
+        "draw": 0.059046187113167885,
+        "round 2": 0.3709135219214817
+      }
+    }
+  }
+}

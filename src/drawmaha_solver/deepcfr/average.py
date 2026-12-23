@@ -4,8 +4,9 @@ In CFR the strategy played at iteration t never settles; only the average
 over iterations converges. Rung 3 got the average for free — every ledger
 keeps a `strategy_sum`, banked by the walk at the opponent's visits — and
 Deep CFR throws the table away every iteration, so nothing holds that sum
-any more. This module rebuilds it exactly (Single Deep CFR): the loop
-already materialises each iteration's whole strategy into the table before
+any more. This module rebuilds it exactly (Single Deep CFR, Steinberger
+2019, arXiv 1901.07621): the loop already materialises each iteration's
+whole strategy into the table before
 each phase, and PR 4's observer hook hands it over right then. While it sits
 there, every column of seat q's rows is added into a running sum,
 

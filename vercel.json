@@ -36,6 +36,10 @@
       "destination": "/hero/index.html"
     },
     {
+      "source": "/research-studies",
+      "destination": "/research-studies/index.html"
+    },
+    {
       "source": "/benchmarks",
       "destination": "/benchmarks.html"
     },

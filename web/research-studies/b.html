@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research map, study B · Drawmaha Solver</title>
+<meta name="description" content="13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f5f0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/research-studies/orbit.css">
+</head>
+<body>
+<header class="top"></header>
+<main class="wrap orbit-page">
+  <div class="orbit-head">
+    <div>
+      <p class="eyebrow">Research · study B · 23 Dec 2026</p>
+      <h1>13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas</h1>
+      <p class="how">Each circle is one experiment, placed on the ring of the day it finished and sized by its result. The number at the centre is Deep CFR's exploitability at its last graded mark, in chips per hand: what a best response wins against it, so lower is better. Point at a circle or its name to see what it follows from and what it led to; click to open it and read its method, result, charts and references.</p>
+    </div>
+    <nav class="switch" aria-label="The two studies">
+      <a href="/research-studies/a.html">A · one circle per research area</a>
+      <a href="/research-studies/b.html" aria-current="page">B · one circle per experiment</a>
+    </nav>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <div class="legend-row"><span><i class="dot win"></i>better</span><span><i class="dot"></i>completed</span><span><i class="dot negative"></i>worse</span><span><i class="dot null"></i>no real change</span><span>a ring is a date, earlier inside and later outside; a named ring is the first day of that month</span></div>
+  <p class="study-note">A study of the map's layout, sizes and motion, which are what is being decided here. Every number and chart on it is read from a committed result file by <code>scripts/site/make_research_map.py</code>, and each chart names the files it was read from.</p>
+</main>
+<footer></footer>
+<script src="/chip.js"></script>
+<script src="/research-studies/chrome.js"></script>
+<script src="/research-studies/content-map.js"></script>
+<script src="/research-studies/layout.js"></script>
+<script src="/research-studies/charts.js"></script>
+<script src="/research-studies/orbit.js"></script>
+<script>
+OrbitChrome.write();
+OrbitStudy.mount(document.getElementById('stage'), { layout: 'B' });
+</script>
+</body>
+</html>

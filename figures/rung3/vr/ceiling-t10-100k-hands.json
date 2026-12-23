@@ -1,0 +1,3665 @@
+{
+  "sigma": {
+    "kind": "mark",
+    "run": "/Users/alec/drawmaha-race/runs/pcs/table-none-s0",
+    "t": 10,
+    "seed": 0,
+    "walks": 10000
+  },
+  "playouts": 16,
+  "per_stage": 40,
+  "walks": 2000,
+  "seconds": 4636.283620584058,
+  "rows": [
+    {
+      "row": 43,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0005494505494505495,
+      "total": 82.09114575317857,
+      "hand": 1.829940359364546,
+      "removable": 80.26120539381402,
+      "sources": {
+        "board_card": 7.3483070022743044,
+        "opponent_draws": 2.945438852104611,
+        "hero_draws": 2.3687783612269793,
+        "opponent_actions": 2.508758849077806
+      }
+    },
+    {
+      "row": 79,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 6.143134861744754,
+      "hand": 0.3614846813210658,
+      "removable": 5.7816501804236875,
+      "sources": {
+        "board_card": 1.8801293102932994,
+        "opponent_draws": 0.8608177844138774,
+        "hero_draws": 0.33323419943322385,
+        "opponent_actions": 0.5743377898573208
+      }
+    },
+    {
+      "row": 100,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 25.00462950336999,
+      "hand": 0.6265469315757758,
+      "removable": 24.378082571794216,
+      "sources": {
+        "board_card": 12.963916352865875,
+        "opponent_draws": 1.679314352171342,
+        "hero_draws": 0.5138564851621162,
+        "opponent_actions": 2.249569555333078
+      }
+    },
+    {
+      "row": 127,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 19.249631136827347,
+      "hand": 0.2502965756522725,
+      "removable": 18.999334561175075,
+      "sources": {
+        "board_card": 3.305931833385194,
+        "opponent_draws": 0.7452809177517626,
+        "hero_draws": 1.385634403115048,
+        "opponent_actions": 0.7742554579915335
+      }
+    },
+    {
+      "row": 138,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0005494505494505495,
+      "total": 41.951365002274244,
+      "hand": 1.461810146148819,
+      "removable": 40.48955485612542,
+      "sources": {
+        "board_card": 24.242216056769536,
+        "opponent_draws": 6.807158850071005,
+        "hero_draws": 1.461810146148819,
+        "opponent_actions": 1.3966686334061633
+      }
+    },
+    {
+      "row": 210,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 51.887645221350844,
+      "hand": 0.18825266958450593,
+      "removable": 51.69939255176634,
+      "sources": {
+        "board_card": 1.954356309124271,
+        "opponent_draws": 0.9231749891846557,
+        "hero_draws": 1.9659393320578757,
+        "opponent_actions": 0.713832599488932
+      }
+    },
+    {
+      "row": 223,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 99.33824067565119,
+      "hand": 0.5467004143628814,
+      "removable": 98.7915402612883,
+      "sources": {
+        "board_card": 2.5883022222293706,
+        "opponent_draws": 1.21395908943655,
+        "hero_draws": 5.263011662265862,
+        "opponent_actions": 0.7577227332363521
+      }
+    },
+    {
+      "row": 265,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 17.776565432573925,
+      "hand": 0.833188674148288,
+      "removable": 16.943376758425636,
+      "sources": {
+        "board_card": 4.1202672470362005,
+        "opponent_draws": 1.5042607614611054,
+        "hero_draws": 2.390409389219881,
+        "opponent_actions": 1.3308851968080513
+      }
+    },
+    {
+      "row": 278,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 26.77096265606292,
+      "hand": 0.9157816201716217,
+      "removable": 25.8551810358913,
+      "sources": {
+        "board_card": 6.5083349554783885,
+        "opponent_draws": 3.1244995251520304,
+        "hero_draws": 0.7849484991382693,
+        "opponent_actions": 1.8704837696101217
+      }
+    },
+    {
+      "row": 312,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 35.487290309820864,
+      "hand": 0.21864858139620502,
+      "removable": 35.26864172842466,
+      "sources": {
+        "board_card": 2.143175611021616,
+        "opponent_draws": 0.9260503706562624,
+        "hero_draws": 3.0246441554014534,
+        "opponent_actions": 0.3143020177889788
+      }
+    },
+    {
+      "row": 355,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 37.59577568314918,
+      "hand": 0.836417114198035,
+      "removable": 36.75935856895114,
+      "sources": {
+        "board_card": 6.607954516929067,
+        "opponent_draws": 5.655723123898551,
+        "hero_draws": 23.554513138430067,
+        "opponent_actions": 0.8625556235268899
+      }
+    },
+    {
+      "row": 362,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 34.06343388758767,
+      "hand": 0.16394661352113316,
+      "removable": 33.89948727406654,
+      "sources": {
+        "board_card": 1.587100560977802,
+        "opponent_draws": 1.1917425244906137,
+        "hero_draws": 1.1209772646353346,
+        "opponent_actions": 0.3819004894514091
+      }
+    },
+    {
+      "row": 484,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 16.321029757009338,
+      "hand": 0.7929586308476907,
+      "removable": 15.528071126161647,
+      "sources": {
+        "board_card": 3.5345611439329074,
+        "opponent_draws": 2.929935386671485,
+        "hero_draws": 1.6495986486794272,
+        "opponent_actions": 1.5248999193562565
+      }
+    },
+    {
+      "row": 510,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 21.419765571392656,
+      "hand": 0.2917656194959432,
+      "removable": 21.12799995189671,
+      "sources": {
+        "board_card": 1.092349725125328,
+        "opponent_draws": 0.8583694764827227,
+        "hero_draws": 1.2364865206560174,
+        "opponent_actions": 0.45622959958381887
+      }
+    },
+    {
+      "row": 514,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 9.735776454446297,
+      "hand": 0.3431036347043232,
+      "removable": 9.392672819741973,
+      "sources": {
+        "board_card": 2.110975286390309,
+        "opponent_draws": 1.317394286296563,
+        "hero_draws": 1.027591085100632,
+        "opponent_actions": 0.5287776247410603
+      }
+    },
+    {
+      "row": 621,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 58.35789463689308,
+      "hand": 3.6223784330042488,
+      "removable": 54.73551620388883,
+      "sources": {
+        "board_card": 18.226712221135525,
+        "opponent_draws": 9.81827665488155,
+        "hero_draws": 4.113738829059964,
+        "opponent_actions": 4.313840380677908
+      }
+    },
+    {
+      "row": 664,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 37.54410961248715,
+      "hand": 0.4598774351946274,
+      "removable": 37.08423217729252,
+      "sources": {
+        "board_card": 2.024082307959968,
+        "opponent_draws": 2.213315465486373,
+        "hero_draws": 4.095140366649509,
+        "opponent_actions": 0.8949923869966032
+      }
+    },
+    {
+      "row": 677,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 13.399011375892742,
+      "hand": 0.3092091170097349,
+      "removable": 13.089802258883008,
+      "sources": {
+        "board_card": 1.5115621079235482,
+        "opponent_draws": 0.5636144099552957,
+        "hero_draws": 0.4726469461567102,
+        "opponent_actions": 0.5842124900188207
+      }
+    },
+    {
+      "row": 723,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 17.464686010009313,
+      "hand": 0.41154134520654845,
+      "removable": 17.053144664802765,
+      "sources": {
+        "board_card": 1.7023326379880357,
+        "opponent_draws": 0.7683096257602656,
+        "hero_draws": 2.5284059613243963,
+        "opponent_actions": 0.33762921557174846
+      }
+    },
+    {
+      "row": 765,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 65.74388724337159,
+      "hand": 2.406576569195826,
+      "removable": 63.33731067417576,
+      "sources": {
+        "board_card": 8.417856043246747,
+        "opponent_draws": 12.69359157364142,
+        "hero_draws": 4.482015724590258,
+        "opponent_actions": 3.192231086746468
+      }
+    },
+    {
+      "row": 811,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 42.33553893430019,
+      "hand": 0.5901360312177716,
+      "removable": 41.745402903082415,
+      "sources": {
+        "board_card": 7.201509114118707,
+        "opponent_draws": 2.7284596572225155,
+        "hero_draws": 3.5177849035353796,
+        "opponent_actions": 1.1355708581575483
+      }
+    },
+    {
+      "row": 817,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.001098901098901099,
+      "total": 72.12981295321642,
+      "hand": 0.21203543499951547,
+      "removable": 71.9177775182169,
+      "sources": {
+        "board_card": 4.629689485458364,
+        "opponent_draws": 2.5893559059704634,
+        "hero_draws": 3.637703764408262,
+        "opponent_actions": 0.3717242128465139
+      }
+    },
+    {
+      "row": 823,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0005494505494505495,
+      "total": 59.498695194520806,
+      "hand": 1.2377475291105935,
+      "removable": 58.260947665410214,
+      "sources": {
+        "board_card": 7.672998009396294,
+        "opponent_draws": 5.5368953462254495,
+        "hero_draws": 2.743933006875845,
+        "opponent_actions": 2.453629499405199
+      }
+    },
+    {
+      "row": 960,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0005494505494505495,
+      "total": 136.47510491441028,
+      "hand": 2.303848648236983,
+      "removable": 134.1712562661733,
+      "sources": {
+        "board_card": 11.634981831496187,
+        "opponent_draws": 3.9982541476816253,
+        "hero_draws": 4.9033554534269665,
+        "opponent_actions": 3.349972012354842
+      }
+    },
+    {
+      "row": 967,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0005494505494505495,
+      "total": 14.293952220302268,
+      "hand": 0.7724496611678274,
+      "removable": 13.52150255913444,
+      "sources": {
+        "board_card": 2.6984553013323755,
+        "opponent_draws": 2.100641909324973,
+        "hero_draws": 0.8101466194075988,
+        "opponent_actions": 2.055551963837399
+      }
+    },
+    {
+      "row": 1773987,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00041732266515312727,
+      "total": 40.45226158705027,
+      "hand": 1.3807234034228302,
+      "removable": 39.071538183627446,
+      "sources": {
+        "board_card": 4.633447886761821,
+        "opponent_draws": 2.0837586930617684,
+        "hero_draws": 3.815175077535068,
+        "opponent_actions": 2.6497190231606322
+      }
+    },
+    {
+      "row": 1774054,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0004875161014874893,
+      "total": 188.82521046719734,
+      "hand": 1.9680435065309312,
+      "removable": 186.8571669606664,
+      "sources": {
+        "board_card": 6.3982427260980845,
+        "opponent_draws": 5.297761811659878,
+        "hero_draws": 22.926064610024103,
+        "opponent_actions": 2.863006406689458
+      }
+    },
+    {
+      "row": 1774076,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0003396439836183178,
+      "total": 45.728352207432216,
+      "hand": 5.053687951025623,
+      "removable": 40.674664256406594,
+      "sources": {
+        "board_card": 15.850369874002283,
+        "opponent_draws": 6.5240989483801854,
+        "hero_draws": 6.024873212685305,
+        "opponent_actions": 5.7693380458356325
+      }
+    },
+    {
+      "row": 1774085,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00040483061099979786,
+      "total": 202.79942176220845,
+      "hand": 11.393479003595676,
+      "removable": 191.40594275861278,
+      "sources": {
+        "board_card": 45.42252977418376,
+        "opponent_draws": 30.686466414941023,
+        "hero_draws": 11.393479003595676,
+        "opponent_actions": 13.470126569325487
+      }
+    },
+    {
+      "row": 1774120,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00044583764355362514,
+      "total": 56.03892062133553,
+      "hand": 6.069316634507998,
+      "removable": 49.96960398682753,
+      "sources": {
+        "board_card": 9.407646152193596,
+        "opponent_draws": 7.614235132086251,
+        "hero_draws": 10.22966686683319,
+        "opponent_actions": 5.252028942504603
+      }
+    },
+    {
+      "row": 1774327,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0003211033044689547,
+      "total": 126.12905665992952,
+      "hand": 0.8674475406476359,
+      "removable": 125.26160911928189,
+      "sources": {
+        "board_card": 15.941023341362342,
+        "opponent_draws": 10.851555392426166,
+        "hero_draws": 20.36961647555716,
+        "opponent_actions": 0.9010604644604264
+      }
+    },
+    {
+      "row": 1774360,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.000370850982692675,
+      "total": 156.7621907900309,
+      "hand": 4.1795278717161555,
+      "removable": 152.58266291831475,
+      "sources": {
+        "board_card": 15.778167270146973,
+        "opponent_draws": 8.745958135174178,
+        "hero_draws": 20.819509491249182,
+        "opponent_actions": 5.071244943252114
+      }
+    },
+    {
+      "row": 1774457,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00018705512346353225,
+      "total": 66.46866606363027,
+      "hand": 5.891267672566644,
+      "removable": 60.577398391063625,
+      "sources": {
+        "board_card": 12.82525096676788,
+        "opponent_draws": 12.527680616207006,
+        "hero_draws": 6.62960586408793,
+        "opponent_actions": 9.279197561669221
+      }
+    },
+    {
+      "row": 1774582,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00018278156712079965,
+      "total": 192.45147097081218,
+      "hand": 13.056381614153642,
+      "removable": 179.39508935665853,
+      "sources": {
+        "board_card": 54.38232804159094,
+        "opponent_draws": 42.729537051726346,
+        "hero_draws": 14.44577238226239,
+        "opponent_actions": 18.759951684929398
+      }
+    },
+    {
+      "row": 1774624,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00040423954185706077,
+      "total": 142.33727272165376,
+      "hand": 2.2516496962766777,
+      "removable": 140.0856230253771,
+      "sources": {
+        "board_card": 5.012136610641032,
+        "opponent_draws": 4.3235104466100305,
+        "hero_draws": 10.779563340188357,
+        "opponent_actions": 3.2089850145755032
+      }
+    },
+    {
+      "row": 1774898,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0003060824652726669,
+      "total": 211.18649296640757,
+      "hand": 8.110003068598218,
+      "removable": 203.07648989780935,
+      "sources": {
+        "board_card": 39.71892046909464,
+        "opponent_draws": 9.630270490108332,
+        "hero_draws": 14.845219276722375,
+        "opponent_actions": 6.61420699612028
+      }
+    },
+    {
+      "row": 5327882,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00014765398635890062,
+      "total": 599.0708535649633,
+      "hand": 6.7119917842424215,
+      "removable": 592.3588617807209,
+      "sources": {
+        "board_card": 55.268114465783434,
+        "opponent_draws": 23.559527077832218,
+        "hero_draws": 79.67350021784506,
+        "opponent_actions": 9.646742832069885
+      }
+    },
+    {
+      "row": 5328018,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.00019023938516168201,
+      "total": 151.45765033651514,
+      "hand": 3.382511295311498,
+      "removable": 148.07513904120364,
+      "sources": {
+        "board_card": 20.287429007406185,
+        "opponent_draws": 13.868005710924347,
+        "hero_draws": 18.987718382467822,
+        "opponent_actions": 4.086880650458211
+      }
+    },
+    {
+      "row": 5328210,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 0.0002600598497076482,
+      "total": 331.28415880097293,
+      "hand": 8.623858125375484,
+      "removable": 322.66030067559745,
+      "sources": {
+        "board_card": 60.54669010828914,
+        "opponent_draws": 20.475096621324518,
+        "hero_draws": 30.290476859638204,
+        "opponent_actions": 11.867236883881652
+      }
+    },
+    {
+      "row": 5328594,
+      "seat": 0,
+      "stage": "round 1",
+      "arrival": 9.32612253264188e-05,
+      "total": 356.1253951019779,
+      "hand": 9.777581411739067,
+      "removable": 346.34781369023887,
+      "sources": {
+        "board_card": 73.99899354063149,
+        "opponent_draws": 27.015165033914013,
+        "hero_draws": 42.13319732380464,
+        "opponent_actions": 15.958933277165336
+      }
+    },
+    {
+      "row": 2036,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006233130078502502,
+      "total": 117.2552239792248,
+      "hand": 2.2406451405829806,
+      "removable": 115.01457883864181,
+      "sources": {
+        "board_card": 14.843239298837984,
+        "opponent_draws": 7.771060182171549,
+        "hero_draws": 6.268807267268349,
+        "opponent_actions": 3.3122933054440775
+      }
+    },
+    {
+      "row": 2052,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007071434909162393,
+      "total": 90.49187841922276,
+      "hand": 1.9325805179305346,
+      "removable": 88.55929790129223,
+      "sources": {
+        "board_card": 25.075980661730362,
+        "opponent_draws": 6.112502517677382,
+        "hero_draws": 3.9233546738068714,
+        "opponent_actions": 3.614799895776086
+      }
+    },
+    {
+      "row": 2119,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006760843635703097,
+      "total": 92.26660750348611,
+      "hand": 2.1571060457150653,
+      "removable": 90.10950145777105,
+      "sources": {
+        "board_card": 9.543649399066416,
+        "opponent_draws": 7.7477983889724165,
+        "hero_draws": 6.706609693415443,
+        "opponent_actions": 1.6915828952230036
+      }
+    },
+    {
+      "row": 2154,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007655834190259593,
+      "total": 63.68783015270361,
+      "hand": 0.6193902266287922,
+      "removable": 63.06843992607482,
+      "sources": {
+        "board_card": 11.192660172062379,
+        "opponent_draws": 1.9466966930328096,
+        "hero_draws": 8.919561853742307,
+        "opponent_actions": 0.7850967228278617
+      }
+    },
+    {
+      "row": 2164,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007685341614339631,
+      "total": 273.75468609215096,
+      "hand": 0.3336215293995602,
+      "removable": 273.4210645627514,
+      "sources": {
+        "board_card": 6.800389423441302,
+        "opponent_draws": 1.4940617806790757,
+        "hero_draws": 5.808750039772757,
+        "opponent_actions": 0.5205245434674914
+      }
+    },
+    {
+      "row": 2358,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006956946415468864,
+      "total": 71.21376411669168,
+      "hand": 0.438601309567197,
+      "removable": 70.77516280712447,
+      "sources": {
+        "board_card": 4.77136480722785,
+        "opponent_draws": 1.2717040421318409,
+        "hero_draws": 3.024827551051568,
+        "opponent_actions": 0.6938050296427497
+      }
+    },
+    {
+      "row": 2359,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007350799866816622,
+      "total": 47.57673721888155,
+      "hand": 0.25785361776698834,
+      "removable": 47.31888360111456,
+      "sources": {
+        "board_card": 6.400350210635416,
+        "opponent_draws": 1.4985548733261778,
+        "hero_draws": 5.562471623597853,
+        "opponent_actions": 0.44548150480858834
+      }
+    },
+    {
+      "row": 2430,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007835598369515695,
+      "total": 83.21232219614194,
+      "hand": 1.6885360537909002,
+      "removable": 81.52378614235104,
+      "sources": {
+        "board_card": 12.504084705150376,
+        "opponent_draws": 6.024068371243695,
+        "hero_draws": 5.61795925590042,
+        "opponent_actions": 2.1709462469365235
+      }
+    },
+    {
+      "row": 2439,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006127590106416536,
+      "total": 91.19022366324316,
+      "hand": 1.0761948844284819,
+      "removable": 90.11402877881467,
+      "sources": {
+        "board_card": 3.262406031579661,
+        "opponent_draws": 2.230708690925617,
+        "hero_draws": 7.806418911202908,
+        "opponent_actions": 1.380765644218822
+      }
+    },
+    {
+      "row": 2470,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006766218838506108,
+      "total": 36.95494777931815,
+      "hand": 0.47415494928980795,
+      "removable": 36.48079283002834,
+      "sources": {
+        "board_card": 6.039597136828003,
+        "opponent_draws": 2.6879901800816928,
+        "hero_draws": 5.190081632205907,
+        "opponent_actions": 0.7635084487940464
+      }
+    },
+    {
+      "row": 2478,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006312545630798394,
+      "total": 83.87947383679739,
+      "hand": 0.48609655698925425,
+      "removable": 83.39337727980813,
+      "sources": {
+        "board_card": 7.754218488168525,
+        "opponent_draws": 0.9923794120821698,
+        "hero_draws": 3.3594635220478355,
+        "opponent_actions": 0.5965957949546885
+      }
+    },
+    {
+      "row": 2549,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006968298355100494,
+      "total": 268.4011646595956,
+      "hand": 0.885578222530844,
+      "removable": 267.51558643706477,
+      "sources": {
+        "board_card": 2.5026840387319296,
+        "opponent_draws": 2.2068434877836443,
+        "hero_draws": 6.844599757286355,
+        "opponent_actions": 1.749760463286085
+      }
+    },
+    {
+      "row": 2634,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007858544633766347,
+      "total": 133.76511518976156,
+      "hand": 1.094449498847712,
+      "removable": 132.67066569091384,
+      "sources": {
+        "board_card": 5.036096699639354,
+        "opponent_draws": 2.731365518695298,
+        "hero_draws": 7.475683810821636,
+        "opponent_actions": 1.5819422885982692
+      }
+    },
+    {
+      "row": 2639,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007048862406696725,
+      "total": 181.2041869247282,
+      "hand": 0.633371154613231,
+      "removable": 180.57081577011496,
+      "sources": {
+        "board_card": 6.8547837191507925,
+        "opponent_draws": 8.239874419937872,
+        "hero_draws": 2.8916586793417394,
+        "opponent_actions": 0.9069099149067167
+      }
+    },
+    {
+      "row": 2697,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007872374295693704,
+      "total": 80.12084977713351,
+      "hand": 0.6096554073062125,
+      "removable": 79.51119436982731,
+      "sources": {
+        "board_card": 3.8120639597260912,
+        "opponent_draws": 3.1202030610033797,
+        "hero_draws": 12.015982757540208,
+        "opponent_actions": 1.0825696763111785
+      }
+    },
+    {
+      "row": 2716,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007053995355949817,
+      "total": 93.70011635455168,
+      "hand": 0.6874256566091983,
+      "removable": 93.01269069794249,
+      "sources": {
+        "board_card": 8.286061241327246,
+        "opponent_draws": 2.288517163950779,
+        "hero_draws": 2.11251326357524,
+        "opponent_actions": 1.218108188818472
+      }
+    },
+    {
+      "row": 2739,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0007158683242153849,
+      "total": 66.44431652710108,
+      "hand": 0.5591619443500837,
+      "removable": 65.885154582751,
+      "sources": {
+        "board_card": 3.447294966845189,
+        "opponent_draws": 1.6847691796837325,
+        "hero_draws": 2.453751971682139,
+        "opponent_actions": 0.8620713979284425
+      }
+    },
+    {
+      "row": 2801,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0008092312436569406,
+      "total": 103.6526478126557,
+      "hand": 0.5306739214170155,
+      "removable": 103.12197389123868,
+      "sources": {
+        "board_card": 7.823776571519514,
+        "opponent_draws": 2.2629168198197656,
+        "hero_draws": 3.4413104674113564,
+        "opponent_actions": 1.214320322985392
+      }
+    },
+    {
+      "row": 2860,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0006319671500300667,
+      "total": 111.71480548073913,
+      "hand": 1.129460526188637,
+      "removable": 110.5853449545505,
+      "sources": {
+        "board_card": 15.214649604327928,
+        "opponent_draws": 4.854744530340676,
+        "hero_draws": 3.9874697438858426,
+        "opponent_actions": 2.166541369843008
+      }
+    },
+    {
+      "row": 1775057,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00015719153434941193,
+      "total": 161.26826328078724,
+      "hand": 5.5680809965166045,
+      "removable": 155.70018228427062,
+      "sources": {
+        "board_card": 54.865599026987795,
+        "opponent_draws": 18.312731213893088,
+        "hero_draws": 17.548409310247614,
+        "opponent_actions": 10.111586449611265
+      }
+    },
+    {
+      "row": 1775126,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00044121715238753,
+      "total": 104.52031144818012,
+      "hand": 4.42704946065829,
+      "removable": 100.09326198752183,
+      "sources": {
+        "board_card": 22.996803721788332,
+        "opponent_draws": 20.02014942219703,
+        "hero_draws": 6.276581691655712,
+        "opponent_actions": 4.509419583287048
+      }
+    },
+    {
+      "row": 1775153,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00029674722674022966,
+      "total": 124.68098994911585,
+      "hand": 0.8238936586599038,
+      "removable": 123.85709629045596,
+      "sources": {
+        "board_card": 8.407447275077171,
+        "opponent_draws": 5.201167716579197,
+        "hero_draws": 25.90644178674644,
+        "opponent_actions": 1.576359373548703
+      }
+    },
+    {
+      "row": 1775202,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0003027031439145474,
+      "total": 192.3736147940357,
+      "hand": 1.2396073889287462,
+      "removable": 191.13400740510696,
+      "sources": {
+        "board_card": 9.134408766120222,
+        "opponent_draws": 3.317652729727099,
+        "hero_draws": 20.813537128756778,
+        "opponent_actions": 2.174563975372255
+      }
+    },
+    {
+      "row": 1775556,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00046538249422569354,
+      "total": 166.3554961372239,
+      "hand": 3.064659945887353,
+      "removable": 163.29083619133655,
+      "sources": {
+        "board_card": 27.8874948640335,
+        "opponent_draws": 7.523865637295217,
+        "hero_draws": 11.803074395776388,
+        "opponent_actions": 5.4188748827037925
+      }
+    },
+    {
+      "row": 1775561,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0003548687863838797,
+      "total": 332.0717055416476,
+      "hand": 0.8334994914571081,
+      "removable": 331.23820605019046,
+      "sources": {
+        "board_card": 26.859318275611347,
+        "opponent_draws": 22.373419548712945,
+        "hero_draws": 5.429239964392001,
+        "opponent_actions": 2.9274853891131354
+      }
+    },
+    {
+      "row": 1775757,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0004359069371665923,
+      "total": 115.31383551260771,
+      "hand": 2.839637262545222,
+      "removable": 112.47419825006249,
+      "sources": {
+        "board_card": 16.21417985068124,
+        "opponent_draws": 6.970962462640893,
+        "hero_draws": 16.65639225459048,
+        "opponent_actions": 5.450819796562211
+      }
+    },
+    {
+      "row": 1775865,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00020332722407942366,
+      "total": 519.958237690533,
+      "hand": 5.664405562452293,
+      "removable": 514.2938321280807,
+      "sources": {
+        "board_card": 27.78324603558378,
+        "opponent_draws": 14.534468045600597,
+        "hero_draws": 11.584893932132852,
+        "opponent_actions": 8.482104303726961
+      }
+    },
+    {
+      "row": 3105686,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00013503442339245385,
+      "total": 378.6394027904853,
+      "hand": 1.713927641888353,
+      "removable": 376.92547514859695,
+      "sources": {
+        "board_card": 19.412661834279838,
+        "opponent_draws": 6.9477317793978575,
+        "hero_draws": 39.12986183179985,
+        "opponent_actions": 3.451133197966115
+      }
+    },
+    {
+      "row": 3106144,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0001079029654151286,
+      "total": 441.2348314888412,
+      "hand": 2.296113119340898,
+      "removable": 438.93871836950035,
+      "sources": {
+        "board_card": 26.707911659289334,
+        "opponent_draws": 19.401304547791796,
+        "hero_draws": 16.967376302575932,
+        "opponent_actions": 2.98206752335904
+      }
+    },
+    {
+      "row": 3994145,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0002354550295169565,
+      "total": 475.00525244407265,
+      "hand": 4.1205514908029635,
+      "removable": 470.8847009532697,
+      "sources": {
+        "board_card": 66.17431740714257,
+        "opponent_draws": 21.292583405948488,
+        "hero_draws": 123.92526609475561,
+        "opponent_actions": 3.9533720791652516
+      }
+    },
+    {
+      "row": 3994269,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0002021622386244656,
+      "total": 620.0823808402465,
+      "hand": 15.771154772629728,
+      "removable": 604.3112260676168,
+      "sources": {
+        "board_card": 119.45369703601,
+        "opponent_draws": 115.59293857195806,
+        "hero_draws": 141.90451583933904,
+        "opponent_actions": 15.437348330474563
+      }
+    },
+    {
+      "row": 3994890,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0001573969907199677,
+      "total": 1299.0004557291663,
+      "hand": 17.192759074624373,
+      "removable": 1281.807696654542,
+      "sources": {
+        "board_card": 149.76190277588904,
+        "opponent_draws": 55.99230568945828,
+        "hero_draws": 181.9529699717955,
+        "opponent_actions": 19.773166937975027
+      }
+    },
+    {
+      "row": 3997987,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0004583393553536851,
+      "total": 127.29826325013843,
+      "hand": 1.0763960384231432,
+      "removable": 126.22186721171529,
+      "sources": {
+        "board_card": 14.493301705518427,
+        "opponent_draws": 3.778031352548793,
+        "hero_draws": 12.686630220518314,
+        "opponent_actions": 1.4137306424650617
+      }
+    },
+    {
+      "row": 3998598,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0004893754493035046,
+      "total": 189.20533636400654,
+      "hand": 3.740357369471516,
+      "removable": 185.46497899453502,
+      "sources": {
+        "board_card": 26.879063945935073,
+        "opponent_draws": 11.756975711501187,
+        "hero_draws": 6.101430683238837,
+        "opponent_actions": 5.12018886710106
+      }
+    },
+    {
+      "row": 3998856,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00031220583411407937,
+      "total": 313.58048242811765,
+      "hand": 4.010822861489765,
+      "removable": 309.5696595666279,
+      "sources": {
+        "board_card": 20.999886679851766,
+        "opponent_draws": 14.905290923923365,
+        "hero_draws": 13.326288746544488,
+        "opponent_actions": 4.359556615328734
+      }
+    },
+    {
+      "row": 5328830,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00021530139943116056,
+      "total": 355.05644549500425,
+      "hand": 3.2669873429083234,
+      "removable": 351.7894581520959,
+      "sources": {
+        "board_card": 18.74096181624336,
+        "opponent_draws": 13.101576660943316,
+        "hero_draws": 30.282721638184444,
+        "opponent_actions": 5.429037945362282
+      }
+    },
+    {
+      "row": 5329169,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00022014057991761574,
+      "total": 514.7833111962202,
+      "hand": 4.155082411466051,
+      "removable": 510.6282287847542,
+      "sources": {
+        "board_card": 32.65745173002711,
+        "opponent_draws": 14.772914707771395,
+        "hero_draws": 31.134531669406364,
+        "opponent_actions": 5.358437651544156
+      }
+    },
+    {
+      "row": 5329481,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00023777050233609643,
+      "total": 564.4030585401222,
+      "hand": 11.1810249296951,
+      "removable": 553.222033610427,
+      "sources": {
+        "board_card": 35.16853272421607,
+        "opponent_draws": 32.017286311614136,
+        "hero_draws": 51.7312160134996,
+        "opponent_actions": 13.057517810204255
+      }
+    },
+    {
+      "row": 6217620,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.0002600598497076482,
+      "total": 820.4727946336427,
+      "hand": 16.84744204205045,
+      "removable": 803.6253525915922,
+      "sources": {
+        "board_card": 127.55057778868114,
+        "opponent_draws": 71.07618009171792,
+        "hero_draws": 157.00052218695092,
+        "opponent_actions": 22.864950289693574
+      }
+    },
+    {
+      "row": 6217729,
+      "seat": 0,
+      "stage": "draw",
+      "arrival": 0.00011145578008535328,
+      "total": 1281.7213427976474,
+      "hand": 39.61970250023545,
+      "removable": 1242.101640297412,
+      "sources": {
+        "board_card": 364.5540915698643,
+        "opponent_draws": 130.00215800114657,
+        "hero_draws": 130.24965199422644,
+        "opponent_actions": 44.70254009672199
+      }
+    },
+    {
+      "row": 31359,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 9.665551380394216e-06,
+      "total": 11.033738425925929,
+      "hand": 6.691120113168726,
+      "removable": 4.342618312757203,
+      "sources": {
+        "board_card": 6.691120113168726,
+        "opponent_draws": 6.691120113168726,
+        "hero_draws": 6.691120113168726,
+        "opponent_actions": 11.033738425925929
+      }
+    },
+    {
+      "row": 51332,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 8.704200529642223e-06,
+      "total": 11.110185185185182,
+      "hand": 11.110185185185182,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 11.110185185185182,
+        "opponent_draws": 11.110185185185182,
+        "hero_draws": 11.110185185185182,
+        "opponent_actions": 11.110185185185182
+      }
+    },
+    {
+      "row": 88176,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 4.275519930630213e-05,
+      "total": 5.943606227151827,
+      "hand": 2.833986200666843,
+      "removable": 3.109620026484984,
+      "sources": {
+        "board_card": 2.833986200666843,
+        "opponent_draws": 2.833986200666843,
+        "hero_draws": 2.833986200666843,
+        "opponent_actions": 5.943606227151827
+      }
+    },
+    {
+      "row": 419969,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 1.3451198633260162e-05,
+      "total": 16.683475796710503,
+      "hand": 10.309892985327537,
+      "removable": 6.373582811382967,
+      "sources": {
+        "board_card": 10.309892985327537,
+        "opponent_draws": 10.309892985327537,
+        "hero_draws": 10.309892985327537,
+        "opponent_actions": 16.683475796710503
+      }
+    },
+    {
+      "row": 686134,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 3.82769807460695e-06,
+      "total": 2.4956790123456805,
+      "hand": 1.3756351916786396,
+      "removable": 1.120043820667041,
+      "sources": {
+        "board_card": 1.3756351916786396,
+        "opponent_draws": 1.3756351916786396,
+        "hero_draws": 1.3756351916786396,
+        "opponent_actions": 2.4956790123456805
+      }
+    },
+    {
+      "row": 793153,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.241019723186882e-06,
+      "total": 3.667534722222222,
+      "hand": 3.667534722222222,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 3.667534722222222,
+        "opponent_draws": 3.667534722222222,
+        "hero_draws": 3.667534722222222,
+        "opponent_actions": 3.667534722222222
+      }
+    },
+    {
+      "row": 843590,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.6170043066353288e-06,
+      "total": 12.518518518518528,
+      "hand": 12.518518518518528,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 12.518518518518528,
+        "opponent_draws": 12.518518518518528,
+        "hero_draws": 12.518518518518528,
+        "opponent_actions": 12.518518518518528
+      }
+    },
+    {
+      "row": 866322,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 3.5710068097549857e-06,
+      "total": 16.806172839506168,
+      "hand": 7.97652391975308,
+      "removable": 8.829648919753087,
+      "sources": {
+        "board_card": 7.97652391975308,
+        "opponent_draws": 7.97652391975308,
+        "hero_draws": 7.97652391975308,
+        "opponent_actions": 16.806172839506168
+      }
+    },
+    {
+      "row": 979010,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 7.586184536237546e-06,
+      "total": 1.4769792938976174,
+      "hand": 0.8140572949165116,
+      "removable": 0.6629219989811058,
+      "sources": {
+        "board_card": 0.8140572949165116,
+        "opponent_draws": 0.8140572949165116,
+        "hero_draws": 0.8140572949165116,
+        "opponent_actions": 1.4769792938976174
+      }
+    },
+    {
+      "row": 1050744,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 1.1915128931291506e-05,
+      "total": 1.951745756172839,
+      "hand": 2.105896493622306,
+      "removable": -0.15415073744946706,
+      "sources": {
+        "board_card": 2.105896493622306,
+        "opponent_draws": 2.105896493622306,
+        "hero_draws": 2.105896493622306,
+        "opponent_actions": 1.951745756172839
+      }
+    },
+    {
+      "row": 1067393,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 1.0266698736817514e-05,
+      "total": 0.45823045267489687,
+      "hand": 0.22912839684724426,
+      "removable": 0.2291020558276526,
+      "sources": {
+        "board_card": 0.22912839684724426,
+        "opponent_draws": 0.22912839684724426,
+        "hero_draws": 0.22912839684724426,
+        "opponent_actions": 0.45823045267489687
+      }
+    },
+    {
+      "row": 1175373,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 7.872364346121699e-06,
+      "total": 14.403945316066626,
+      "hand": 6.273711543483455,
+      "removable": 8.130233772583171,
+      "sources": {
+        "board_card": 6.273711543483455,
+        "opponent_draws": 6.273711543483455,
+        "hero_draws": 6.273711543483455,
+        "opponent_actions": 14.403945316066626
+      }
+    },
+    {
+      "row": 1177463,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 3.535347362312359e-06,
+      "total": 15.920679012345683,
+      "hand": 2.3788751714677647,
+      "removable": 13.541803840877918,
+      "sources": {
+        "board_card": 2.3788751714677647,
+        "opponent_draws": 2.3788751714677647,
+        "hero_draws": 2.3788751714677647,
+        "opponent_actions": 15.920679012345683
+      }
+    },
+    {
+      "row": 1191473,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 6.6167283031863e-06,
+      "total": 2.123475020314299,
+      "hand": 3.0953641301711134,
+      "removable": -0.9718891098568143,
+      "sources": {
+        "board_card": 3.0953641301711134,
+        "opponent_draws": 3.0953641301711134,
+        "hero_draws": 3.0953641301711134,
+        "opponent_actions": 2.123475020314299
+      }
+    },
+    {
+      "row": 1220535,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 7.907366506649524e-06,
+      "total": 4.853839880527028,
+      "hand": 1.8483434559765823,
+      "removable": 3.0054964245504454,
+      "sources": {
+        "board_card": 1.8483434559765823,
+        "opponent_draws": 1.8483434559765823,
+        "hero_draws": 1.8483434559765823,
+        "opponent_actions": 4.853839880527028
+      }
+    },
+    {
+      "row": 1613368,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 5.44339113063692e-06,
+      "total": 12.011177692191435,
+      "hand": 3.7375669438249135,
+      "removable": 8.273610748366522,
+      "sources": {
+        "board_card": 3.7375669438249135,
+        "opponent_draws": 3.7375669438249135,
+        "hero_draws": 3.7375669438249135,
+        "opponent_actions": 12.011177692191435
+      }
+    },
+    {
+      "row": 1667861,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 5.021195869564371e-06,
+      "total": 67.8077477220393,
+      "hand": 32.39165792422492,
+      "removable": 35.41608979781437,
+      "sources": {
+        "board_card": 32.39165792422492,
+        "opponent_draws": 32.39165792422492,
+        "hero_draws": 32.39165792422492,
+        "opponent_actions": 67.8077477220393
+      }
+    },
+    {
+      "row": 1802915,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 5.518491954434889e-06,
+      "total": 53.065663580246905,
+      "hand": 0.5644290123456789,
+      "removable": 52.50123456790123,
+      "sources": {
+        "board_card": 0.5644290123456789,
+        "opponent_draws": 0.5644290123456789,
+        "hero_draws": 0.5644290123456789,
+        "opponent_actions": 53.065663580246905
+      }
+    },
+    {
+      "row": 1840242,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 1.593007142089506e-05,
+      "total": 25.936942790087674,
+      "hand": 3.8116633149520704,
+      "removable": 22.125279475135603,
+      "sources": {
+        "board_card": 3.8116633149520704,
+        "opponent_draws": 3.8116633149520704,
+        "hero_draws": 3.8116633149520704,
+        "opponent_actions": 25.936942790087674
+      }
+    },
+    {
+      "row": 2159557,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 9.069574271764796e-06,
+      "total": 45.60147751033744,
+      "hand": 45.60147751033744,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 45.60147751033744,
+        "opponent_draws": 45.60147751033744,
+        "hero_draws": 45.60147751033744,
+        "opponent_actions": 45.60147751033744
+      }
+    },
+    {
+      "row": 2210365,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.70061457738381e-06,
+      "total": 11.133333333333333,
+      "hand": 0.2604552469135803,
+      "removable": 10.872878086419753,
+      "sources": {
+        "board_card": 0.2604552469135803,
+        "opponent_draws": 0.2604552469135803,
+        "hero_draws": 0.2604552469135803,
+        "opponent_actions": 11.133333333333333
+      }
+    },
+    {
+      "row": 2250967,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 6.68978580031273e-06,
+      "total": 6.453215020576131,
+      "hand": 2.3745868698559667,
+      "removable": 4.0786281507201645,
+      "sources": {
+        "board_card": 2.3745868698559667,
+        "opponent_draws": 2.3745868698559667,
+        "hero_draws": 2.3745868698559667,
+        "opponent_actions": 6.453215020576131
+      }
+    },
+    {
+      "row": 2252616,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.7636861464119806e-06,
+      "total": 1.5719135802469135,
+      "hand": 0.5146026234567901,
+      "removable": 1.0573109567901233,
+      "sources": {
+        "board_card": 0.5146026234567901,
+        "opponent_draws": 0.5146026234567901,
+        "hero_draws": 0.5146026234567901,
+        "opponent_actions": 1.5719135802469135
+      }
+    },
+    {
+      "row": 2527071,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 8.394129718281831e-06,
+      "total": 6.4735693330777195,
+      "hand": 0.8674272033137175,
+      "removable": 5.606142129764002,
+      "sources": {
+        "board_card": 0.8674272033137175,
+        "opponent_draws": 0.8674272033137175,
+        "hero_draws": 0.8674272033137175,
+        "opponent_actions": 6.4735693330777195
+      }
+    },
+    {
+      "row": 2574218,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 4.434980147712839e-06,
+      "total": 20.920804398148142,
+      "hand": 1.9426423540723083,
+      "removable": 18.978162044075834,
+      "sources": {
+        "board_card": 1.9426423540723083,
+        "opponent_draws": 1.9426423540723083,
+        "hero_draws": 1.9426423540723083,
+        "opponent_actions": 20.920804398148142
+      }
+    },
+    {
+      "row": 2736723,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 3.6949844174308394e-06,
+      "total": 29.05833333333333,
+      "hand": 8.355922067901236,
+      "removable": 20.702411265432094,
+      "sources": {
+        "board_card": 8.355922067901236,
+        "opponent_draws": 8.355922067901236,
+        "hero_draws": 8.355922067901236,
+        "opponent_actions": 29.05833333333333
+      }
+    },
+    {
+      "row": 4067842,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.3986052480332516e-05,
+      "total": 38.51548032407408,
+      "hand": 1.8770698898470601,
+      "removable": 36.638410434227026,
+      "sources": {
+        "board_card": 1.8770698898470601,
+        "opponent_draws": 1.8770698898470601,
+        "hero_draws": 1.8770698898470601,
+        "opponent_actions": 38.51548032407408
+      }
+    },
+    {
+      "row": 4399793,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 6.364688309495869e-06,
+      "total": 10.27169495884773,
+      "hand": 3.9685756712519065,
+      "removable": 6.303119287595823,
+      "sources": {
+        "board_card": 3.9685756712519065,
+        "opponent_draws": 3.9685756712519065,
+        "hero_draws": 3.9685756712519065,
+        "opponent_actions": 10.27169495884773
+      }
+    },
+    {
+      "row": 4438701,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 5.6216985678932355e-06,
+      "total": 14.87314814814815,
+      "hand": 1.8350710177180696,
+      "removable": 13.03807713043008,
+      "sources": {
+        "board_card": 1.8350710177180696,
+        "opponent_draws": 1.8350710177180696,
+        "hero_draws": 1.8350710177180696,
+        "opponent_actions": 14.87314814814815
+      }
+    },
+    {
+      "row": 4450709,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.2256705825307953e-06,
+      "total": 2.470158179012345,
+      "hand": 2.2462196736026008,
+      "removable": 0.22393850540974425,
+      "sources": {
+        "board_card": 2.2462196736026008,
+        "opponent_draws": 2.2462196736026008,
+        "hero_draws": 2.2462196736026008,
+        "opponent_actions": 2.470158179012345
+      }
+    },
+    {
+      "row": 4463084,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 5.731952690054346e-06,
+      "total": 3.8512715406378613,
+      "hand": 2.1381021688132256,
+      "removable": 1.7131693718246357,
+      "sources": {
+        "board_card": 2.1381021688132256,
+        "opponent_draws": 2.1381021688132256,
+        "hero_draws": 2.1381021688132256,
+        "opponent_actions": 3.8512715406378613
+      }
+    },
+    {
+      "row": 4551388,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 4.088781446370447e-06,
+      "total": 29.67139274691359,
+      "hand": 8.685165895061731,
+      "removable": 20.98622685185186,
+      "sources": {
+        "board_card": 8.685165895061731,
+        "opponent_draws": 8.685165895061731,
+        "hero_draws": 8.685165895061731,
+        "opponent_actions": 29.67139274691359
+      }
+    },
+    {
+      "row": 4647725,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 4.361853995161625e-06,
+      "total": 26.42581018518518,
+      "hand": 26.42581018518518,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 26.42581018518518,
+        "opponent_draws": 26.42581018518518,
+        "hero_draws": 26.42581018518518,
+        "opponent_actions": 26.42581018518518
+      }
+    },
+    {
+      "row": 4664640,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.942789910404616e-06,
+      "total": 16.19583333333333,
+      "hand": 16.19583333333333,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 16.19583333333333,
+        "opponent_draws": 16.19583333333333,
+        "hero_draws": 16.19583333333333,
+        "opponent_actions": 16.19583333333333
+      }
+    },
+    {
+      "row": 4706646,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 3.6791945243086697e-06,
+      "total": 14.86574074074074,
+      "hand": 14.86574074074074,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 14.86574074074074,
+        "opponent_draws": 14.86574074074074,
+        "hero_draws": 14.86574074074074,
+        "opponent_actions": 14.86574074074074
+      }
+    },
+    {
+      "row": 4754681,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 7.347822789512715e-06,
+      "total": 0.8471965020576131,
+      "hand": 0.17470420217208305,
+      "removable": 0.67249229988553,
+      "sources": {
+        "board_card": 0.17470420217208305,
+        "opponent_draws": 0.17470420217208305,
+        "hero_draws": 0.17470420217208305,
+        "opponent_actions": 0.8471965020576131
+      }
+    },
+    {
+      "row": 5228006,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 3.817154608003394e-06,
+      "total": 49.71599443906974,
+      "hand": 49.71599443906974,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 49.71599443906974,
+        "opponent_draws": 49.71599443906974,
+        "hero_draws": 49.71599443906974,
+        "opponent_actions": 49.71599443906974
+      }
+    },
+    {
+      "row": 5706460,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 2.425287882281415e-06,
+      "total": 4.381481481481483,
+      "hand": 4.381481481481483,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 4.381481481481483,
+        "opponent_draws": 4.381481481481483,
+        "hero_draws": 4.381481481481483,
+        "opponent_actions": 4.381481481481483
+      }
+    },
+    {
+      "row": 5732701,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 1.5649501110261073e-06,
+      "total": 28.08842592592593,
+      "hand": 28.08842592592593,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 28.08842592592593,
+        "opponent_draws": 28.08842592592593,
+        "hero_draws": 28.08842592592593,
+        "opponent_actions": 28.08842592592593
+      }
+    },
+    {
+      "row": 5745597,
+      "seat": 0,
+      "stage": "round 2",
+      "arrival": 1.3701674478052852e-06,
+      "total": 3.365806528942984e-30,
+      "hand": 3.365806528942984e-30,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 3.365806528942984e-30,
+        "opponent_draws": 3.365806528942984e-30,
+        "hero_draws": 3.365806528942984e-30,
+        "opponent_actions": 3.365806528942984e-30
+      }
+    },
+    {
+      "row": 1005,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007102852921153878,
+      "total": 13.688085899938924,
+      "hand": 0.44802610550697974,
+      "removable": 13.240059794431945,
+      "sources": {
+        "board_card": 2.908197680254288,
+        "opponent_draws": 0.9852362515878844,
+        "hero_draws": 2.822826397864527,
+        "opponent_actions": 0.7184710493505911
+      }
+    },
+    {
+      "row": 1016,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007135830529413188,
+      "total": 9.66553216338024,
+      "hand": 0.1920762359502769,
+      "removable": 9.473455927429963,
+      "sources": {
+        "board_card": 1.0316894144155415,
+        "opponent_draws": 0.6785077729346306,
+        "hero_draws": 0.6329178478751932,
+        "opponent_actions": 0.3702100699487415
+      }
+    },
+    {
+      "row": 1024,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007308640728212218,
+      "total": 7.7410986685197,
+      "hand": 0.430456929759553,
+      "removable": 7.310641738760147,
+      "sources": {
+        "board_card": 1.8985433830887688,
+        "opponent_draws": 0.45143665897127117,
+        "hero_draws": 1.1819532470689618,
+        "opponent_actions": 0.8250377034474845
+      }
+    },
+    {
+      "row": 1044,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007275637750647068,
+      "total": 6.273597706500114,
+      "hand": 0.23944914583003934,
+      "removable": 6.034148560670075,
+      "sources": {
+        "board_card": 0.5954693874793487,
+        "opponent_draws": 0.42889152217264975,
+        "hero_draws": 1.7856797808375418,
+        "opponent_actions": 0.3475568496813605
+      }
+    },
+    {
+      "row": 1078,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.000734293418033851,
+      "total": 23.868461647611113,
+      "hand": 0.7830379477997426,
+      "removable": 23.085423699811372,
+      "sources": {
+        "board_card": 12.643335212284164,
+        "opponent_draws": 3.244259828205407,
+        "hero_draws": 0.8620884248060001,
+        "opponent_actions": 1.9605882407622035
+      }
+    },
+    {
+      "row": 1122,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007475047746400895,
+      "total": 3.5738574670878784,
+      "hand": 0.11635940084340424,
+      "removable": 3.457498066244474,
+      "sources": {
+        "board_card": 0.36881395443827986,
+        "opponent_draws": 0.23333177954597353,
+        "hero_draws": 0.2703652434122952,
+        "opponent_actions": 0.16658252612881505
+      }
+    },
+    {
+      "row": 1164,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007656974124746914,
+      "total": 6.1310623559004815,
+      "hand": 0.4512407958561421,
+      "removable": 5.679821560044339,
+      "sources": {
+        "board_card": 1.4994654453209568,
+        "opponent_draws": 0.6414964683390741,
+        "hero_draws": 0.2541675517221108,
+        "opponent_actions": 0.7893760856907626
+      }
+    },
+    {
+      "row": 1211,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.000742945657703044,
+      "total": 19.531436698881745,
+      "hand": 0.4832165579166774,
+      "removable": 19.048220140965068,
+      "sources": {
+        "board_card": 1.9713450479988515,
+        "opponent_draws": 0.8214204521954497,
+        "hero_draws": 0.8531105686730659,
+        "opponent_actions": 0.5635597350208227
+      }
+    },
+    {
+      "row": 1216,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0006795511869165293,
+      "total": 6.898616717440782,
+      "hand": 0.24430902184611342,
+      "removable": 6.654307695594668,
+      "sources": {
+        "board_card": 1.9871621888995632,
+        "opponent_draws": 0.5542213601314869,
+        "hero_draws": 2.6609207563941943,
+        "opponent_actions": 0.3626992262183365
+      }
+    },
+    {
+      "row": 1357,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007084326900160234,
+      "total": 3.384658953508991,
+      "hand": 0.4625115222081843,
+      "removable": 2.9221474313008065,
+      "sources": {
+        "board_card": 3.2543711103091293,
+        "opponent_draws": 1.3275040389621466,
+        "hero_draws": 1.2071535960212256,
+        "opponent_actions": 0.6206902855052723
+      }
+    },
+    {
+      "row": 1437,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007363165580038775,
+      "total": 22.157837753537596,
+      "hand": 0.4722799088797987,
+      "removable": 21.685557844657797,
+      "sources": {
+        "board_card": 1.5774667617228613,
+        "opponent_draws": 0.811452024838481,
+        "hero_draws": 2.2125883577032206,
+        "opponent_actions": 0.559183896382082
+      }
+    },
+    {
+      "row": 1536,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007433626196510029,
+      "total": 26.279569369629353,
+      "hand": 0.6806231321167904,
+      "removable": 25.598946237512564,
+      "sources": {
+        "board_card": 7.689341382994513,
+        "opponent_draws": 2.606948620708621,
+        "hero_draws": 9.36286650330373,
+        "opponent_actions": 1.0244071118144153
+      }
+    },
+    {
+      "row": 1566,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007197584640661916,
+      "total": 61.5863610422821,
+      "hand": 0.37890379866121854,
+      "removable": 61.20745724362088,
+      "sources": {
+        "board_card": 2.7068822306680205,
+        "opponent_draws": 1.6112766226995532,
+        "hero_draws": 0.9493105674595477,
+        "opponent_actions": 0.5334532936038138
+      }
+    },
+    {
+      "row": 1612,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.000763794359500873,
+      "total": 16.888185671592655,
+      "hand": 0.6722561332660224,
+      "removable": 16.215929538326634,
+      "sources": {
+        "board_card": 3.7234284912232174,
+        "opponent_draws": 2.0140280944315703,
+        "hero_draws": 2.116000767789927,
+        "opponent_actions": 0.9336167451713622
+      }
+    },
+    {
+      "row": 1686,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007891093583242382,
+      "total": 17.363453987805748,
+      "hand": 0.1891163624435147,
+      "removable": 17.174337625362234,
+      "sources": {
+        "board_card": 1.117827591984452,
+        "opponent_draws": 0.5027810295493639,
+        "hero_draws": 2.740493865248719,
+        "opponent_actions": 0.21836446977040952
+      }
+    },
+    {
+      "row": 1712,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007485595235673493,
+      "total": 58.53493126427718,
+      "hand": 0.283298318421859,
+      "removable": 58.25163294585533,
+      "sources": {
+        "board_card": 1.644616308139072,
+        "opponent_draws": 1.0040500085937385,
+        "hero_draws": 1.9573862438835496,
+        "opponent_actions": 0.29483255972966915
+      }
+    },
+    {
+      "row": 1717,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007644720113482281,
+      "total": 53.499055779779184,
+      "hand": 0.3155296815016027,
+      "removable": 53.18352609827758,
+      "sources": {
+        "board_card": 2.504490461402177,
+        "opponent_draws": 1.8989575449579033,
+        "hero_draws": 2.013461974492495,
+        "opponent_actions": 0.6008284869145248
+      }
+    },
+    {
+      "row": 1734,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007110488608127964,
+      "total": 16.702301622331305,
+      "hand": 0.9106470690039661,
+      "removable": 15.791654553327339,
+      "sources": {
+        "board_card": 5.122899310488673,
+        "opponent_draws": 3.505627487123139,
+        "hero_draws": 1.3280732690207093,
+        "opponent_actions": 1.0385953245266273
+      }
+    },
+    {
+      "row": 1765,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007769769413703046,
+      "total": 75.20206897458083,
+      "hand": 0.3642337194921723,
+      "removable": 74.83783525508865,
+      "sources": {
+        "board_card": 1.5199770394601726,
+        "opponent_draws": 2.163119108780708,
+        "hero_draws": 3.1916873060383266,
+        "opponent_actions": 0.3327616714763271
+      }
+    },
+    {
+      "row": 1864,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007540887641901111,
+      "total": 32.06356085371503,
+      "hand": 2.818077487161428,
+      "removable": 29.245483366553604,
+      "sources": {
+        "board_card": 10.270976676872655,
+        "opponent_draws": 3.9420322836997452,
+        "hero_draws": 2.9673017596420874,
+        "opponent_actions": 3.177088190587111
+      }
+    },
+    {
+      "row": 1872,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007597152857239011,
+      "total": 49.15324512780219,
+      "hand": 0.7759547424302141,
+      "removable": 48.37729038537197,
+      "sources": {
+        "board_card": 9.804693989909508,
+        "opponent_draws": 7.436016981227317,
+        "hero_draws": 0.9061745468402599,
+        "opponent_actions": 1.671396251249148
+      }
+    },
+    {
+      "row": 1900,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0007545765983353776,
+      "total": 71.91998870573454,
+      "hand": 1.244685001799327,
+      "removable": 70.67530370393521,
+      "sources": {
+        "board_card": 4.314280157945479,
+        "opponent_draws": 4.5471322559808,
+        "hero_draws": 3.1802949600024895,
+        "opponent_actions": 1.4982217225048247
+      }
+    },
+    {
+      "row": 1907,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0008177464436032258,
+      "total": 14.32119280227476,
+      "hand": 0.4612157567464483,
+      "removable": 13.859977045528312,
+      "sources": {
+        "board_card": 2.500031273382774,
+        "opponent_draws": 4.839871431499614,
+        "hero_draws": 2.7276789013214082,
+        "opponent_actions": 0.6954030164242677
+      }
+    },
+    {
+      "row": 1909,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0003543071511043267,
+      "total": 21.434968102929222,
+      "hand": 0.8765979939485885,
+      "removable": 20.558370108980633,
+      "sources": {
+        "board_card": 2.861417318673005,
+        "opponent_draws": 3.1458080972952125,
+        "hero_draws": 0.6811693891277105,
+        "opponent_actions": 1.8993420226424038
+      }
+    },
+    {
+      "row": 3104807,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00013597088206087634,
+      "total": 305.51088274074215,
+      "hand": 33.16832172205872,
+      "removable": 272.34256101868345,
+      "sources": {
+        "board_card": 121.35445061170394,
+        "opponent_draws": 46.44338360541625,
+        "hero_draws": 32.62842828223061,
+        "opponent_actions": 43.41394831093214
+      }
+    },
+    {
+      "row": 3105155,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0002602967667238504,
+      "total": 315.5884578136733,
+      "hand": 5.228730501523097,
+      "removable": 310.3597273121502,
+      "sources": {
+        "board_card": 63.21765623901533,
+        "opponent_draws": 31.745498213449114,
+        "hero_draws": 43.23495754645897,
+        "opponent_actions": 6.2325834846921175
+      }
+    },
+    {
+      "row": 3105320,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00023428082960256418,
+      "total": 172.81336211081762,
+      "hand": 33.6441574220637,
+      "removable": 139.16920468875392,
+      "sources": {
+        "board_card": 67.22412760367402,
+        "opponent_draws": 68.67886404095648,
+        "hero_draws": 39.83333109343913,
+        "opponent_actions": 35.13145757971973
+      }
+    },
+    {
+      "row": 3105383,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00020464951227957244,
+      "total": 123.08920244976642,
+      "hand": 3.115264855941069,
+      "removable": 119.97393759382535,
+      "sources": {
+        "board_card": 25.244314293696434,
+        "opponent_draws": 22.432967304359266,
+        "hero_draws": 4.351727586217221,
+        "opponent_actions": 4.279671219071366
+      }
+    },
+    {
+      "row": 3997085,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00038751255871773425,
+      "total": 61.79373181468311,
+      "hand": 3.9551425671087994,
+      "removable": 57.83858924757431,
+      "sources": {
+        "board_card": 8.877627290578467,
+        "opponent_draws": 5.178891015503574,
+        "hero_draws": 8.592057568960396,
+        "opponent_actions": 4.355522527618145
+      }
+    },
+    {
+      "row": 3997131,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00035908910426237655,
+      "total": 19.642210195825673,
+      "hand": 4.290900160032733,
+      "removable": 15.35131003579294,
+      "sources": {
+        "board_card": 7.922503907248375,
+        "opponent_draws": 4.625598208344228,
+        "hero_draws": 5.925566866712772,
+        "opponent_actions": 4.234861261259425
+      }
+    },
+    {
+      "row": 3997208,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00042611816840302976,
+      "total": 57.3251189215349,
+      "hand": 0.9807061523577466,
+      "removable": 56.344412769177154,
+      "sources": {
+        "board_card": 13.111053178736213,
+        "opponent_draws": 3.2317224327327443,
+        "hero_draws": 9.972991315000508,
+        "opponent_actions": 1.2554557308551915
+      }
+    },
+    {
+      "row": 3997235,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0003868842059264571,
+      "total": 116.23510992741765,
+      "hand": 6.445162276762613,
+      "removable": 109.78994765065504,
+      "sources": {
+        "board_card": 15.69889161826196,
+        "opponent_draws": 8.015768040747645,
+        "hero_draws": 21.51173409469417,
+        "opponent_actions": 6.067022058544047
+      }
+    },
+    {
+      "row": 3997322,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0003272838214179943,
+      "total": 72.45506046850035,
+      "hand": 2.427326208093938,
+      "removable": 70.0277342604064,
+      "sources": {
+        "board_card": 5.95759017326162,
+        "opponent_draws": 3.2595108402918305,
+        "hero_draws": 7.579817339464188,
+        "opponent_actions": 2.4460643991783777
+      }
+    },
+    {
+      "row": 3997477,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00036258454089722143,
+      "total": 121.0412915788792,
+      "hand": 5.130014877784934,
+      "removable": 115.91127670109427,
+      "sources": {
+        "board_card": 9.401430592701024,
+        "opponent_draws": 9.38155108819104,
+        "hero_draws": 18.71428874954319,
+        "opponent_actions": 5.823327110629408
+      }
+    },
+    {
+      "row": 3997677,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0002994086037008306,
+      "total": 261.79059562790513,
+      "hand": 1.6137954421902911,
+      "removable": 260.17680018571485,
+      "sources": {
+        "board_card": 12.51443585189443,
+        "opponent_draws": 17.486569238889192,
+        "hero_draws": 6.129399602200444,
+        "opponent_actions": 2.017065366418055
+      }
+    },
+    {
+      "row": 3997846,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00029226507421300986,
+      "total": 151.19687344337285,
+      "hand": 3.144619330900381,
+      "removable": 148.05225411247247,
+      "sources": {
+        "board_card": 17.378352384379433,
+        "opponent_draws": 15.322211364579415,
+        "hero_draws": 22.222483307748874,
+        "opponent_actions": 4.071386544986196
+      }
+    },
+    {
+      "row": 3997973,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00038024271274398073,
+      "total": 105.30399848138053,
+      "hand": 8.879262693734926,
+      "removable": 96.4247357876456,
+      "sources": {
+        "board_card": 36.23153498015053,
+        "opponent_draws": 25.864687233063954,
+        "hero_draws": 17.264983504572452,
+        "opponent_actions": 9.442392551228629
+      }
+    },
+    {
+      "row": 6216274,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00013695248462031743,
+      "total": 67.4239583333333,
+      "hand": 5.674161632439035,
+      "removable": 61.749796700894265,
+      "sources": {
+        "board_card": 38.964999432088796,
+        "opponent_draws": 19.362898203020734,
+        "hero_draws": 24.08482152199959,
+        "opponent_actions": 4.616004109977325
+      }
+    },
+    {
+      "row": 6216536,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.0001413577757631914,
+      "total": 163.36666666666662,
+      "hand": 3.622241603852833,
+      "removable": 159.74442506281378,
+      "sources": {
+        "board_card": 17.629397947209362,
+        "opponent_draws": 19.647313457998628,
+        "hero_draws": 10.305335213993468,
+        "opponent_actions": 3.5911067845709863
+      }
+    },
+    {
+      "row": 6216637,
+      "seat": 1,
+      "stage": "round 1",
+      "arrival": 0.00012960369202938505,
+      "total": 126.22523182899712,
+      "hand": 6.936289713967374,
+      "removable": 119.28894211502976,
+      "sources": {
+        "board_card": 31.263243321859,
+        "opponent_draws": 18.416416390494756,
+        "hero_draws": 8.745295447281933,
+        "opponent_actions": 6.799229597310146
+      }
+    },
+    {
+      "row": 3011,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00015581274968566188,
+      "total": 79.6360106803152,
+      "hand": 14.113330009911296,
+      "removable": 65.5226806704039,
+      "sources": {
+        "board_card": 33.802189205932166,
+        "opponent_draws": 14.113330009911296,
+        "hero_draws": 23.717579353426682,
+        "opponent_actions": 13.681587224072274
+      }
+    },
+    {
+      "row": 3236,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00031622709238803194,
+      "total": 65.38605271798681,
+      "hand": 0.5317531528823348,
+      "removable": 64.85429956510448,
+      "sources": {
+        "board_card": 6.103427640522381,
+        "opponent_draws": 0.5317531528823348,
+        "hero_draws": 10.20471946429947,
+        "opponent_actions": 0.6639381158307335
+      }
+    },
+    {
+      "row": 3301,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00030479741776053216,
+      "total": 38.884556555201726,
+      "hand": 0.6094046317918186,
+      "removable": 38.27515192340991,
+      "sources": {
+        "board_card": 4.10862155260639,
+        "opponent_draws": 0.6094046317918186,
+        "hero_draws": 8.81919969602863,
+        "opponent_actions": 0.8020147976502249
+      }
+    },
+    {
+      "row": 3438,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00029928389078592594,
+      "total": 43.33481161305597,
+      "hand": 0.7555993458404128,
+      "removable": 42.57921226721555,
+      "sources": {
+        "board_card": 7.140944248265624,
+        "opponent_draws": 0.7555993458404128,
+        "hero_draws": 4.206841919647148,
+        "opponent_actions": 0.7897553636206045
+      }
+    },
+    {
+      "row": 3559,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0002423205286014053,
+      "total": 62.47159274206929,
+      "hand": 1.710369754822719,
+      "removable": 60.76122298724657,
+      "sources": {
+        "board_card": 7.887507546191387,
+        "opponent_draws": 1.710369754822719,
+        "hero_draws": 14.342300320809624,
+        "opponent_actions": 2.032924651396567
+      }
+    },
+    {
+      "row": 3576,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00028492313761155596,
+      "total": 71.36979735611693,
+      "hand": 0.7585461860002887,
+      "removable": 70.61125117011665,
+      "sources": {
+        "board_card": 13.826697592088395,
+        "opponent_draws": 0.7585461860002887,
+        "hero_draws": 6.755870933007443,
+        "opponent_actions": 1.3238604379157106
+      }
+    },
+    {
+      "row": 3827,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0003100122051708968,
+      "total": 26.150882796702188,
+      "hand": 1.928977724248063,
+      "removable": 24.221905072454124,
+      "sources": {
+        "board_card": 16.44158195659902,
+        "opponent_draws": 1.928977724248063,
+        "hero_draws": 7.6196246957797875,
+        "opponent_actions": 1.7023905216004411
+      }
+    },
+    {
+      "row": 3871,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00031910748878016397,
+      "total": 37.1582048814672,
+      "hand": 1.5354656570667102,
+      "removable": 35.62273922440049,
+      "sources": {
+        "board_card": 14.534826992477413,
+        "opponent_draws": 1.5354656570667102,
+        "hero_draws": 5.769537857895961,
+        "opponent_actions": 1.474162135448236
+      }
+    },
+    {
+      "row": 527554,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0003953414856356399,
+      "total": 50.182837638340075,
+      "hand": 0.5003841306482145,
+      "removable": 49.68245350769186,
+      "sources": {
+        "board_card": 24.3391400057093,
+        "opponent_draws": 0.5003841306482145,
+        "hero_draws": 3.4659873680392863,
+        "opponent_actions": 1.0588809012279186
+      }
+    },
+    {
+      "row": 527596,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00021594207346478048,
+      "total": 74.41951100364847,
+      "hand": 3.2541796813732753,
+      "removable": 71.1653313222752,
+      "sources": {
+        "board_card": 27.011307344282073,
+        "opponent_draws": 3.2541796813732753,
+        "hero_draws": 8.618995100221559,
+        "opponent_actions": 5.232495118115468
+      }
+    },
+    {
+      "row": 527673,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0004491147638415838,
+      "total": 22.557287905483147,
+      "hand": 1.0210028253694083,
+      "removable": 21.53628508011374,
+      "sources": {
+        "board_card": 5.719153708283258,
+        "opponent_draws": 1.0210028253694083,
+        "hero_draws": 8.812636688907679,
+        "opponent_actions": 1.4043325253148848
+      }
+    },
+    {
+      "row": 527925,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0004864235534116743,
+      "total": 57.71000610539022,
+      "hand": 1.4404928577576077,
+      "removable": 56.26951324763262,
+      "sources": {
+        "board_card": 8.61378585011378,
+        "opponent_draws": 1.4404928577576077,
+        "hero_draws": 4.177699297178993,
+        "opponent_actions": 1.3172492387119696
+      }
+    },
+    {
+      "row": 527992,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0005290343806203629,
+      "total": 58.00607026465549,
+      "hand": 1.0906465239945975,
+      "removable": 56.91542374066089,
+      "sources": {
+        "board_card": 6.208707275558545,
+        "opponent_draws": 1.0906465239945975,
+        "hero_draws": 12.097807002478534,
+        "opponent_actions": 1.5360781137765227
+      }
+    },
+    {
+      "row": 528081,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0005414030936873715,
+      "total": 138.0001797265578,
+      "hand": 1.3426084053770468,
+      "removable": 136.65757132118077,
+      "sources": {
+        "board_card": 23.882409766163768,
+        "opponent_draws": 1.3426084053770468,
+        "hero_draws": 13.864814980015113,
+        "opponent_actions": 1.7060426593473736
+      }
+    },
+    {
+      "row": 528127,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0005135107230895224,
+      "total": 20.020607258946576,
+      "hand": 1.39605026323572,
+      "removable": 18.624556995710858,
+      "sources": {
+        "board_card": 16.509410657992934,
+        "opponent_draws": 1.39605026323572,
+        "hero_draws": 6.209709954343204,
+        "opponent_actions": 2.189180384923237
+      }
+    },
+    {
+      "row": 528164,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0004959312028401255,
+      "total": 60.92248933562517,
+      "hand": 1.673446522280417,
+      "removable": 59.24904281334476,
+      "sources": {
+        "board_card": 48.50117101041204,
+        "opponent_draws": 1.673446522280417,
+        "hero_draws": 9.46784911657408,
+        "opponent_actions": 4.451582816316821
+      }
+    },
+    {
+      "row": 1776101,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0001196983639971876,
+      "total": 157.9073958176701,
+      "hand": 3.8299271938812565,
+      "removable": 154.07746862378886,
+      "sources": {
+        "board_card": 52.646593284177655,
+        "opponent_draws": 3.8299271938812565,
+        "hero_draws": 21.87975934514408,
+        "opponent_actions": 3.427230844888241
+      }
+    },
+    {
+      "row": 1776382,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 8.790410161003398e-05,
+      "total": 60.61382009598451,
+      "hand": 0.914736348248771,
+      "removable": 59.699083747735735,
+      "sources": {
+        "board_card": 17.563926531193147,
+        "opponent_draws": 0.914736348248771,
+        "hero_draws": 15.906827947656218,
+        "opponent_actions": 1.1351331664482374
+      }
+    },
+    {
+      "row": 2169807,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00017775157288606457,
+      "total": 42.97182075502458,
+      "hand": 0.9137898966095968,
+      "removable": 42.05803085841498,
+      "sources": {
+        "board_card": 5.838506144549142,
+        "opponent_draws": 0.9137898966095968,
+        "hero_draws": 11.189106576130095,
+        "opponent_actions": 1.6651301788553394
+      }
+    },
+    {
+      "row": 2170425,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00011569401987574285,
+      "total": 86.68012163399305,
+      "hand": 1.5491977575414135,
+      "removable": 85.13092387645165,
+      "sources": {
+        "board_card": 16.827672694222294,
+        "opponent_draws": 1.5491977575414135,
+        "hero_draws": 15.33381039349318,
+        "opponent_actions": 3.174417399047875
+      }
+    },
+    {
+      "row": 2170426,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00014083692943553128,
+      "total": 86.50739581289746,
+      "hand": 1.2231971056144495,
+      "removable": 85.28419870728301,
+      "sources": {
+        "board_card": 15.816101927089406,
+        "opponent_draws": 1.2231971056144495,
+        "hero_draws": 10.432825865508889,
+        "opponent_actions": 1.794555088599116
+      }
+    },
+    {
+      "row": 2170446,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00011666186434045568,
+      "total": 41.17333034087077,
+      "hand": 1.3917368343348522,
+      "removable": 39.78159350653592,
+      "sources": {
+        "board_card": 14.2379894838921,
+        "opponent_draws": 1.3917368343348522,
+        "hero_draws": 8.5482203376827,
+        "opponent_actions": 1.9260859240743915
+      }
+    },
+    {
+      "row": 3106747,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 7.904271686416724e-05,
+      "total": 233.56185730711871,
+      "hand": 18.48785160946919,
+      "removable": 215.0740056976495,
+      "sources": {
+        "board_card": 151.08184075136114,
+        "opponent_draws": 18.48785160946919,
+        "hero_draws": 69.4598450060323,
+        "opponent_actions": 21.878077135624267
+      }
+    },
+    {
+      "row": 3369792,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0001266662092171551,
+      "total": 523.3931572592273,
+      "hand": 4.639918595148904,
+      "removable": 518.7532386640785,
+      "sources": {
+        "board_card": 79.41231311423996,
+        "opponent_draws": 4.639918595148904,
+        "hero_draws": 70.46123032449802,
+        "opponent_actions": 5.531836981903399
+      }
+    },
+    {
+      "row": 3369926,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00016051907345482477,
+      "total": 168.3693153928388,
+      "hand": 3.5452521575396148,
+      "removable": 164.8240632352992,
+      "sources": {
+        "board_card": 47.22900368654509,
+        "opponent_draws": 3.5452521575396148,
+        "hero_draws": 26.35754577467171,
+        "opponent_actions": 4.398968650132389
+      }
+    },
+    {
+      "row": 3370369,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0001328754478766897,
+      "total": 218.66000652027822,
+      "hand": 4.985290809128714,
+      "removable": 213.6747157111495,
+      "sources": {
+        "board_card": 60.32976854832543,
+        "opponent_draws": 4.985290809128714,
+        "hero_draws": 49.116083901943774,
+        "opponent_actions": 6.361390484062375
+      }
+    },
+    {
+      "row": 3995182,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00013135039164729881,
+      "total": 503.9681351510545,
+      "hand": 28.85259577948851,
+      "removable": 475.115539371566,
+      "sources": {
+        "board_card": 224.88467159537453,
+        "opponent_draws": 28.85259577948851,
+        "hero_draws": 56.92056653324802,
+        "opponent_actions": 28.85259577948851
+      }
+    },
+    {
+      "row": 3996913,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 9.528109671892398e-05,
+      "total": 1490.3296296296298,
+      "hand": 24.54866445420762,
+      "removable": 1465.7809651754221,
+      "sources": {
+        "board_card": 417.6469007201648,
+        "opponent_draws": 24.54866445420762,
+        "hero_draws": 167.15934665532887,
+        "opponent_actions": 24.54866445420762
+      }
+    },
+    {
+      "row": 3998999,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00019616854579291562,
+      "total": 117.54994377466461,
+      "hand": 2.3470455140351656,
+      "removable": 115.20289826062945,
+      "sources": {
+        "board_card": 14.088887327481547,
+        "opponent_draws": 2.3470455140351656,
+        "hero_draws": 49.681477103574096,
+        "opponent_actions": 2.474760962871731
+      }
+    },
+    {
+      "row": 3999157,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0002041101539756568,
+      "total": 60.40771667793356,
+      "hand": 0.6417423792678209,
+      "removable": 59.76597429866574,
+      "sources": {
+        "board_card": 11.697619635978297,
+        "opponent_draws": 0.6417423792678209,
+        "hero_draws": 12.20776149473456,
+        "opponent_actions": 0.8911992571199503
+      }
+    },
+    {
+      "row": 3999417,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00018600391387629795,
+      "total": 194.01834143376988,
+      "hand": 1.5309672378671144,
+      "removable": 192.48737419590276,
+      "sources": {
+        "board_card": 24.820766047743685,
+        "opponent_draws": 1.5309672378671144,
+        "hero_draws": 13.79502918557658,
+        "opponent_actions": 1.7672328210847348
+      }
+    },
+    {
+      "row": 3999426,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.0001346471422362073,
+      "total": 190.25666340920355,
+      "hand": 4.081842841632589,
+      "removable": 186.17482056757098,
+      "sources": {
+        "board_card": 52.37433821287194,
+        "opponent_draws": 4.081842841632589,
+        "hero_draws": 12.480535647583991,
+        "opponent_actions": 6.102067789894367
+      }
+    },
+    {
+      "row": 4392909,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00021152754225301545,
+      "total": 116.69097092007013,
+      "hand": 1.3818536897693734,
+      "removable": 115.30911723030076,
+      "sources": {
+        "board_card": 14.289295817103497,
+        "opponent_draws": 1.3818536897693734,
+        "hero_draws": 11.205087629124925,
+        "opponent_actions": 1.6643339150859164
+      }
+    },
+    {
+      "row": 4393505,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00018218277718713932,
+      "total": 304.52987718621404,
+      "hand": 8.52039181387109,
+      "removable": 296.00948537234297,
+      "sources": {
+        "board_card": 88.05091374757465,
+        "opponent_draws": 8.52039181387109,
+        "hero_draws": 31.060233572899556,
+        "opponent_actions": 12.265936649348932
+      }
+    },
+    {
+      "row": 4393581,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00015652487579580164,
+      "total": 57.95846739660479,
+      "hand": 1.1927746809850546,
+      "removable": 56.765692715619736,
+      "sources": {
+        "board_card": 20.34663353950008,
+        "opponent_draws": 1.1927746809850546,
+        "hero_draws": 8.84785501766213,
+        "opponent_actions": 1.4371257430923345
+      }
+    },
+    {
+      "row": 5329802,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 8.249425354830976e-05,
+      "total": 249.59443841600478,
+      "hand": 3.2458213281153165,
+      "removable": 246.34861708788947,
+      "sources": {
+        "board_card": 54.58389230782462,
+        "opponent_draws": 3.2458213281153165,
+        "hero_draws": 30.834931738577282,
+        "opponent_actions": 5.5631878088468865
+      }
+    },
+    {
+      "row": 5330337,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 6.567879184215304e-05,
+      "total": 174.83549912144557,
+      "hand": 2.271317302124507,
+      "removable": 172.56418181932105,
+      "sources": {
+        "board_card": 26.15200977240488,
+        "opponent_draws": 2.271317302124507,
+        "hero_draws": 41.26368488932758,
+        "opponent_actions": 2.3409680707943408
+      }
+    },
+    {
+      "row": 5592650,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00012793177557053685,
+      "total": 209.54618055555562,
+      "hand": 8.283704572803442,
+      "removable": 201.2624759827522,
+      "sources": {
+        "board_card": 107.14322111734523,
+        "opponent_draws": 8.283704572803442,
+        "hero_draws": 39.156761484636085,
+        "opponent_actions": 9.629464780113844
+      }
+    },
+    {
+      "row": 5593342,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 0.00010281124014807551,
+      "total": 245.8649594907408,
+      "hand": 8.511201172584801,
+      "removable": 237.353758318156,
+      "sources": {
+        "board_card": 51.015270543981494,
+        "opponent_draws": 8.511201172584801,
+        "hero_draws": 47.166678871301436,
+        "opponent_actions": 8.01774611802669
+      }
+    },
+    {
+      "row": 6219987,
+      "seat": 1,
+      "stage": "draw",
+      "arrival": 8.508670970607976e-05,
+      "total": 1259.2906461230266,
+      "hand": 126.16972115272557,
+      "removable": 1133.120924970301,
+      "sources": {
+        "board_card": 494.51988682614024,
+        "opponent_draws": 126.16972115272557,
+        "hero_draws": 249.66639753603755,
+        "opponent_actions": 126.16972115272557
+      }
+    },
+    {
+      "row": 142708,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.557684379405988e-06,
+      "total": 0.9821743184156377,
+      "hand": 1.303065342549952,
+      "removable": -0.32089102413431436,
+      "sources": {
+        "board_card": 1.303065342549952,
+        "opponent_draws": 1.303065342549952,
+        "hero_draws": 1.303065342549952,
+        "opponent_actions": 0.9821743184156377
+      }
+    },
+    {
+      "row": 341476,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 5.843363431792578e-06,
+      "total": 16.93697916666667,
+      "hand": 13.67597415992109,
+      "removable": 3.261005006745581,
+      "sources": {
+        "board_card": 13.67597415992109,
+        "opponent_draws": 13.67597415992109,
+        "hero_draws": 13.67597415992109,
+        "opponent_actions": 16.93697916666667
+      }
+    },
+    {
+      "row": 412588,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 3.4890980284692506e-06,
+      "total": 3.937114197530864,
+      "hand": 2.6225993425036958,
+      "removable": 1.3145148550271681,
+      "sources": {
+        "board_card": 2.6225993425036958,
+        "opponent_draws": 2.6225993425036958,
+        "hero_draws": 2.6225993425036958,
+        "opponent_actions": 3.937114197530864
+      }
+    },
+    {
+      "row": 462885,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 5.697211180810631e-06,
+      "total": 6.249479166666669,
+      "hand": 6.249479166666669,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 6.249479166666669,
+        "opponent_draws": 6.249479166666669,
+        "hero_draws": 6.249479166666669,
+        "opponent_actions": 6.249479166666669
+      }
+    },
+    {
+      "row": 499956,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.7515318996517563e-06,
+      "total": 31.25717592592593,
+      "hand": 31.25717592592593,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 31.25717592592593,
+        "opponent_draws": 31.25717592592593,
+        "hero_draws": 31.25717592592593,
+        "opponent_actions": 31.25717592592593
+      }
+    },
+    {
+      "row": 631495,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.983484758098395e-05,
+      "total": 3.7534679684041654,
+      "hand": 0.8176421799362219,
+      "removable": 2.9358257884679437,
+      "sources": {
+        "board_card": 0.8176421799362219,
+        "opponent_draws": 0.8176421799362219,
+        "hero_draws": 0.8176421799362219,
+        "opponent_actions": 3.7534679684041654
+      }
+    },
+    {
+      "row": 967920,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.2831291323927462e-05,
+      "total": 15.961111111111109,
+      "hand": 15.961111111111109,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 15.961111111111109,
+        "opponent_draws": 15.961111111111109,
+        "hero_draws": 15.961111111111109,
+        "opponent_actions": 15.961111111111109
+      }
+    },
+    {
+      "row": 1072046,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 3.564953661466346e-06,
+      "total": 0.8154021215989744,
+      "hand": 0.3121680094892682,
+      "removable": 0.5032341121097061,
+      "sources": {
+        "board_card": 0.3121680094892682,
+        "opponent_draws": 0.3121680094892682,
+        "hero_draws": 0.3121680094892682,
+        "opponent_actions": 0.8154021215989744
+      }
+    },
+    {
+      "row": 1158459,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 6.1480783373978795e-06,
+      "total": 5.768621399176952,
+      "hand": 2.277396315119174,
+      "removable": 3.4912250840577785,
+      "sources": {
+        "board_card": 2.277396315119174,
+        "opponent_draws": 2.277396315119174,
+        "hero_draws": 2.277396315119174,
+        "opponent_actions": 5.768621399176952
+      }
+    },
+    {
+      "row": 1169304,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 5.363891108093152e-06,
+      "total": 0.7436086457711689,
+      "hand": 0.5108552708659818,
+      "removable": 0.2327533749051871,
+      "sources": {
+        "board_card": 0.5108552708659818,
+        "opponent_draws": 0.5108552708659818,
+        "hero_draws": 0.5108552708659818,
+        "opponent_actions": 0.7436086457711689
+      }
+    },
+    {
+      "row": 1304447,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.8863517963496637e-06,
+      "total": 42.848632039472406,
+      "hand": 8.309906589754869,
+      "removable": 34.53872544971754,
+      "sources": {
+        "board_card": 8.309906589754869,
+        "opponent_draws": 8.309906589754869,
+        "hero_draws": 8.309906589754869,
+        "opponent_actions": 42.848632039472406
+      }
+    },
+    {
+      "row": 1318983,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.6254517052027963e-06,
+      "total": 5.366154657258072,
+      "hand": 2.063844928218214,
+      "removable": 3.302309729039858,
+      "sources": {
+        "board_card": 2.063844928218214,
+        "opponent_draws": 2.063844928218214,
+        "hero_draws": 2.063844928218214,
+        "opponent_actions": 5.366154657258072
+      }
+    },
+    {
+      "row": 1319838,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.286482838754488e-06,
+      "total": 152.85726273148143,
+      "hand": 45.979253472222204,
+      "removable": 106.87800925925922,
+      "sources": {
+        "board_card": 45.979253472222204,
+        "opponent_draws": 45.979253472222204,
+        "hero_draws": 45.979253472222204,
+        "opponent_actions": 152.85726273148143
+      }
+    },
+    {
+      "row": 1347938,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.119465640874083e-06,
+      "total": 13.034778573768293,
+      "hand": 8.269803621297791,
+      "removable": 4.764974952470501,
+      "sources": {
+        "board_card": 8.269803621297791,
+        "opponent_draws": 8.269803621297791,
+        "hero_draws": 8.269803621297791,
+        "opponent_actions": 13.034778573768293
+      }
+    },
+    {
+      "row": 1363712,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.945454245968151e-06,
+      "total": 17.023589454724455,
+      "hand": 11.48673070058498,
+      "removable": 5.536858754139475,
+      "sources": {
+        "board_card": 11.48673070058498,
+        "opponent_draws": 11.48673070058498,
+        "hero_draws": 11.48673070058498,
+        "opponent_actions": 17.023589454724455
+      }
+    },
+    {
+      "row": 1490656,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 6.096571462816909e-06,
+      "total": 25.372395833333336,
+      "hand": 11.937441451466482,
+      "removable": 13.434954381866854,
+      "sources": {
+        "board_card": 11.937441451466482,
+        "opponent_draws": 11.937441451466482,
+        "hero_draws": 11.937441451466482,
+        "opponent_actions": 25.372395833333336
+      }
+    },
+    {
+      "row": 1495116,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 9.24102905754568e-06,
+      "total": 4.647638365739976,
+      "hand": 1.1981610657829576,
+      "removable": 3.4494772999570182,
+      "sources": {
+        "board_card": 1.1981610657829576,
+        "opponent_draws": 1.1981610657829576,
+        "hero_draws": 1.1981610657829576,
+        "opponent_actions": 4.647638365739976
+      }
+    },
+    {
+      "row": 1544794,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.0530211434949899e-05,
+      "total": 12.759510331057976,
+      "hand": 8.913368364433579,
+      "removable": 3.8461419666243977,
+      "sources": {
+        "board_card": 8.913368364433579,
+        "opponent_draws": 8.913368364433579,
+        "hero_draws": 8.913368364433579,
+        "opponent_actions": 12.759510331057976
+      }
+    },
+    {
+      "row": 1560155,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 7.192416999689331e-06,
+      "total": 1.8083116319444443,
+      "hand": 1.1611030034094436,
+      "removable": 0.6472086285350007,
+      "sources": {
+        "board_card": 1.1611030034094436,
+        "opponent_draws": 1.1611030034094436,
+        "hero_draws": 1.1611030034094436,
+        "opponent_actions": 1.8083116319444443
+      }
+    },
+    {
+      "row": 1713219,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 4.185883942642281e-06,
+      "total": 11.108451985251396,
+      "hand": 11.108451985251396,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 11.108451985251396,
+        "opponent_draws": 11.108451985251396,
+        "hero_draws": 11.108451985251396,
+        "opponent_actions": 11.108451985251396
+      }
+    },
+    {
+      "row": 1904196,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.4618594815329326e-06,
+      "total": 3.3615162037037027,
+      "hand": 2.9154018174989673,
+      "removable": 0.4461143862047354,
+      "sources": {
+        "board_card": 2.9154018174989673,
+        "opponent_draws": 2.9154018174989673,
+        "hero_draws": 2.9154018174989673,
+        "opponent_actions": 3.3615162037037027
+      }
+    },
+    {
+      "row": 1992869,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.3560852923739013e-06,
+      "total": 2.6601851851851848,
+      "hand": 2.6601851851851848,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 2.6601851851851848,
+        "opponent_draws": 2.6601851851851848,
+        "hero_draws": 2.6601851851851848,
+        "opponent_actions": 2.6601851851851848
+      }
+    },
+    {
+      "row": 2274054,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 8.473421090951738e-06,
+      "total": 2.77800925925926,
+      "hand": 0.98895501799105,
+      "removable": 1.7890542412682098,
+      "sources": {
+        "board_card": 0.98895501799105,
+        "opponent_draws": 0.98895501799105,
+        "hero_draws": 0.98895501799105,
+        "opponent_actions": 2.77800925925926
+      }
+    },
+    {
+      "row": 2383791,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.7062198820615415e-06,
+      "total": 19.159201388888892,
+      "hand": 19.159201388888892,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 19.159201388888892,
+        "opponent_draws": 19.159201388888892,
+        "hero_draws": 19.159201388888892,
+        "opponent_actions": 19.159201388888892
+      }
+    },
+    {
+      "row": 2624919,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.8472360465978816e-06,
+      "total": 15.508304398148145,
+      "hand": 2.5741825810185186,
+      "removable": 12.934121817129625,
+      "sources": {
+        "board_card": 2.5741825810185186,
+        "opponent_draws": 2.5741825810185186,
+        "hero_draws": 2.5741825810185186,
+        "opponent_actions": 15.508304398148145
+      }
+    },
+    {
+      "row": 3352115,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 8.832243603434752e-07,
+      "total": 21.28148148148148,
+      "hand": 21.28148148148148,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 21.28148148148148,
+        "opponent_draws": 21.28148148148148,
+        "hero_draws": 21.28148148148148,
+        "opponent_actions": 21.28148148148148
+      }
+    },
+    {
+      "row": 3472286,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 7.024180829620023e-06,
+      "total": 51.725925925925935,
+      "hand": 0.7941840277777775,
+      "removable": 50.93174189814816,
+      "sources": {
+        "board_card": 0.7941840277777775,
+        "opponent_draws": 0.7941840277777775,
+        "hero_draws": 0.7941840277777775,
+        "opponent_actions": 51.725925925925935
+      }
+    },
+    {
+      "row": 3588807,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 4.5590857420968144e-06,
+      "total": 29.486979166666664,
+      "hand": 29.486979166666664,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 29.486979166666664,
+        "opponent_draws": 29.486979166666664,
+        "hero_draws": 29.486979166666664,
+        "opponent_actions": 29.486979166666664
+      }
+    },
+    {
+      "row": 3772037,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.1170479002156905e-06,
+      "total": 37.26647901682438,
+      "hand": 1.0982976871420023,
+      "removable": 36.168181329682376,
+      "sources": {
+        "board_card": 1.0982976871420023,
+        "opponent_draws": 1.0982976871420023,
+        "hero_draws": 1.0982976871420023,
+        "opponent_actions": 37.26647901682438
+      }
+    },
+    {
+      "row": 3895776,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.590725594857242e-06,
+      "total": 30.592129629629646,
+      "hand": 30.592129629629646,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 30.592129629629646,
+        "opponent_draws": 30.592129629629646,
+        "hero_draws": 30.592129629629646,
+        "opponent_actions": 30.592129629629646
+      }
+    },
+    {
+      "row": 3971682,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.4921843520231477e-06,
+      "total": 30.670370370370385,
+      "hand": 30.670370370370385,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 30.670370370370385,
+        "opponent_draws": 30.670370370370385,
+        "hero_draws": 30.670370370370385,
+        "opponent_actions": 30.670370370370385
+      }
+    },
+    {
+      "row": 4332723,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.2321372110005465e-06,
+      "total": 15.760416666666666,
+      "hand": 14.208950617283953,
+      "removable": 1.5514660493827126,
+      "sources": {
+        "board_card": 14.208950617283953,
+        "opponent_draws": 14.208950617283953,
+        "hero_draws": 14.208950617283953,
+        "opponent_actions": 15.760416666666666
+      }
+    },
+    {
+      "row": 4886157,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.608389319493243e-06,
+      "total": 1.8666521990740736,
+      "hand": 1.459073984186664,
+      "removable": 0.40757821488740964,
+      "sources": {
+        "board_card": 1.459073984186664,
+        "opponent_draws": 1.459073984186664,
+        "hero_draws": 1.459073984186664,
+        "opponent_actions": 1.8666521990740736
+      }
+    },
+    {
+      "row": 4920954,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 3.6430121743769445e-06,
+      "total": 7.879176494189147,
+      "hand": 1.5479333224840255,
+      "removable": 6.331243171705121,
+      "sources": {
+        "board_card": 1.5479333224840255,
+        "opponent_draws": 1.5479333224840255,
+        "hero_draws": 1.5479333224840255,
+        "opponent_actions": 7.879176494189147
+      }
+    },
+    {
+      "row": 4923703,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 2.0855765397025877e-06,
+      "total": 3.2048150198158836,
+      "hand": 1.9146036220685816,
+      "removable": 1.290211397747302,
+      "sources": {
+        "board_card": 1.9146036220685816,
+        "opponent_draws": 1.9146036220685816,
+        "hero_draws": 1.9146036220685816,
+        "opponent_actions": 3.2048150198158836
+      }
+    },
+    {
+      "row": 5052610,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.5506403567235301e-06,
+      "total": 11.227546296296293,
+      "hand": 11.227546296296293,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 11.227546296296293,
+        "opponent_draws": 11.227546296296293,
+        "hero_draws": 11.227546296296293,
+        "opponent_actions": 11.227546296296293
+      }
+    },
+    {
+      "row": 5065287,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.4276070242909077e-06,
+      "total": 8.606481481481477,
+      "hand": 8.606481481481477,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 8.606481481481477,
+        "opponent_draws": 8.606481481481477,
+        "hero_draws": 8.606481481481477,
+        "opponent_actions": 8.606481481481477
+      }
+    },
+    {
+      "row": 5102129,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.07545805758196e-06,
+      "total": 7.1669944984792835,
+      "hand": 7.1669944984792835,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 7.1669944984792835,
+        "opponent_draws": 7.1669944984792835,
+        "hero_draws": 7.1669944984792835,
+        "opponent_actions": 7.1669944984792835
+      }
+    },
+    {
+      "row": 5509989,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.4379294773036744e-06,
+      "total": 9.38888888888889,
+      "hand": 9.38888888888889,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 9.38888888888889,
+        "opponent_draws": 9.38888888888889,
+        "hero_draws": 9.38888888888889,
+        "opponent_actions": 9.38888888888889
+      }
+    },
+    {
+      "row": 6190446,
+      "seat": 1,
+      "stage": "round 2",
+      "arrival": 1.5536236623498764e-06,
+      "total": 26.60185185185185,
+      "hand": 26.60185185185185,
+      "removable": 0.0,
+      "sources": {
+        "board_card": 26.60185185185185,
+        "opponent_draws": 26.60185185185185,
+        "hero_draws": 26.60185185185185,
+        "opponent_actions": 26.60185185185185
+      }
+    }
+  ],
+  "by_stage": {
+    "round 1": {
+      "n": 80,
+      "mean_total": 84.84826676705623,
+      "mean_hand": 3.165678912259369,
+      "mean_removable": 81.68258785479686,
+      "share_removable": 0.9626901169242447,
+      "median_share_removable": 0.972941486623084,
+      "source_shares": {
+        "board_card": 0.1336847233699525,
+        "opponent_draws": 0.06141277598647777,
+        "hero_draws": 0.06933884868962648,
+        "opponent_actions": 0.009753055219263075
+      }
+    },
+    "draw": {
+      "n": 80,
+      "mean_total": 236.10504123549194,
+      "mean_hand": 5.800131405320985,
+      "mean_removable": 230.30490983017094,
+      "share_removable": 0.975434106044623,
+      "median_share_removable": 0.9839279397961169,
+      "source_shares": {
+        "board_card": 0.17159134891664393,
+        "opponent_draws": 0.02693561405219918,
+        "hero_draws": 0.10112528116155847,
+        "opponent_actions": 0.004150229928317393
+      }
+    },
+    "round 2": {
+      "n": 80,
+      "mean_total": 16.88851096633423,
+      "mean_hand": 9.300107799269876,
+      "mean_removable": 7.588403167064352,
+      "share_removable": 0.44932339992502424,
+      "median_share_removable": 0.3737941193224563,
+      "source_shares": {
+        "board_card": 0.0,
+        "opponent_draws": 0.0,
+        "hero_draws": 0.0,
+        "opponent_actions": 0.45039434312002014
+      }
+    }
+  },
+  "leak_by_stage": {
+    "round 1": 0.19527489022719494,
+    "draw": 0.059046187113167885,
+    "round 2": 0.3709135219214817
+  },
+  "share_removable_leak_weighted": 0.6593445034582023
+}
