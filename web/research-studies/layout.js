@@ -49,8 +49,9 @@
    * under what is painted. Half a pixel is no margin for another
    * platform's text rendering, and is not meant as one: what absorbs a
    * line a pixel wider than its box is the clearance the overlap test
-   * holds, 2 px between two labels and 8 px between a label and any body
-   * but its own.
+   * holds in `tests/test_research_studies.py`: `pad` in `_boxes_intersect`
+   * between two labels, and `CLEAR` (the label's paper halo and a little
+   * more) between a label and any body but its own.
    * Where the web fonts have not loaded, a line is painted
    * in the theme's fallback (Inter or the system sans, Georgia), which was
    * not measured: a line may then run past its box, and the test cannot
