@@ -63,10 +63,21 @@ written out as HTML with the same classes, with `aria-current="page"` on the
 current nav item. Nothing is fetched from another host; the only outside
 links are to the repository on GitHub.
 
+Two addresses are both called research, and a link picks one. `/research`
+is the Research section: the research map, the page the top bar's Research
+item opens (`web/research-studies/a.html`). `/mini-drawmaha` is one
+document, the write-up "Mini-drawmaha, solved" in the rung-3 app, which had
+`/research` until 2026-12-23. A link named for the write-up, or into one of
+its chapters (`#ch-05`), goes to `/mini-drawmaha`; "Read the research" on
+the homepage and the Rules page goes to `/research`, and a fragment on
+that link names a research area or an experiment of the map.
+
 ## What the tests hold
 
 `tests/test_cover_page.py`: every link reaches a route `vercel.json` serves
-(or the repository), every anchor into a page lands on an id it has, nothing
+(or the repository), every anchor into a page lands on an id it has, a link
+named for the write-up or into one of its chapters goes to `/mini-drawmaha`
+and a fragment on `/research` names an area or an experiment of the map, nothing
 loads from another host, `fonts.css` declares exactly what the build copies,
 each page loads the theme, the fonts and the chip and mounts it twice, every
 inline script parses, no page says "rung", "ladder" or "climb" in its copy

@@ -1,6 +1,8 @@
 /**
- * `/research`, `/learn` and `/play` (and `/rung3`, where the app is built): a
- * research publication over mini-drawmaha with two tools beside it. Each tab
+ * `/mini-drawmaha`, `/learn` and `/play` (and `/rung3`, where the app is
+ * built): a research publication over mini-drawmaha with two tools beside it.
+ * (`/research`, the publication's address until 2026-12-23, is the research
+ * map now, a static page under `web/research-studies/`.) Each tab
  * opens on its own head — the publication's title block and results strip,
  * or a page head for Learn and Play — with the three views under it: the
  * research (nine chapters, seventeen figures); Learn, the range interface

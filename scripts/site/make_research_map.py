@@ -2,8 +2,10 @@
 
     uv run python scripts/site/make_research_map.py
 
-The two studies at `/research-studies` are plain pages with no build step:
-they load `content-map.js` as a script and draw what it holds. That file is
+The research map's pages under `web/research-studies/` (`a.html`, the site's
+Research page at `/research`, and `b.html`, the study kept beside it) are
+plain pages with no build step: they load `content-map.js` as a script and
+draw what it holds. That file is
 this script's output and is never edited by hand
 (`tests/test_research_map.py` regenerates it in memory and fails on any
 difference). Each research area is one module under

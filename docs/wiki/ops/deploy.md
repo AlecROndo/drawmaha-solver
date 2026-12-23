@@ -41,7 +41,8 @@ The static pages are not built here. They are generated ahead of time and commit
 | `test_framework_detection_is_pinned_off` | `"framework": null` |
 | `test_static_output_is_served_from_public` | the output folder is `public/` |
 | `test_the_cover_page_is_served_from_the_filesystem` | `/` needs no rewrite |
-| `test_the_product_paths_reach_their_pages` | `/research`, `/learn`, `/play` and the other product routes land on their files |
+| `test_the_product_paths_reach_their_pages` | `/research` opens the research map, `/mini-drawmaha`, `/learn` and `/play` the rung-3 app, and the other product routes land on their files |
+| `test_every_path_the_rung3_app_writes_is_rewritten_to_it` | every path the rung-3 app writes into the address bar for a tab has a rewrite back to the app |
 | `test_every_rung_the_build_script_emits_has_a_rewrite` | the `rungs=(…)` list and the rewrites move together |
 | `test_what_rung3_imports_from_solver_viz_imports_only_react` | a sibling-app import that would resolve on a laptop but not on Vercel |
 

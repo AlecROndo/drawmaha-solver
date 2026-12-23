@@ -82,6 +82,6 @@ Every committed export (`web/solver-viz/public/mini*/`, `web/rung3-viz/public/de
 
 :::cards
 - [Releases](wiki:ops/releases) Tags, assets and how the site ships each strategy.
-- [The apps](wiki:ops/apps) The `/play`, `/solver` and `/research` apps that read these exports.
+- [The apps](wiki:ops/apps) The `/play`, `/solver` and `/mini-drawmaha` apps that read these exports.
 - [Deep CFR package](wiki:implementation/deepcfr) Where the `deep-*` releases came from.
 :::

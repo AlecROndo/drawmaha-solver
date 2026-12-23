@@ -16,7 +16,8 @@ The rule that shapes the whole site is that **the browser never solves anything*
 | `/benchmarks` | `web/cover/benchmarks.html`: the four graded games on one page | static, generated |
 | `/releases` | `web/cover/releases.html`: every released strategy, with its tag and grade | static, generated |
 | `/wiki` | `web/cover/wiki.html`: this wiki, rendered from `docs/wiki/` | static, generated |
-| `/research`, `/learn`, `/play` | `web/rung3-viz`, opening on its Research, Learn or Play tab | app |
+| `/research` | `web/research-studies/a.html`: the research map, the page the Research tab opens, with every experiment by research area, its result, charts and references | static, hand-written over generated data |
+| `/mini-drawmaha`, `/learn`, `/play` | `web/rung3-viz`, opening on its Research tab (the write-up "Mini-drawmaha, solved"), Learn or Play | app |
 | `/rung3` | the same app, choosing the tab by hash | app |
 | `/solver` | `web/solver-viz`, the range explorer | app |
 | `/rung0`, `/rung1`, `/rung2` | the rock-paper-scissors, Kuhn and Leduc apps | app |
