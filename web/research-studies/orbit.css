@@ -132,7 +132,9 @@
    and the words' selectors because the rules they have to beat are
    `.stage.zoomed .focus` and `.stage.zoomed .words`: three classes each and
    later in the sheet, so `.stage.cut .words` lost to the second and the
-   labels faded at their resting places over a map already cut to its planet. */
+   labels faded at their resting places over a map already cut to its planet.
+   The fourth class also beats the reduced-motion block's copies of those two
+   selectors, so a deep link under reduced motion skips their 200 ms fade too. */
 .stage.cut .world,
 .stage.cut.zoomed .focus,
 .stage.cut.zoomed .words,

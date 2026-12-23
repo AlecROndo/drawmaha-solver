@@ -505,8 +505,14 @@ def test_a_deep_link_arrives_without_a_flight_or_a_fade() -> None:
     zoomed rule later in the sheet. So the map cut to its planet while the
     labels stood at their resting places on top of it, fading for 200 ms and
     flying for 700 (seen frame by frame in headless Chrome, 2026-12-23).
-    Wherever `.stage.zoomed <layer>` declares a transition, the cut rule
-    therefore names `.stage.cut.zoomed <layer>`, one class more.
+    Every selector that declares a transition for the zoomed stage, whatever
+    it goes on to name, is therefore answered in the cut rule by the same
+    selector with `.cut` added to the stage: one class more, so it wins
+    wherever either sits in the sheet. That covers the reduced-motion
+    block's copies of the same selectors too, so a deep link under reduced
+    motion skips their 200 ms fade as well. One selector is let off:
+    `.stage.zoomed.travelling`, a flight between two bodies, which `route`
+    never sets on a cut (`flying && !cut`).
     """
     rules = _rules((STUDY / "orbit.css").read_text())
     cut = [selectors for selectors, body in rules if ".stage.cut .world" in selectors]
@@ -514,16 +520,21 @@ def test_a_deep_link_arrives_without_a_flight_or_a_fade() -> None:
     assert re.fullmatch(r"\s*transition:\s*none;\s*", next(body for selectors, body in rules if selectors == cut[0])), (
         "the cut rule does more, or less, than turn transitions off"
     )
-    layers = set()
+    answered = set()
     for selectors, body in rules:
+        if not re.search(r"(?<![\w-])transition\s*:", body):
+            continue
         for selector in selectors:
-            zoomed = re.fullmatch(r"\.stage\.zoomed (\.[\w-]+)", selector)
-            if zoomed and "transition" in body:
-                layers.add(zoomed.group(1))
-                assert f".stage.cut.zoomed {zoomed.group(1)}" in cut[0], (
-                    f"{selector} declares a transition the cut rule does not out-rank: it runs on a deep link's first paint"
-                )
-    assert {".words", ".focus"} <= layers, f"the labels and the pane no longer declare a zoomed transition: {sorted(layers)}"
+            stage, _, rest = selector.partition(" ")
+            if not stage.startswith(".stage") or ".zoomed" not in stage or ".cut" in stage or ".travelling" in stage:
+                continue
+            assert f".stage.cut{stage.removeprefix('.stage')} {rest}" in cut[0], (
+                f"{selector} declares a transition the cut rule does not out-rank: it runs on a deep link's first paint"
+            )
+            answered.add(selector)
+    assert {".stage.zoomed .words", ".stage.zoomed .focus"} <= answered, (
+        f"the labels and the pane no longer declare a zoomed transition: {sorted(answered)}"
+    )
 
 
 def test_a_label_paints_nothing_behind_its_words() -> None:
