@@ -48,6 +48,15 @@ describe('addressOf', () => {
       }
     }
   })
+  // The app is no longer served at /research, but nothing stops a build from
+  // being opened there: it must behave as at any path that is not its own,
+  // the default tab on arrival and the hash alone when the tab changes.
+  it('treats /research as a path that is not its own', () => {
+    expect(parseLocation('/research', '')).toMatchObject({ tab: 'research' })
+    expect(parseLocation('/research', '#play')).toMatchObject({ tab: 'play' })
+    expect(addressOf('/research', { ...learn, tab: 'play' })).toBe('#play')
+    expect(addressOf('/research', learn)).toBe('#learn/versus/deep-pi')
+  })
   it('round-trips through parseLocation', () => {
     for (const path of ['/mini-drawmaha', '/play', '/learn', '/rung3/']) {
       for (const tab of ['research', 'play', 'learn'] as const) {

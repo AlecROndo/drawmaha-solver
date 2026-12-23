@@ -157,26 +157,55 @@ def test_the_map_page_links_the_write_up() -> None:
     assert _rewrites().get(WRITE_UP_ROUTE) == "/rung3/index.html", f"{WRITE_UP_ROUTE} does not reach the rung-3 app"
 
 
-def test_an_old_chapter_link_is_sent_on_to_the_write_up() -> None:
-    """`/research#ch-05` was a chapter of the write-up until 2026-12-23; the map sends such a link on, fragment kept.
+def _forwarded() -> re.Pattern[str]:
+    """The fragments the map page sends on to the rung-3 app: the pattern its head script tests `location.hash` against.
 
-    Every link in the repository was repointed with the route, and one
-    shared outside it was not. On the map a chapter's fragment names
-    nothing, so the reader would land on the whole map with no sign of the
-    chapter they followed. The page forwards it before anything is drawn,
-    with `location.replace` so Back does not return to the forwarder. The
-    write-up's chapters are `ch-01` … in `ResearchTab.tsx`, which is the
-    form matched.
+    In: nothing; reads the one inline script in the map page's `<head>`.
+    Out: that script's regular expression, compiled (it uses nothing the
+    two languages read differently). The script must hand the fragment,
+    unchanged, to the write-up's address with `location.replace`, so Back
+    does not return to the forwarder.
     """
     head = (STUDY / MAP_PAGE).read_text().split("</head>")[0]
     script = re.search(r"<script>(.*?)</script>", head, re.DOTALL)
     assert script, f"{MAP_PAGE} forwards nothing before it draws"
-    assert r"/^#ch-\d+/" in script[1] and "location.replace" in script[1], script[1]
-    assert f"'{WRITE_UP_ROUTE}' + location.hash" in script[1], script[1]
+    rule = re.fullmatch(
+        rf"if \(/(.+)/\.test\(location\.hash\)\) location\.replace\('{WRITE_UP_ROUTE}' \+ location\.hash\);", script[1].strip()
+    )
+    assert rule, f"the forwarder is not one test of the hash and one replace to {WRITE_UP_ROUTE}: {script[1]}"
+    return re.compile(rule[1])
+
+
+@pytest.mark.parametrize("old", ("#ch-05", "#ch-09", "#research", "#play", "#learn", "#learn/versus/deep-pi"))
+def test_a_link_to_the_old_research_address_is_sent_on(old: str) -> None:
+    """`/research` was the rung-3 app until 2026-12-23; a link shared before then still reaches what it named.
+
+    Two kinds of fragment were good there: a chapter of the write-up
+    (`#ch-05`, the ids in `ResearchTab.tsx`) and a tab of the app with its
+    view (`#play`, `#learn/versus/deep-pi`), which `learn.ts` still reads
+    at any of its paths, the hash winning over the path. On the map
+    neither names anything, so the reader would land on the whole map with
+    no sign of what they followed. The page sends both on to the write-up's
+    address before anything is drawn, fragment kept, and the app opens the
+    chapter or the tab from there.
+    """
+    assert _forwarded().match(old), f"/research{old} would open the whole map"
     chapters = re.findall(r"id: '(ch-\d+)'", (ROOT / "web/rung3-viz/src/ui/ResearchTab.tsx").read_text())
-    assert chapters and all(re.match(r"^ch-\d+$", c) for c in chapters), chapters
-    taken = {t["id"] for t in _content_map()["tests"]} | {a["id"] for a in _content_map()["angles"]}
-    assert not taken & set(chapters), "an area or experiment now has a chapter's id"
+    assert chapters and all(_forwarded().match(f"#{c}") for c in chapters), chapters
+
+
+def test_nothing_on_the_map_is_sent_away() -> None:
+    """No area's or experiment's own link is forwarded, nor the bare address: an id that began `ch-1` would vanish from the map."""
+    content = _content_map()
+    for record in [*content["angles"], *content["tests"]]:
+        assert not _forwarded().match(f"#{record['id']}"), f"#{record['id']} is forwarded off the map"
+    assert not _forwarded().match("") and not _forwarded().match("#")
+
+
+def test_the_map_page_names_its_one_address() -> None:
+    """The file is served at `/research` and, because the build copies the directory, at its own path; it says which is the page."""
+    head = (STUDY / MAP_PAGE).read_text().split("</head>")[0]
+    assert f'<link rel="canonical" href="{MAP_ROUTE}">' in head
 
 
 @pytest.mark.parametrize("page", ("b.html", "index.html"))

@@ -10,8 +10,10 @@
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/research-studies/orbit.css">
-<!-- /research#ch-05 was a chapter of the write-up until this page took the address; send such a link on to it -->
-<script>if (/^#ch-\d+/.test(location.hash)) location.replace('/mini-drawmaha' + location.hash);</script>
+<link rel="canonical" href="/research">
+<!-- /research was the rung-3 app until this page took the address. A link shared before then names a chapter of the
+     write-up (#ch-05) or one of the app's tabs (#play, #learn/versus/deep-pi); send it on, and the app opens it there -->
+<script>if (/^#(ch-\d+|(research|learn|play)(\/|$))/.test(location.hash)) location.replace('/mini-drawmaha' + location.hash);</script>
 </head>
 <body>
 <header class="top"></header>
