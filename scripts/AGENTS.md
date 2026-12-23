@@ -5,8 +5,14 @@ docstring opens with the exact command to run it.
 
 - `site/` — `vercel_build.sh`, the build command `vercel.json` names;
   `serve_site.py`, which serves `public/` with the same rewrites, stdlib only;
-  `make_static_pages.py`, which writes the static pages; and `wiki.py`, which
-  it imports to render `docs/wiki/` into `/wiki`.
+  `make_static_pages.py`, which writes the static pages; `wiki.py`, which
+  it imports to render `docs/wiki/` into `/wiki`; and `make_research_map.py`,
+  which writes the research map's data, `web/research-studies/content-map.js`,
+  from one module per research area under `site/research_map/` (each reads
+  its grade files under `figures/` and returns its experiments with their
+  sentences, stat tiles and chart points computed; `research_map/schema.py`
+  holds the records and refuses an unsourced figure, `research_map/papers.py`
+  the references).
 - `leduc/` — `generate_referee.py` regenerates `tests/leduc/referee.json`
   from OpenSpiel.
 - `minidrawmaha/` — rung 3's race and its outputs: `generate_census.py`

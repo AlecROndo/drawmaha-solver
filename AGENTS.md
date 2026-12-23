@@ -41,8 +41,9 @@ deployed by Vercel from `vercel.json`.
 - **Committed fixtures, figures and exports are regenerated, never hand-edited.**
   `tests/leduc/referee.json`, `tests/minidrawmaha/census.json`, everything
   under `figures/`, the packs under `web/rung3-viz/public/deals/` and
-  `web/solver-viz/public/mini/`, and the copies under `web/*/src/data/`. Each
-  names the command that writes it.
+  `web/solver-viz/public/mini/`, the copies under `web/*/src/data/`, and the
+  research map's data, `web/research-studies/content-map.js`. Each names the
+  command that writes it.
 - **CI runs no tests.** The only workflow is an automated review. Run
   `uv run pytest` yourself, and `npm test` in any visualizer you touched,
   before opening a PR. The default suite passes without torch, Modal,
@@ -69,6 +70,7 @@ deployed by Vercel from `vercel.json`.
 | Change mini-drawmaha's deck, draw cap, betting tree or infoset key | the rung-3 plan, outside the repo on Alec's machine: `~/Desktop/Claude/poker/rung3-delta/rung3-delta-plan.md` (§3 rules, §4 census), with the census scripts beside it |
 | Ask why a decision was made | `docs/superpowers/specs/` for designs, `docs/superpowers/plans/` for the dated plans each PR was built from |
 | Plan a rung-4 run, or try a regret rule other than linear | `docs/notes/rung4-run-log.md` (every arm and its grades) and `docs/notes/regret-rules-dcfr-cfrplus.md` (why DCFR and CFR+ lost twice) |
+| Add or change an experiment, a chart or a sentence on the research map | `web/research-studies/README.md`, then `scripts/site/research_map/schema.py`; the words and chart points are computed in the area modules beside it, never typed into `content-map.js` |
 | Write the walkthrough for a merged PR | `docs/notes/walkthrough-pr62-regret-rule-screen.md` for the Markdown form used from #61 on; the earlier PDFs are under `~/Desktop/Claude/poker/code-walkthroughs/`, outside the repo |
 
 ## Subtree map

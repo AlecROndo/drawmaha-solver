@@ -3,7 +3,8 @@
  *
  * Paper, ink and the one accent come from /theme.css; this sheet adds the
  * stage (a sky of orbits and bodies, the words beside them, and the focus
- * scene the camera lands on) and the motion that makes the map answer:
+ * scene the camera lands on), the reading pane with its charts, and the
+ * motion that makes the map answer:
  *
  *   hover   a body swells a few percent and settles with a small overshoot
  *           (280 ms, inside the chrome's 300);
@@ -27,7 +28,6 @@
   --t-camera: 700ms;
   --win: var(--act-call);
   --neg: var(--accent);
-  --run: var(--act-check);
   --mute: var(--ink-3);
 }
 
@@ -97,19 +97,29 @@
 /* ---------- the stage ---------------------------------------------------- */
 
 .stage {
-  position: relative;
   margin-top: 20px;
-  /* the scene is drawn at 1160 px and scaled down as one piece on a narrower page */
-  height: calc(var(--h) * var(--k, 1) * 1px);
 }
 
+/* The scene is drawn at 1160 px and scaled down as one piece on a narrower
+   page, by `zoom` and not by a transform: a zoomed box is laid out at its
+   scaled size, so the stage is as tall as what it holds with nothing to
+   measure, and the map sticks to the window where it should (under a
+   transform it stuck at the scaled offset and drifted up the page).
+   No overflow here: the map clips its own sky, and a box that hid its
+   overflow would become the scroller the map sticks to, so nothing would. */
 .stage-inner {
-  position: absolute;
-  inset: 0 auto auto 0;
+  position: relative;
   width: 1160px;
-  height: calc(var(--h) * 1px);
-  transform: scale(var(--k, 1));
-  transform-origin: 0 0;
+  min-height: calc(var(--map-h) * 1px);
+  zoom: var(--k, 1);
+}
+
+/* the map: the sky and the words over it, the height the layout drew them
+   at. It stays in the window while a longer reading pane scrolls past */
+.map-view {
+  position: sticky;
+  top: 0;
+  height: calc(var(--map-h) * 1px);
   overflow: hidden;
 }
 
@@ -148,10 +158,6 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   transition: stroke 0.15s;
-}
-
-.orbit.dashed {
-  stroke-dasharray: 2 6;
 }
 
 .orbit.hot {
@@ -212,27 +218,9 @@
   fill: var(--neg);
 }
 
-.disc.running,
-.moon.running {
-  fill: var(--run);
-}
-
 .disc.null,
-.disc.level,
-.moon.null,
-.moon.level {
+.moon.null {
   fill: var(--mute);
-}
-
-.disc.planned,
-.disc.parked,
-.moon.planned,
-.moon.parked {
-  fill: var(--paper);
-  stroke: var(--ink-3);
-  stroke-width: 1.25;
-  stroke-dasharray: 3 3;
-  vector-effect: non-scaling-stroke;
 }
 
 .moon {
@@ -240,11 +228,6 @@
   stroke: var(--paper);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
-}
-
-.moon.planned,
-.moon.parked {
-  stroke-dasharray: none;
 }
 
 /* study A's two levels: a research area is a pale disc with an edge, the
@@ -309,19 +292,19 @@
   text-decoration: none;
 }
 
-.label span {
+.label > span {
   position: absolute;
   left: 0;
   white-space: nowrap;
 }
 
-.label.side-left span {
+.label.side-left > span {
   left: auto;
   right: 0;
 }
 
-.label.side-above span,
-.label.side-below span {
+.label.side-above > span,
+.label.side-below > span {
   left: 50%;
   transform: translateX(-50%);
 }
@@ -356,14 +339,17 @@
   color: var(--accent);
 }
 
-/* both studies: an angle's block in a side column, one row per test */
+/* both studies: an angle's block in a side column, one row per test. A row
+   is its title on lines of 18 px (the layout breaks a long one and the page
+   prints the break, so nothing wraps here) with 3 px above and below */
 .label .row {
   position: absolute;
   left: 0;
   right: 0;
   display: flex;
   white-space: nowrap;
-  align-items: center;
+  align-items: flex-start;
+  padding: 3px 0;
   gap: 10px;
   font-family: var(--sans);
   font-weight: 500;
@@ -376,6 +362,8 @@
   flex: none;
   width: 8px;
   height: 8px;
+  /* centred on the title's first line */
+  margin-top: 5px;
   border-radius: 50%;
   background: var(--ink);
 }
@@ -388,19 +376,8 @@
   background: var(--neg);
 }
 
-.label .row i.running {
-  background: var(--run);
-}
-
-.label .row i.null,
-.label .row i.level {
+.label .row i.null {
   background: var(--mute);
-}
-
-.label .row i.planned,
-.label .row i.parked {
-  background: transparent;
-  border: 1px dashed var(--ink-3);
 }
 
 .label .row small {
@@ -416,7 +393,7 @@
   color: var(--accent);
 }
 
-.sun-label span {
+.sun-label > span {
   left: 50%;
   transform: translateX(-50%);
   color: var(--ink-3);
@@ -506,9 +483,14 @@
   stroke-width: 2;
 }
 
+/* at rest the focus layer is out of the flow and the map's height, so what
+   was last read there takes no room while it fades */
 .focus {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: calc(var(--map-h) * 1px);
+  /* clip, not hidden: a hidden box can still be scrolled by a link to something inside it */
+  overflow: clip;
   /* the layer covers the sky; the moons under it must still take a click */
   pointer-events: none;
   opacity: 0;
@@ -518,7 +500,14 @@
     visibility 0s 120ms;
 }
 
+/* focused, it is in the page's flow, laid over the map: the stage grows to
+   the pane's height and the page scrolls */
 .stage.zoomed .focus {
+  position: relative;
+  height: auto;
+  min-height: calc(var(--map-h) * 1px);
+  margin-top: calc(var(--map-h) * -1px);
+  overflow: visible;
   opacity: 1;
   visibility: visible;
   transition:
@@ -533,16 +522,70 @@
 }
 
 .focus .back,
+.focus .rail,
 .focus .pane,
 .focus .lineage {
   pointer-events: auto;
 }
 
+/* what stands on the map while it is focused: the way back, the words on
+   the planet and, in B, the lineage. It stays in the window with the map */
+.beside {
+  position: sticky;
+  top: 0;
+  height: calc(var(--map-h) * 1px);
+}
+
+/* study A's contents list: the theme's rail (its type, its hairline, ink
+   for the item being read), set where layout.js put it. The theme makes a
+   rail sticky; this one stands in the column that is already stuck. A link
+   is its title on lines of 18 px (the layout breaks a long one and the page
+   prints the break), with the experiment's status dot before it */
+.beside .rail {
+  position: absolute;
+}
+
+/* Under the planet the sky gives way to paper, softly, so no ring the camera
+   enlarged runs through a title in the list. A soft edge and not a box: a
+   backing that cut the rings off square read as a mistake on the map. The
+   two lengths are the layout's, written on the element by orbit.js. */
+.beside::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--list-top) - 24px) auto 0 0;
+  width: var(--pane-left);
+  background: linear-gradient(to bottom, transparent, var(--paper) 22px);
+  pointer-events: none;
+}
+
+.beside .rail .k {
+  margin: 0 0 10px;
+  line-height: 17px;
+}
+
+.beside .rail a {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.beside .rail a .dot {
+  top: 0;
+  margin-top: 4.5px;
+}
+
+/* pointed at on the planet's ring, a test's link answers */
+.beside .rail a.hot {
+  color: var(--ink);
+}
+
 .back {
   position: absolute;
-  /* 3 px in from the stage's clipped edge, so its focus ring is whole */
+  /* in from the view's clipped edge, so its focus ring is whole, and clear of the window's top once the map has stuck there */
   left: 3px;
-  top: 3px;
+  top: 12px;
   display: inline-flex;
   align-items: center;
   height: 34px;
@@ -570,7 +613,7 @@
 .on-planet {
   position: absolute;
   /* a two-word name wraps inside the disc instead of running past its edge */
-  width: 172px;
+  width: 150px;
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
@@ -587,10 +630,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.7;
-}
-
-.on-planet.hollow {
-  color: var(--ink);
 }
 
 .lineage {
@@ -667,37 +706,26 @@
   background: var(--neg);
 }
 
-.dot.running {
-  background: var(--run);
-}
-
-.dot.null,
-.dot.level {
+.dot.null {
   background: var(--mute);
-}
-
-.dot.planned,
-.dot.parked {
-  background: transparent;
-  border: 1px dashed var(--ink-3);
 }
 
 /* ---------- the reading pane ---------------------------------------------- */
 
+/* in the flow, beside the map and over its right-hand side. It is as tall
+   as what it holds; nothing here gives it a height or a scroll bar */
 .pane {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  overflow-y: auto;
+  position: relative;
+  margin-top: calc(var(--map-h) * -1px);
+  min-height: calc(var(--map-h) * 1px);
   /* paper behind the reading, so no orbit the camera drags past runs through a word */
   background: var(--paper);
-  padding: 0 4px 24px 36px;
-  scrollbar-width: thin;
+  /* the 6 px over the first line is padding, not that line's margin: a margin would collapse through the pane's top and leave a strip of sky over it */
+  padding: 6px 4px 48px 36px;
 }
 
 .pane .eyebrow {
-  margin: 6px 0 0;
+  margin: 0;
 }
 
 .pane h2 {
@@ -717,10 +745,29 @@
   max-width: 600px;
 }
 
-.pane .verdict {
+/* one experiment, in the order it is argued: the method, what was run, the
+   result under its headline, the numbers, the charts, why, the papers */
+.pane .method {
   margin: 22px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--ink);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: 640px;
+  text-wrap: balance;
+}
+
+.pane .what {
+  margin: 10px 0 0;
+  font: 15.5px/1.55 var(--sans);
+  color: var(--ink-2);
+  max-width: 620px;
+}
+
+.pane .verdict {
+  margin: 18px 0 0;
   font: 15.5px/1.55 var(--sans);
   color: var(--ink-2);
   max-width: 620px;
@@ -730,9 +777,9 @@
   display: block;
   margin-bottom: 4px;
   font-family: var(--serif);
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
@@ -742,7 +789,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 18px;
   border-top: 1px solid var(--rule);
-  max-width: 620px;
+  max-width: 640px;
 }
 
 .nums div {
@@ -769,116 +816,270 @@
   color: var(--ink-3);
 }
 
-.rigor {
-  margin: 16px 0 0;
-  font: 13px/1.5 var(--sans);
-  color: var(--ink-2);
-  max-width: 620px;
-}
-
-.rigor.none {
-  color: var(--ink-3);
-  font-weight: 400;
-}
-
-.slots {
+/* the figures, one under another at the width charts.js draws them: a chart
+   is set one px to one, so its type is the size it was laid out at */
+.figs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 18px;
-  max-width: 620px;
-}
-
-.slot {
-  min-height: 92px;
-  padding: 12px 14px;
-  border: 1px dashed var(--rule-2);
-  border-radius: 6px;
-  font: 13px/1.45 var(--sans);
-  color: var(--ink-2);
-}
-
-.slot b {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.quoted {
-  margin: 12px 0 0;
-  font: 12px/1.45 var(--sans);
-  color: var(--ink-3);
-  max-width: 620px;
-}
-
-/* an angle's tests, as rows that open (study A) */
-.tests-list {
-  margin: 24px 0 0;
-  border-top: 1px solid var(--ink);
+  gap: 28px;
+  margin-top: 26px;
   max-width: 640px;
 }
 
-.tests-list details {
-  border-bottom: 1px solid var(--rule);
+.figs .fig-title {
+  display: block;
+  margin-bottom: 14px;
 }
 
-.tests-list summary {
+/* the words over and under a chart keep the pane's measure: the chart is
+   20 px wider than the paragraphs around it, and its note should not be */
+.figs .fig-title,
+.figs .fig-cap,
+.figs .fig-src {
+  max-width: 620px;
+}
+
+.fig-src {
+  margin: 8px 0 0;
+  font: 12px/1.5 var(--sans);
+  color: var(--ink-3);
+}
+
+/* more than four files fold under a line that counts them */
+.fig-src summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-2);
+  text-underline-offset: 3px;
+}
+
+.fig-src summary::-webkit-details-marker {
+  display: none;
+}
+
+.fig-src summary:hover {
+  color: var(--ink);
+}
+
+.fig-src p {
+  margin: 6px 0 0;
+}
+
+.fig-src code,
+.sourced code {
+  font: 11.5px var(--mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.why {
+  margin-top: 26px;
+  max-width: 620px;
+}
+
+.why p {
+  margin: 0;
+  font: 18px/1.55 var(--serif);
+  color: var(--ink);
+}
+
+.why p + p {
+  margin-top: 12px;
+}
+
+.refs {
+  margin-top: 26px;
+  max-width: 640px;
+}
+
+.refs ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.refs li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font: 13px/1.5 var(--sans);
+  color: var(--ink-2);
+}
+
+.refs a {
+  color: var(--accent);
+  text-decoration-color: var(--accent-tint);
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  transition: text-decoration-color 0.15s;
+}
+
+.refs a:hover {
+  text-decoration-color: var(--accent);
+}
+
+.sourced {
+  margin: 28px 0 0;
+  font: 12px/1.5 var(--sans);
+  color: var(--ink-3);
+  max-width: 620px;
+}
+
+/* ---------- a chart (the markup is charts.js's; the colour is all here) ---- */
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart text {
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-2);
+}
+
+.chart .t-x-tick,
+.chart .t-y-tick {
+  fill: var(--ink-3);
+}
+
+.chart .t-series,
+.chart .t-value {
+  fill: var(--ink);
+}
+
+.chart .grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.chart .axis,
+.chart .tick {
+  stroke: var(--rule-2);
+  stroke-width: 1;
+}
+
+/* the four series inks: ink, the accent, muted ink, and ink again with a dash */
+.chart .tone-1 {
+  --tone: var(--series-1);
+}
+
+.chart .tone-2 {
+  --tone: var(--series-2);
+}
+
+.chart .tone-3 {
+  --tone: var(--series-3);
+}
+
+.chart .tone-4 {
+  --tone: var(--series-1);
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart .tone-4 .line {
+  stroke-dasharray: 5 4;
+  stroke-linecap: butt;
+}
+
+/* the spread of several seeds around their mean */
+.chart .band {
+  fill: var(--tone);
+  stroke: none;
+  opacity: 0.13;
+}
+
+/* a measured point, ringed in paper so it reads where two lines cross */
+.chart .dot {
+  fill: var(--tone);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+
+/* joins a line's end to its name where the name could not stand beside it:
+   dotted and thin, so it is never read as the line going on */
+.chart .leader {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+  stroke-linecap: butt;
+}
+
+/* a point's hover target, wider than its dot; its <title> gives the value */
+.chart .hit {
+  fill: none;
+  pointer-events: all;
+}
+
+.chart .bar {
+  fill: var(--tone);
+}
+
+.chart .tone-4 .bar {
+  fill: var(--paper);
+  stroke: var(--tone);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+/* an angle's tests, every one open, one section after another (study A).
+   A section begins with an ink rule and a clear gap over it, so where one
+   experiment ends and the next begins is plain while scrolling */
+.tests-list {
+  margin: 28px 0 0;
+  max-width: 664px;
+}
+
+.test {
+  border-top: 1px solid var(--ink);
+  padding-top: 14px;
+  /* where a link to the section lands it: a little paper over its rule, as on the live research page */
+  scroll-margin-top: 24px;
+}
+
+.test + .test {
+  margin-top: 72px;
+}
+
+.test-head {
   display: grid;
   grid-template-columns: 12px 1fr auto;
   gap: 4px 12px;
   align-items: baseline;
-  padding: 13px 0;
-  cursor: pointer;
-  list-style: none;
+  padding-bottom: 14px;
 }
 
-.tests-list summary::-webkit-details-marker {
-  display: none;
-}
-
-.tests-list summary .t {
+.test-head .t {
   font: 600 16.5px/1.3 var(--sans);
   color: var(--ink);
-  transition: color 0.15s;
 }
 
-.tests-list summary .s {
+.test-head .s {
   font: 12.5px var(--sans);
   color: var(--ink-3);
   white-space: nowrap;
 }
 
-.tests-list summary .w {
-  grid-column: 2 / -1;
-  font: 14.5px/1.45 var(--sans);
-  color: var(--ink-2);
-}
-
-.tests-list summary:hover .t,
-.tests-list details.hot summary .t {
-  color: var(--accent);
-}
-
-.tests-list details[open] summary .t {
-  color: var(--ink);
-}
-
 .tests-list .body-in {
-  padding: 0 0 18px 24px;
+  padding: 0 0 0 24px;
 }
 
-.tests-list .body-in .verdict {
+/* inside a section the method needs no rule over it: the section's own is just above */
+.tests-list .body-in .method {
   margin-top: 2px;
-  border-top: 0;
   padding-top: 0;
-}
-
-.tests-list .body-in .verdict b {
-  font-size: 20px;
+  border-top: 0;
 }
 
 .tests-list .grew {
@@ -1040,7 +1241,7 @@
 .planet-name,
 .lineage a,
 .siblings a,
-.tests-list summary,
+.fig-src summary,
 .choose a {
   transition:
     color 0.15s,
@@ -1053,9 +1254,14 @@
 .planet-name:active,
 .lineage a:active,
 .siblings a:active,
-.tests-list summary:active,
+.fig-src summary:active,
 .choose a:active {
   transform: scale(0.98);
+}
+
+/* the contents list presses as the theme's rail does */
+.beside .rail a:active {
+  transform: scale(0.97);
 }
 
 @keyframes revolve {
@@ -1091,7 +1297,8 @@
   .planet-name:active,
   .lineage a:active,
   .siblings a:active,
-  .tests-list summary:active,
+  .beside .rail a:active,
+  .fig-src summary:active,
   .choose a:active {
     transform: none;
   }

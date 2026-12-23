@@ -4,9 +4,9 @@
  * One entry point for a page, `OrbitStudy.mount(stage, { layout })`, used
  * by both studies (the functions that write the markup are exported beside
  * it for the test, which reads their words under Node).
- * `layout.js` says where everything sits; this file turns that
- * Scene into three layers inside the stage and keeps them in step with one
- * piece of state, the URL's hash:
+ * `layout.js` says where everything sits and `charts.js` draws a figure;
+ * this file turns the Scene into three layers inside the stage and keeps
+ * them in step with one piece of state, the URL's hash:
  *
  *   the sky    an SVG whose single group, the world, holds orbits, the floor
  *              and the bodies. The camera is that group's transform.
@@ -15,11 +15,22 @@
  *              and the floor's value, one element per line at the offsets
  *              the layout computed.
  *   the focus  what the camera lands on: what is written on the planet, and
- *              the reading pane beside it.
+ *              the reading pane beside it, which holds each experiment's
+ *              method, result, charts, argument and references. In study
+ *              A the pane holds every experiment of the area, one section
+ *              after another, and a contents list under the planet links
+ *              them and marks the one being read.
+ *
+ * The sky and the words are the view, a box the height of the map. The
+ * pane is in the page's flow and is usually far taller: the stage grows to
+ * hold it, the page scrolls, and the view stays beside it as it does.
  *
  * The hash names the focused body (`#sampling`, `#pcs`); no hash is the
  * whole map. A click is therefore a link: the browser's back button undoes
  * it, and a deep link arrives already focused with no flight to sit through.
+ * In study A a test's hash is its section of its area's pane: following it
+ * scrolls there, as a link to a heading does on any page, and scrolling past
+ * a section moves the contents list's marker and leaves the address alone.
  * Escape and the "←" link also return to the whole map, but as a step
  * forward, a new history entry and not a popped one (a deep link has no
  * entry behind it to pop), so Back after either flies to the body just left.
@@ -28,23 +39,17 @@
   'use strict';
 
   const L = root.OrbitLayout;
+  const C = root.OrbitCharts;
   const MAP = root.CONTENT_MAP;
-  const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  /* what a reader is told a status means: the proposal's eight words, said plainly.
-     A body takes the name of the first word of its status (`statusWord`). In the
-     snapshot of 2026-12-22 that `content-map.js` holds, NULL is targeted sampling
-     (1.2% better against a bar of 10%) and LEVEL appears only as the second half
-     of the two wins at equal hands, which print their own `headline`; no status
-     in that snapshot opens with LEVEL or PARKED. */
-  const STATUS_NAME = {
-    win: 'Better', level: 'Tied', null: 'No real change', negative: 'Worse',
-    settled: 'Completed', running: 'Running', planned: 'Planned', parked: 'On hold',
-  };
+  /* what a reader is told each of the generator's four statuses means: the method beat its
+     reference, made no difference beyond noise, was worse, or was a measurement with no winner to name */
+  const STATUS_NAME = { win: 'Better', null: 'No real change', negative: 'Worse', settled: 'Completed' };
 
-  /* where the camera puts a focused body, its radius there, and the pane's left edge (stage px) */
+  /* where the camera puts a focused body, its radius there, and the pane's left edge (stage px). A's is
+     `layout.js`'s, which also lays out what stands under the planet there and is tested with it */
   const FOCUS = {
-    A: { x: 236, y: 384, r: 104, pane: 440 },
+    A: L.FOCUS_A,
     B: { x: 220, y: 196, r: 74, pane: 452 },
   };
 
@@ -70,53 +75,24 @@
     return MAP.tests.filter((t) => t.from.includes(id));
   }
 
-  /**
-   * The one-line answer to "did it work?" for a test.
-   * In: a test. Out: its `headline` where the data gives one, else its
-   * status in plain words. A status is drawn and named by its first word,
-   * and the two tests that won at equal hands and tied at equal training
-   * time need both halves said: "Better" alone would hide the half that
-   * decides whether it is worth running. Those words are the test's own,
-   * in `content-map.js`, and not a match on how the status phrases its
-   * second half, which went back to "Better" in silence if the phrase was
-   * edited; `test_a_win_with_a_second_half_says_both` refuses a WIN that
-   * goes on to name a tie, a null or a loss and carries no headline.
-   */
-  function headline(test) {
-    return test.headline || STATUS_NAME[L.statusWord(test.status)];
-  }
-
   /* --------------------------------------------------------- the reading pane */
 
   /**
-   * How well supported a result is, as one plain line.
-   * In: a test. Out: HTML: "3 random seeds · win rule written before the
-   * run · also compared at the same training time · placebo check passed",
-   * or a muted line saying the test is a measurement or has not run. It
-   * sits under every result so a one-seed finding never reads like a
-   * three-seed one. `prereg` is `true` where the win rule was written
-   * down first, or the name of what was ("stop rule"), which is printed
-   * as given in front of "written before the run": it has to be the name
-   * of a thing that can be written down, not a date or a note.
+   * The line beside a test's name: its result in a word, the day it finished and what it rests on.
+   * In: a test. Out: text, "Completed · Oct 27 · 1 seed". The seed count
+   * is printed as a fact about the result, so a one-seed finding never
+   * reads like a three-seed one; nothing else about how the experiment
+   * was conducted is said here or anywhere in the pane.
    */
-  function rigorStrip(test) {
-    const parts = [];
-    if (test.seeds) parts.push(`${test.seeds} random seed${String(test.seeds) === '1' ? '' : 's'}`);
-    if (test.prereg) parts.push(`${test.prereg === true ? 'win rule' : test.prereg} written before the run`);
-    if (test.equal_clock) parts.push('also compared at the same training time');
-    if (test.placebo) parts.push('placebo check passed');
-    if (parts.length) return `<p class="rigor">${esc(parts.join(' · '))}</p>`;
-    const word = L.statusWord(test.status);
-    const idle = word === 'planned' || word === 'parked' ? 'Not run yet' : word === 'running' ? 'Running: no result yet' : 'A measurement, not a comparison';
-    return `<p class="rigor none">${idle}</p>`;
+  function metaLine(test) {
+    return `${STATUS_NAME[L.statusWord(test.status)]} · ${L.when(test)} · ${test.seeds} seed${test.seeds === 1 ? '' : 's'}`;
   }
 
   /**
    * A test's headline numbers, as tiles.
    * In: a test whose `stats` is up to three `{ value, label }`, each
-   * written by hand in plain words. Out: HTML tiles, or '' when the test
-   * has none. The proposal's raw `numbers` record is not printed: its keys
-   * are field names, not labels.
+   * computed by its module from a result file. Out: HTML tiles, or ''
+   * when the test has none.
    */
   function statTiles(test) {
     const tiles = (test.stats || []).map((s) => `<div><p class="v">${esc(s.value)}</p><p class="l">${esc(s.label)}</p></div>`);
@@ -124,69 +100,139 @@
   }
 
   /**
-   * The body of a test's summary: the result, its numbers, how well
-   * supported it is, and the two chart slots.
-   * In: a test. Out: HTML. The slots are named, empty boxes: each says
-   * which chart will go there, and the study draws none from invented
-   * points.
+   * One figure as the pane sets it: its finding, its chart, and where the chart came from.
+   * In: a figure record. Out: a `<figure>`: the title, which states what
+   * the chart shows, as its caption; the chart `charts.js` draws from the
+   * record's points; the note, where there is one; and "Read from" with
+   * each file the points were read out of, as a path. A path is marked
+   * `<code class="src">` because it is a file's name and not prose: the
+   * test that refuses a metaphor in the page's words lets a path through.
+   * Up to four paths are printed in the line. More than that (a mean over
+   * three seeds of five arms is fifteen files) would be a block of file
+   * names taller than the note above it, so they fold under a line that
+   * counts them and opens to the same list.
+   */
+  function figureMarkup(figure) {
+    const paths = figure.sources.map((path) => `<code class="src">${esc(path)}</code>`).join(', ');
+    const sources = figure.sources.length > 4
+      ? `<details class="fig-src"><summary>Read from ${figure.sources.length} result files</summary><p>${paths}</p></details>`
+      : `<p class="fig-src">Read from ${paths}</p>`;
+    return `<figure class="fig">
+      <figcaption class="fig-title">${esc(figure.title)}</figcaption>
+      <div class="fig-body">${C.draw(figure)}</div>
+      ${figure.note ? `<p class="fig-cap">${esc(figure.note)}</p>` : ''}
+      ${sources}
+    </figure>`;
+  }
+
+  /**
+   * A test's papers as a reference list.
+   * In: a test whose `cites` are `{ authors, year, title, venue, arxiv,
+   * url }`. Out: HTML: one entry per paper, "Authors (year). Title.
+   * Venue." with the title in italics and a link in a new tab, so
+   * following a reference does not lose the reader's place on the map:
+   * `arXiv:<id>` to its abstract where the paper has an arXiv identifier;
+   * otherwise, where it has a `url`, that address, named for what it
+   * opens ("PDF" for a `.pdf`, else the site's host). A paper with
+   * neither is printed unlinked. `cited_in`, the source file that makes
+   * the same citation, is not printed.
+   */
+  function references(test) {
+    const stop = (text) => `${String(text).replace(/\.$/, '')}.`;
+    const anchor = (href, text) => ` <a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+    const entries = test.cites.map((c) => {
+      const link = c.arxiv
+        ? anchor(`https://arxiv.org/abs/${c.arxiv}`, `arXiv:${c.arxiv}`)
+        : c.url
+          ? anchor(c.url, /\.pdf$/i.test(c.url.split('?')[0]) ? 'PDF' : c.url.replace(/^https?:\/\//, '').split('/')[0])
+          : '';
+      return `<li>${esc(c.authors)} (${esc(c.year)}). <cite>${esc(c.title)}</cite>. ${esc(stop(c.venue))}${link}</li>`;
+    });
+    return `<section class="refs"><h4>Reference${entries.length === 1 ? '' : 's'}</h4><ol>${entries.join('')}</ol></section>`;
+  }
+
+  /**
+   * One experiment, read in full.
+   * In: a test. Out: HTML, in the order the argument runs: the method by
+   * its full name as the heading, what was run, the result under its
+   * headline (every test states its result in one line of its own, so
+   * the status word is never printed here; it stays in the meta line),
+   * the stat tiles, every figure drawn at the pane's width, the
+   * paragraphs that argue why the result has this shape, and the papers
+   * the method comes from. Study A sets this as the body of a test's
+   * section and study B as the body of its pane.
    */
   function testDetail(test) {
-    const slots = (test.figures || []).slice(0, 2).map((name, i) => `<div class="slot"><b>Chart ${i + 1}</b>${esc(name)}</div>`);
+    const why = (test.why || []).map((paragraph) => `<p>${esc(paragraph)}</p>`).join('');
     return [
-      `<p class="verdict"><b>${esc(headline(test))}</b>${esc(test.result)}</p>`,
+      `<h3 class="method">${esc(test.method)}</h3>`,
+      `<p class="what">${esc(test.what)}</p>`,
+      `<p class="verdict"><b>${esc(test.headline)}</b>${esc(test.result)}</p>`,
       statTiles(test),
-      rigorStrip(test),
-      slots.length ? `<div class="slots">${slots.join('')}</div>` : '',
+      `<div class="figs">${test.figures.map(figureMarkup).join('')}</div>`,
+      why ? `<div class="why">${why}</div>` : '',
+      references(test),
     ].join('');
   }
 
-  const QUOTED = '<p class="quoted">Numbers are quoted from the research summary of 22 Dec 2026; some come from results not yet committed. The charts are not drawn yet: each box names the chart that will go there.</p>';
+  const SOURCED = '<p class="sourced">Every number and chart on this page is read from a committed result file by <code>scripts/site/make_research_map.py</code>; the files are named under each chart.</p>';
 
   /**
-   * Study A's focus scene: one angle, its tests as rows that open.
-   * In: the angle id, the test to open (or null for the default: the first
-   * win, else the newest dated test, marked `data-default` so that opening
-   * it by default does not replace the angle's hash), and the focus
-   * geometry. Out: HTML
-   * for the focus layer: the back link, the angle's name on the planet,
-   * and a pane with its question, what it means in plain words, and a row
-   * per test holding that test's TL;DR.
+   * Study A's focus scene: one angle, all of its tests, and a contents list of them.
+   * In: the angle id. Out: HTML for the focus layer. Beside the map, at
+   * the places `layout.js` gives (`focusA` there): the back link, the
+   * angle's name on the planet, and under the planet a contents list, the
+   * theme's rail, with a link to each test's section, its status dot and
+   * its title as the layout broke it. Then the pane: the angle's
+   * question, the paragraph that opens it, and one `<section>` per test
+   * in the map's order, each with its head (dot, title, and status, date
+   * and seeds) and the test in full (`testDetail`). Nothing is folded:
+   * the pane was an accordion, one row open at a time, and going from one
+   * experiment to the next meant closing what was being read. The list is
+   * written before the pane, so Tab reaches it first; `mount` marks the
+   * section being read in it as the page scrolls.
    */
-  function focusA(angleId, openId, f) {
+  function focusA(angleId) {
     const angle = angleById(angleId);
     const tests = L.testsOf(MAP, angleId);
-    const dated = tests.filter((t) => t.date);
-    const open = openId || (tests.find((t) => L.statusWord(t.status) === 'win') || dated[dated.length - 1] || tests[0]).id;
+    const { planet, back, contents, pane } = L.focusA(MAP, angleId);
     const index = MAP.angles.findIndex((a) => a.id === angleId) + 1;
-    const rows = tests.map((t) => {
-      const word = L.statusWord(t.status);
+    const sections = tests.map((t) => {
       const outside = t.from.filter((p) => p !== 'root' && testById(p).angle !== angleId).map((p) => testById(p));
       const grew = outside.length
         ? `<p class="grew">Follows from ${outside.map((p) => `<a href="#${p.id}">${esc(p.title)}</a> in ${esc(angleById(p.angle).name)}`).join(' and ')}.</p>`
         : '';
-      return `<details data-test="${t.id}"${t.id === open ? ` open${openId ? '' : ' data-default'}` : ''}>
-        <summary><span class="dot ${word}"></span><span class="t">${esc(t.title)}</span><span class="s">${STATUS_NAME[word]} · ${esc(L.when(t))}</span><span class="w">${esc(t.what)}</span></summary>
+      return `<section class="test" id="${t.id}" data-test="${t.id}" aria-labelledby="name-${t.id}">
+        <header class="test-head"><span class="dot ${L.statusWord(t.status)}"></span><span class="t" id="name-${t.id}">${esc(t.title)}</span><span class="s">${esc(metaLine(t))}</span></header>
         <div class="body-in">${testDetail(t)}${grew}</div>
-      </details>`;
+      </section>`;
     });
+    const links = contents.items.map((item) => `<li><a href="#${item.id}" data-test="${item.id}" style="height:${item.h}px"><span class="dot ${item.status}"></span><span>${item.parts.map(esc).join('<br>')}</span></a></li>`);
     return `
-      <a class="back" href="#">← All research areas</a>
-      <div class="on-planet" style="left:${f.x}px;top:${f.y}px;font-size:28px">${esc(angle.name)}<small>${tests.length} experiment${tests.length === 1 ? '' : 's'}</small></div>
-      <article class="pane" style="left:${f.pane}px">
-        <p class="eyebrow">Research area ${index} of ${MAP.angles.length}${dated.length ? ` · first experiment ${esc(L.when(dated[0]))}` : ''}</p>
+      <div class="beside" style="--list-top:${contents.y}px;--pane-left:${pane}px">
+        <a class="back" href="#">${esc(back.text)}</a>
+        <div class="on-planet" style="left:${planet.x}px;top:${planet.y}px;font-size:26px">${esc(angle.name)}<small>${tests.length} experiment${tests.length === 1 ? '' : 's'}</small></div>
+        <nav class="rail" aria-label="Experiments in this area" style="left:${contents.x}px;top:${contents.y}px;width:${contents.w}px">
+          <p class="k">${esc(contents.head.text)}</p>
+          <ol>${links.join('')}</ol>
+        </nav>
+      </div>
+      <article class="pane" style="margin-left:${pane}px">
+        <p class="eyebrow">Research area ${index} of ${MAP.angles.length}</p>
         <h2>${esc(angle.question)}</h2>
         <p class="lede">${esc(angle.blurb)}</p>
-        <div class="tests-list">${rows.join('')}</div>
-        ${QUOTED}
+        <div class="tests-list">${sections.join('')}</div>
+        ${SOURCED}
       </article>`;
   }
 
   /**
    * Study B's focus scene: one test, read in full, with where it came from.
    * In: the test id and the focus geometry. Out: HTML for the focus layer:
-   * the back link, the verdict word on the planet, the lineage under it
-   * (what it grew out of, what it led to, each a link the camera can fly
-   * along), and a pane with the test's TL;DR and the rest of its angle.
+   * beside the map, the back link, the result's word on the planet and the
+   * lineage under it (what it grew out of, what it led to, each a link the
+   * camera can fly along); and a pane with the test in full (`testDetail`)
+   * and the rest of its angle.
    */
   function focusB(testId, f) {
     const test = testById(testId);
@@ -195,23 +241,23 @@
     const link = (t) => `<a href="#${t.id}"><span class="dot ${L.statusWord(t.status)}"></span>${esc(t.title)}<small>${esc(angleById(t.angle).name)}</small></a>`;
     const parents = test.from.map((p) => (p === 'root' ? `<p><span class="dot negative"></span>${esc(MAP.root.note)}, ${esc(MAP.root.value)}</p>` : link(testById(p))));
     const children = childrenOf(testId).map(link);
-    const hollow = word === 'planned' || word === 'parked';
     const siblings = L.testsOf(MAP, test.angle).map(
       (t) => `<a href="#${t.id}"${t.id === testId ? ' class="here" aria-current="true"' : ''}><span class="dot ${L.statusWord(t.status)}"></span>${esc(t.title)}<small>${esc(L.when(t))}</small></a>`,
     );
     return `
-      <a class="back" href="#">← The whole map</a>
-      <div class="on-planet${hollow ? ' hollow' : ''}" style="left:${f.x}px;top:${f.y}px;font-size:26px">${STATUS_NAME[word]}<small>${esc(L.when(test))}</small></div>
-      <div class="lineage" style="left:${f.x - 150}px;top:${f.y + f.r + 48}px;width:330px">
-        <h4>Follows from</h4>${parents.join('')}
-        <h4>Led to</h4>${children.length ? children.join('') : '<p>Nothing yet</p>'}
+      <div class="beside">
+        <a class="back" href="#">← The whole map</a>
+        <div class="on-planet" style="left:${f.x}px;top:${f.y}px;font-size:26px">${STATUS_NAME[word]}<small>${esc(L.when(test))}</small></div>
+        <div class="lineage" style="left:${f.x - 150}px;top:${f.y + f.r + 48}px;width:330px">
+          <h4>Follows from</h4>${parents.join('')}
+          <h4>Led to</h4>${children.length ? children.join('') : '<p>Nothing yet</p>'}
+        </div>
       </div>
-      <article class="pane" style="left:${f.pane}px">
-        <p class="eyebrow">${esc(angle.name)} · ${esc(L.when(test))}${test.pr ? ` · PR #${test.pr}` : ''}</p>
+      <article class="pane" style="margin-left:${f.pane}px">
+        <p class="eyebrow">${esc(angle.name)} · ${esc(metaLine(test))}</p>
         <h2>${esc(test.title)}</h2>
-        <p class="lede">${esc(test.what)}</p>
         ${testDetail(test)}
-        ${QUOTED}
+        ${SOURCED}
         <div class="siblings"><h4>${esc(angle.name)}: ${esc(angle.question)}</h4>${siblings.join('')}</div>
       </article>`;
   }
@@ -230,7 +276,7 @@
 
   /**
    * The world of study A as SVG markup.
-   * In: layout A's Scene. Out: the inside of the world group: the seven
+   * In: layout A's Scene. Out: the inside of the world group: the
    * orbits, the dashed arcs between angles where one fed another (hidden
    * until a planet is hot), the floor, and a link per angle holding its
    * disc and its ring of moons.
@@ -269,7 +315,7 @@
   function worldB(scene) {
     const { sun } = scene;
     const at = Object.fromEntries(scene.bodies.map((b) => [b.id, b]));
-    const rings = scene.orbits.map((o) => `<circle class="orbit${o.dashed ? ' dashed' : ''}" cx="${sun.x}" cy="${sun.y}" r="${o.r.toFixed(1)}"/>`);
+    const rings = scene.orbits.map((o) => `<circle class="orbit" cx="${sun.x}" cy="${sun.y}" r="${o.r.toFixed(1)}"/>`);
     const edges = [];
     MAP.tests.forEach((t) => t.from.forEach((p) => {
       const a = p === 'root' ? sun : at[p];
@@ -302,11 +348,13 @@
    * angle with that test's row open. Both names are `tabindex="-1"`: a
    * pointer can press them, but Tab's one stop for an angle is its planet
    * in the sky, which says the name, the question and the count, and Tab
-   * then goes through the 27 rows without stopping at a name
+   * then goes through the rows without stopping at a name
    * (`test_study_a_gives_the_keyboard_one_stop_per_area`). They are still
    * links to a screen reader, which lists each angle three times. Sizes
    * come from the Scene, so what is painted is what the overlap test
-   * measured.
+   * measured: a row is as tall as the layout made it, and a title the
+   * layout wrapped is printed as those same lines with a break between
+   * them, never left for the browser to wrap.
    */
   function wordsMarkup(scene) {
     const out = scene.labels.map((label) => {
@@ -314,7 +362,7 @@
       const lines = label.lines.map((line) => {
         const style = `top:${line.dy}px;font-size:${line.px}px;line-height:${line.lh}px;font-weight:${line.weight}`;
         if (line.role === 'row') {
-          return `<a class="row" href="#${line.test}" data-id="${line.test}" style="${style};height:${line.lh}px"><i class="${line.status}"></i>${esc(line.text)}<small>${esc(line.date)}</small></a>`;
+          return `<a class="row" href="#${line.test}" data-id="${line.test}" style="${style};height:${line.h}px"><i class="${line.status}"></i><span class="row-title">${line.parts.map(esc).join('<br>')}</span><small>${esc(line.date)}</small></a>`;
         }
         if (line.role === 'name' && scene.layout === 'A') {
           return `<a class="name" href="#${id}" data-id="${id}" tabindex="-1" style="${style}">${esc(line.text)}</a>`;
@@ -348,11 +396,13 @@
     const bodyAt = Object.fromEntries(scene.bodies.map((b) => [b.id, b]));
 
     stage.dataset.layout = layout;
-    stage.style.setProperty('--h', scene.height);
+    stage.style.setProperty('--map-h', scene.height);
     stage.innerHTML = `<div class="stage-inner">
-      <svg class="sky" viewBox="0 0 ${scene.width} ${scene.height}" role="group" aria-label="The research map"><g class="world">${layout === 'A' ? worldA(scene) : worldB(scene)}</g></svg>
-      <div class="words">${wordsMarkup(scene)}</div>
-      <div class="focus" aria-live="polite"></div>
+      <div class="map-view">
+        <svg class="sky" viewBox="0 0 ${scene.width} ${scene.height}" role="group" aria-label="The research map"><g class="world">${layout === 'A' ? worldA(scene) : worldB(scene)}</g></svg>
+        <div class="words">${wordsMarkup(scene)}</div>
+      </div>
+      <div class="focus"></div>
     </div>`;
     const world = stage.querySelector('.world');
     const words = stage.querySelector('.words');
@@ -463,6 +513,54 @@
       words.style.transform = transform;
     }
 
+    /**
+     * Put a test's section, or failing that the stage, at the top of the window.
+     * In: the id of a test whose section is in the pane, or null for the
+     * top of the stage; and `instant`, true to cut there. Out: nothing.
+     * Without `instant` the page scrolls as the theme says a page does
+     * (smoothly, and at once under reduced motion), which is how a link
+     * to a section on the live research page lands too. The stage is only
+     * scrolled to when the page has gone past its top: a pane is long, and
+     * a link at the foot of one (or Escape pressed there) would otherwise
+     * change the stage above the window.
+     */
+    function settle(testId, instant) {
+      const section = testId && focus.querySelector(`section[data-test="${testId}"]`);
+      if (!section && stage.getBoundingClientRect().top >= 0) return;
+      (section || stage).scrollIntoView(instant ? { behavior: 'instant' } : undefined);
+    }
+
+    /**
+     * Mark the section being read, in study A's focused view.
+     * The test whose section the reading line is in (`currentSection` in
+     * `layout.js`; the line is 30% of the way down the window, as on the
+     * live research page) becomes the current item of the contents list
+     * and its dot on the planet's ring takes the ring. Run on every
+     * scroll, resize and change of the pane's height, one layout read per
+     * section, at most once a frame. It marks and does nothing else: the
+     * address is only ever changed by following a link.
+     */
+    function spy() {
+      frame = 0;
+      const sections = layout === 'A' && stage.classList.contains('zoomed') ? [...focus.querySelectorAll('section[data-test]')] : [];
+      const line = Math.max(root.innerHeight * 0.3, 120);
+      const atEnd = root.scrollY > 0 && root.scrollY + root.innerHeight >= document.documentElement.scrollHeight - 2;
+      const at = L.currentSection(sections.map((s) => s.getBoundingClientRect().top), line, atEnd);
+      const id = at < 0 ? null : sections[at].dataset.test;
+      focus.querySelectorAll('.rail a').forEach((a) => {
+        if (a.dataset.test === id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+      all('.moon').forEach((m) => m.classList.toggle('open', id != null && m.dataset.test === id && !!m.closest('.body.focused')));
+    }
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(spy);
+    };
+    root.addEventListener('scroll', schedule, { passive: true });
+    root.addEventListener('resize', schedule);
+    new ResizeObserver(schedule).observe(focus);
+
     let seq = 0;
     let routed = null;
     let focusedId = null;
@@ -471,7 +569,7 @@
     /**
      * What a hash asks for.
      * In: the hash without '#'. Out: `{ body, test }`: the id of the body
-     * to fly to and, in A, the test whose row to open; or null for the
+     * to fly to and, in A, the test whose section to go to; or null for the
      * whole map (also for a hash that names nothing here, or that could not
      * be decoded). In A a test's id focuses its angle, so a link to PCS
      * lands on Sampling with PCS open; in B only a test can be focused.
@@ -500,15 +598,23 @@
       routed = location.hash;
       const want = resolve(decoded(location.hash.slice(1)));
       const mine = ++seq;
+      /* study A, already reading this area: the hash is another of its sections (a contents link, a dot on the
+         ring) or a step back or forward among them. The camera is where it should be and the pane is written.
+         The page is the browser's to move, as for any link to an id: it scrolls a followed link's section to the
+         top, and on Back it returns to where the reader was. Scrolling here as well would undo the second */
+      if (want && !cut && layout === 'A' && stage.classList.contains('zoomed') && focusedId === want.body) return;
       stage.classList.toggle('cut', cut);
       if (cut) requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('cut')));
       all('.body.focused').forEach((el) => el.classList.remove('focused'));
       if (!want) {
+        settle(null, false);
         stage.classList.remove('zoomed', 'travelling');
         aim('');
         all('.moon.open, .moon.hot').forEach((m) => m.classList.remove('open', 'hot'));
         fence(false);
         focusedId = null;
+        /* once it has faded, what was read is taken out: its sections carry the ids the map's own links point at */
+        setTimeout(() => { if (mine === seq) focus.innerHTML = ''; }, 140);
         const left = returnTo && stage.querySelector(`.body[data-id="${returnTo}"]`);
         returnTo = null;
         if (left) {
@@ -528,8 +634,14 @@
       stage.querySelector(`.body[data-id="${want.body}"]`).classList.add('focused');
       fence(true);
       const write = () => {
-        focus.innerHTML = layout === 'A' ? focusA(want.body, want.test, f) : focusB(want.body, f);
-        wireFocus();
+        focus.innerHTML = layout === 'A' ? focusA(want.body) : focusB(want.body, f);
+        focus.querySelector('.back').addEventListener('click', (e) => { e.preventDefault(); back(); });
+        /* a link to a test lands on its section, a link to an area on the top of the stage. At once on a deep
+           link's first paint. At once, too, on a flight from far down another pane: the map is stuck to the
+           window there and the new pane has yet to fade in, so nothing is seen to jump, where a scroll back
+           up through thousands of pixels would still be running when the pane appeared. Otherwise the page scrolls */
+        settle(layout === 'A' ? want.test : null, cut || (flying && stage.getBoundingClientRect().top < 0));
+        spy();
       };
       /* the pane fades in 540 ms after `travelling` lifts (orbit.css), so lifting it at 160 ms lands the pane with the camera at 700 */
       if (flying && !cut) {
@@ -539,6 +651,12 @@
           stage.classList.remove('travelling');
         }, 160);
       } else write();
+      /* a deep link is placed before the fonts are in; when they land the text above the section is another height. Put it
+         back on its section, unless the reader has scrolled since */
+      if (cut && layout === 'A' && want.test) {
+        const placed = root.scrollY;
+        document.fonts.ready.then(() => { if (mine === seq && Math.abs(root.scrollY - placed) < 2) settle(want.test, true); });
+      }
       /* once the pane can be seen, the keyboard starts at its way out, unless the reader has already taken it somewhere */
       setTimeout(() => {
         if (mine === seq && !readerMovedOn()) focus.querySelector('.back')?.focus({ preventScroll: true });
@@ -561,36 +679,9 @@
       route();
     }
 
-    /**
-     * Wire what was just written into the focus layer.
-     * The back link; in A, an opened row is the only one open, rings its
-     * moon, and becomes the hash so the open test can be linked to (the
-     * row opened by default does not: `#sampling` stays `#sampling`).
-     */
-    function wireFocus() {
-      focus.querySelector('.back').addEventListener('click', (e) => { e.preventDefault(); back(); });
-      const moon = (id) => stage.querySelector(`.body.focused .moon[data-test="${id}"]`);
-      all('.moon.open').forEach((m) => m.classList.remove('open'));
-      focus.querySelectorAll('details[data-test]').forEach((row) => {
-        const id = row.dataset.test;
-        if (row.open) moon(id)?.classList.add('open');
-        row.addEventListener('toggle', () => {
-          /* toggle is delivered late: a row written before the last route is no longer on the page */
-          if (!row.isConnected) return;
-          moon(id)?.classList.toggle('open', row.open);
-          /* closing the other rows below fires this handler once for each: it un-rings that row's moon above and stops here, so nothing loops */
-          if (!row.open) return;
-          focus.querySelectorAll('details[data-test][open]').forEach((other) => { if (other !== row) other.open = false; });
-          const byDefault = 'default' in row.dataset;
-          delete row.dataset.default;
-          if (byDefault) return;
-          history.replaceState(null, '', `#${id}`);
-          routed = location.hash;
-        });
-      });
-    }
-
-    /* a click on the sky while zoomed: a moon of the focused planet opens its row, the planet itself does nothing, and empty sky steps back out.
+    /* a click on the sky while zoomed: a moon of the focused planet goes to its test's section, as its link in the contents
+       list does (the address becomes that test's, and where it already is, the page is scrolled back to the section); the
+       planet itself does nothing, and empty sky steps back out.
        The other bodies take no pointer while zoomed (`.stage.zoomed .body:not(.focused)` in orbit.css) and are out of the tab order (`fence`),
        so a click where one is drawn lands on the sky. One reached anyway is left to be the link it is: its hash flies the camera there in one step. */
     stage.querySelector('.sky').addEventListener('click', (e) => {
@@ -600,21 +691,21 @@
       if (!body.classList.contains('focused')) return;
       e.preventDefault();
       const test = e.target.closest('.moon')?.dataset.test;
-      if (!test) return;
-      const row = focus.querySelector(`details[data-test="${test}"]`);
-      if (row) { row.open = true; row.scrollIntoView({ block: 'nearest' }); }
+      if (!test || layout !== 'A') return;
+      if (location.hash === `#${test}`) settle(test, false);
+      else location.hash = test;
     });
-    /* zoomed, a moon and its row in the pane answer one another: whichever the pointer is on, both are hot.
+    /* zoomed, a moon and its link in the contents list answer one another: whichever the pointer is on, both are hot.
        At rest the moons belong to `setHot`: a row in a side column lights its own, and this handler, which
        clears every hot moon on each mouseover, put that one out as the pointer crossed from the row's title to its date */
     stage.addEventListener('mouseover', (e) => {
       if (!stage.classList.contains('zoomed')) return;
-      const id = e.target.closest?.('.body.focused .moon')?.dataset.test || e.target.closest?.('details[data-test]')?.dataset.test || null;
+      const id = e.target.closest?.('.body.focused .moon')?.dataset.test || e.target.closest?.('.rail a')?.dataset.test || null;
       all('.moon.hot').forEach((m) => m.classList.remove('hot'));
-      focus.querySelectorAll('details.hot').forEach((row) => row.classList.remove('hot'));
+      focus.querySelectorAll('.rail a.hot').forEach((a) => a.classList.remove('hot'));
       if (!id) return;
       stage.querySelector(`.body.focused .moon[data-test="${id}"]`)?.classList.add('hot');
-      focus.querySelector(`details[data-test="${id}"]`)?.classList.add('hot');
+      focus.querySelector(`.rail a[data-test="${id}"]`)?.classList.add('hot');
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('zoomed')) back(); });
     root.addEventListener('hashchange', () => route());
@@ -623,8 +714,9 @@
   }
 
   /* `mount` is what a page calls. `write` is the five functions that turn data
-     into markup, and `FOCUS` the geometry two of them take: none touches the
-     document, so `tests/test_research_studies.py` runs them under Node and
-     reads the words they write without opening a browser. */
+     into markup (the charts included, through `charts.js`), and `FOCUS` the
+     geometry two of them take: none touches the document, so
+     `tests/test_research_studies.py` runs them under Node and reads the
+     words they write without opening a browser. */
   root.OrbitStudy = { mount, write: { worldA, worldB, wordsMarkup, focusA, focusB }, FOCUS };
 })(typeof self !== 'undefined' ? self : this);

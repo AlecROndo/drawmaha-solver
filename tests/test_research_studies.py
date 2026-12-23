@@ -1,7 +1,7 @@
 """The research orbit studies at `/research-studies` stay wired, closed and legible.
 
 `web/research-studies/` is a study surface: two solar-system drawings of the
-research map that Alec iterates on by eye. Three things about it are not a
+research map that Alec iterates on by eye. Four things about it are not a
 matter of taste, and this file holds them.
 
 - **The surface is wired.** A study that the build does not copy, or that no
@@ -18,6 +18,12 @@ matter of taste, and this file holds them.
   and is skipped where Node is absent, so the default suite needs nothing new.
   The boxes are sized by `textWidth`, an estimate measured against Geist and
   Newsreader; a page painted in a fallback face is outside what this holds.
+
+- **The charts are drawn from the data and nothing else.** `charts.js` is a
+  pure module like the layout: a figure record in, SVG markup out. Every
+  figure in the content map is drawn here under Node, parsed as XML, and
+  held to one mark per series, a stated direction on an axis that has one,
+  and no piece of text on another.
 
 The motion rules of `web/DESIGN.md` are read off `orbit.css` the same way
 `tests/test_ui_standard.py` reads them off the enforced sheets; a study is
@@ -38,7 +44,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 STUDY = ROOT / "web" / "research-studies"
 PAGES = ("index.html", "a.html", "b.html")
-STATUS_WORDS = ("WIN", "LEVEL", "NULL", "NEGATIVE", "SETTLED", "RUNNING", "PLANNED", "PARKED")
+STATUS_WORDS = ("WIN", "NULL", "NEGATIVE", "SETTLED")
+GENERATOR = "scripts/site/make_research_map.py"
 
 
 def _content_map() -> dict:
@@ -58,8 +65,9 @@ def _content_map() -> dict:
 def _node(script: str) -> subprocess.CompletedProcess:
     """Run one script under Node beside the study's modules, or skip the calling test.
 
-    In: `script`, JavaScript that may `require('./layout.js')` and
-    `require('./content-map.js')`, and read `./orbit.js`. Out: the finished
+    In: `script`, JavaScript that may `require('./layout.js')`,
+    `require('./charts.js')` and `require('./content-map.js')`, and read
+    `./orbit.js`. Out: the finished
     process, its stdout and stderr as text and its exit code unchecked, so a
     caller can read why the module refused. Skips the calling test where
     Node is not installed.
@@ -90,10 +98,48 @@ def test_the_pages_link_the_theme(page: str) -> None:
 
 
 @pytest.mark.parametrize("page", ("a.html", "b.html"))
-def test_a_page_says_its_numbers_are_quoted(page: str) -> None:
-    """A number here is quoted from a proposal, not read from a committed grade: the page says so."""
+def test_a_page_says_its_numbers_are_read_from_committed_files(page: str) -> None:
+    """Every number and chart is read from a committed result file by the generator: the page says so, and by what.
+
+    The studies once quoted a proposal and said that instead. A page that
+    still says its numbers are quoted, or that its charts are not drawn, is
+    now saying something false about itself.
+    """
     html = (STUDY / page).read_text()
-    assert "quoted from the research summary" in html
+    main = re.sub(r"\s+", " ", re.search(r"<main.*?</main>", html, re.DOTALL).group(0))
+    assert "read from a committed result file" in main, f"{page} does not say where its numbers come from"
+    assert GENERATOR in main, f"{page} does not name the script that reads them"
+    for stale in ("quoted", "not drawn", "not committed", "invented"):
+        assert stale not in main, f"{page} still says {stale!r}"
+
+
+def test_the_pane_says_its_numbers_are_read_from_committed_files() -> None:
+    """The same sentence closes the reading pane of every area in A and every experiment in B."""
+    for place, markup in _written_markup().items():
+        if "#" not in place:
+            continue
+        text = re.sub(r"\s+", " ", _read_aloud(markup))
+        assert "read from a committed result file" in text and GENERATOR in text, f"{place} does not say where its numbers come from"
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_a_page_counts_what_the_map_holds(page: str) -> None:
+    """A count a page states in its own words ("13 experiments", "5 research areas") is the map's count.
+
+    The head of each page is written by hand, and the map under it is
+    generated: an experiment added to a module would otherwise leave the
+    heading a number behind. The centre's value is not typed on any page
+    for the same reason; it is drawn from the data.
+    """
+    data = _content_map()
+    html = (STUDY / page).read_text()
+    for said, noun in re.findall(r"(\d+) (experiments|research areas)\b", html):
+        held = len(data["tests"]) if noun == "experiments" else len(data["angles"])
+        assert int(said) == held, f"{page} says {said} {noun}; the map holds {held}"
+    assert re.search(r"\d+ experiments", html), f"{page} no longer states how many experiments the map holds"
+    assert data["root"]["value"] not in re.search(r"<main.*?</main>", html, re.DOTALL).group(0), (
+        f"{page} types the centre's value by hand; the map draws it from the data"
+    )
 
 
 # ---------------------------------------------------------------- the data
@@ -112,15 +158,32 @@ def test_the_content_map_is_closed() -> None:
     for test in data["tests"]:
         assert test["angle"] in angles, f"{test['id']} names the unknown angle {test['angle']}"
         assert test.get("title"), f"{test['id']} has no title"
-        assert test["status"].upper().startswith(STATUS_WORDS), f"{test['id']} has the status {test['status']!r}"
+        assert test["status"] in STATUS_WORDS, f"{test['id']} has the status {test['status']!r}"
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", test["date"]), f"{test['id']} has the date {test['date']!r}"
+        assert test["seeds"] >= 1, f"{test['id']} rests on no seed"
         assert test["from"], f"{test['id']} grew out of nothing"
         for parent in test["from"]:
             assert parent == "root" or parent in ids, f"{test['id']} grew out of the unknown {parent}"
-        for field in ("what", "result"):
+        for field in ("method", "what", "result", "headline"):
             assert test.get(field), f"{test['id']} has no {field}"
         assert len(test.get("stats", [])) <= 3, f"{test['id']} has more than three headline numbers"
         for stat in test.get("stats", []):
             assert stat.get("value") and stat.get("label"), f"{test['id']} has a number with no label"
+        assert len(test.get("why", [])) <= 2, f"{test['id']} argues for more than two paragraphs"
+        assert test["cites"], f"{test['id']} cites no paper"
+        for cite in test["cites"]:
+            assert cite["authors"] and cite["year"] and cite["title"] and cite["venue"], f"{test['id']} has a half-written citation"
+        assert 1 <= len(test["figures"]) <= 3, f"{test['id']} has {len(test['figures'])} figures"
+        for i, fig in enumerate(test["figures"]):
+            where = f"{test['id']} figure {i + 1}"
+            assert fig["title"] and fig["sources"], f"{where} has no title or names no source file"
+            assert fig["kind"] in ("line", "bars"), f"{where} is a {fig['kind']!r}"
+            assert (fig["kind"] == "bars") == (fig["x"]["scale"] == "band"), f"{where}: a bar chart has a band x axis and a line chart a numeric one"
+            assert fig["y"]["scale"] in ("log", "linear") and fig["x"]["scale"] in ("log", "linear", "band"), f"{where} has an unknown scale"
+            assert fig["series"] and all(s["points"] for s in fig["series"]), f"{where} has a series with no points"
+            assert fig["kind"] == "bars" or len(fig["series"]) <= 4, f"{where} draws more lines than the site's four series inks"
+            for s in fig["series"]:
+                assert s["tone"] in (1, 2, 3, 4), f"{where}: {s['name']!r} has tone {s['tone']}"
 
 
 # Words Alec had to decode before he could read the map (2026-12-23: "I spend
@@ -149,13 +212,17 @@ def _shown_words() -> dict[str, str]:
     """The words a reader is shown that can be read off the files, keyed by where they come from.
 
     In: nothing. Out: `{place: text}` for the data's display fields (an
-    area's name, question and blurb; an experiment's title, description,
-    result, headline where it has one, number labels and chart names; the
-    centre's note) and for what
-    each of the three pages says inside its `<main>`. `line` and `numbers`
-    are the proposal's own shorthand, kept as the source the plain words
-    were written from, and are not shown. What `orbit.js` writes around
-    these words is `_written_words`, which needs Node.
+    area's name, question and blurb; an experiment's title, method,
+    description, result, headline, stat values and labels,
+    its argument's paragraphs, each figure's title, note, axis labels,
+    series names and bar categories, and each citation's authors, title and
+    venue; the centre's note) and for what each of the three pages says
+    inside its `<main>`. Two fields are left out on purpose. A figure's
+    `sources` are file paths, printed under the chart as paths: a file may
+    be named `ceiling.json` and the page still says where a number came
+    from. A citation's `cited_in` is the source file that makes the same
+    citation and is not shown. What `orbit.js` writes around these words is
+    `_written_words`, which needs Node.
     """
     data = _content_map()
     shown = {"root.note": data["root"]["note"]}
@@ -163,14 +230,25 @@ def _shown_words() -> dict[str, str]:
         for field in ("name", "question", "blurb"):
             shown[f"{angle['id']}.{field}"] = angle[field]
     for test in data["tests"]:
-        for field in ("title", "what", "result"):
+        for field in ("title", "method", "what", "result"):
             shown[f"{test['id']}.{field}"] = test[field]
-        if "headline" in test:
-            shown[f"{test['id']}.headline"] = test["headline"]
+        shown[f"{test['id']}.headline"] = test["headline"]
         for i, stat in enumerate(test.get("stats", [])):
-            shown[f"{test['id']}.stats[{i}]"] = stat["label"]
-        for i, name in enumerate(test.get("figures", [])):
-            shown[f"{test['id']}.figures[{i}]"] = name
+            shown[f"{test['id']}.stats[{i}]"] = f"{stat['value']} {stat['label']}"
+        for i, paragraph in enumerate(test.get("why", [])):
+            shown[f"{test['id']}.why[{i}]"] = paragraph
+        for i, fig in enumerate(test["figures"]):
+            where = f"{test['id']}.figures[{i}]"
+            shown[f"{where}.title"] = fig["title"]
+            shown[f"{where}.note"] = fig.get("note", "")
+            shown[f"{where}.x"] = fig["x"]["label"]
+            shown[f"{where}.y"] = fig["y"]["label"]
+            for j, series in enumerate(fig["series"]):
+                shown[f"{where}.series[{j}]"] = series["name"]
+                if fig["kind"] == "bars":
+                    shown[f"{where}.series[{j}].categories"] = " ".join(str(point[0]) for point in series["points"])
+        for i, cite in enumerate(test["cites"]):
+            shown[f"{test['id']}.cites[{i}]"] = " ".join((cite["authors"], cite["title"], cite["venue"]))
     for page in PAGES:
         main = re.search(r"<main.*?</main>", (STUDY / page).read_text(), re.DOTALL).group(0)
         shown[page] = _read_aloud(main)
@@ -201,13 +279,13 @@ def _written_markup() -> dict[str, str]:
     Skips the calling test where Node is not installed.
     """
     script = (
-        "const page = { OrbitLayout: require('./layout.js'), CONTENT_MAP: require('./content-map.js') };"
+        "const page = { OrbitLayout: require('./layout.js'), OrbitCharts: require('./charts.js'), CONTENT_MAP: require('./content-map.js') };"
         "require('vm').runInNewContext(require('fs').readFileSync('./orbit.js', 'utf8'), { self: page });"
         "const { write, FOCUS } = page.OrbitStudy; const L = page.OrbitLayout; const M = page.CONTENT_MAP;"
         "const A = L.layoutA(M); const B = L.layoutB(M);"
         "const out = { 'A sky': write.worldA(A), 'A at rest': write.wordsMarkup(A),"
         " 'B sky': write.worldB(B), 'B at rest': write.wordsMarkup(B) };"
-        "for (const a of M.angles) out[`A #${a.id}`] = write.focusA(a.id, null, FOCUS.A);"
+        "for (const a of M.angles) out[`A #${a.id}`] = write.focusA(a.id);"
         "for (const t of M.tests) out[`B #${t.id}`] = write.focusB(t.id, FOCUS.B);"
         "console.log(JSON.stringify(out));"
     )
@@ -217,18 +295,26 @@ def _written_markup() -> dict[str, str]:
 
 
 def _written_words() -> dict[str, str]:
-    """What a reader gets from each scene of `_written_markup`: `{place: text}`, through `_read_aloud`."""
-    return {place: _read_aloud(markup) for place, markup in _written_markup().items()}
+    """What a reader gets from each scene of `_written_markup`: `{place: text}`, through `_read_aloud`.
+
+    One thing a reader sees is dropped first: the paths under a chart
+    ("Read from figures/rung3/vr/ceiling.json"), each written as `<code
+    class="src">`. A path is a file's name, printed as a path, and is the
+    one place a word from `METAPHORS` is let through
+    (`test_a_source_path_is_printed_and_not_read_as_prose` holds that the
+    paths are there and marked).
+    """
+    return {place: _read_aloud(re.sub(r'<code class="src">[^<]*</code>', " ", markup)) for place, markup in _written_markup().items()}
 
 
 def test_what_the_script_writes_is_literal() -> None:
     """The words `orbit.js` adds are held to the same list as the data's and the pages'.
 
     The data and the three pages are checked by `test_the_words_are_literal`.
-    The pane's own strings ("Follows from", "A measurement, not a
-    comparison", the note under it, a status's plain name) live in
-    `orbit.js`, and a metaphor written there would otherwise reach a reader
-    unchecked.
+    The pane's own strings ("Follows from", "References", the note under
+    it, a status's plain name) live in `orbit.js`, and the charts' own (a
+    tick, a direction added to an axis) in `charts.js`; a metaphor written
+    in either would otherwise reach a reader unchecked.
     """
     written = _written_words()
     data = _content_map()
@@ -239,27 +325,332 @@ def test_what_the_script_writes_is_literal() -> None:
         assert word is None, f"{place} says {word!r}: {text!r}"
 
 
-def test_a_win_with_a_second_half_says_both() -> None:
-    """A status that opens WIN and goes on to name a tie, a null or a loss is two results, and the pane says both.
+# What a reader is told each status means, as `orbit.js`'s `STATUS_NAME` has it, restated.
+STATUS_NAMES = {"WIN": "Better", "NULL": "No real change", "NEGATIVE": "Worse", "SETTLED": "Completed"}
 
-    A body's colour and its one-word name are keyed on the first status
-    word, so "WIN at equal hands, LEVEL at equal clock" is drawn and named
-    as a win. Over the result the pane must not stop there: "Better" alone
-    hides the half that decides whether the method is worth running. The
-    words for both halves are the test's own `headline` in the data, where
-    this can demand them, and not a match on how the status happens to
-    phrase its second half, which fell back to "Better" without a word if
-    the phrase was edited.
+
+def test_a_headline_is_printed_over_its_result() -> None:
+    """Every experiment's own `headline` is what the pane prints over its result; the status is a word in its meta line.
+
+    A dot's colour and its one-word name are keyed on the status, so an
+    experiment that lowered exploitability at equal hands and tied at equal
+    training time is drawn and named as a win. Over the result the pane
+    must not stop there: "Better" alone hides the half that decides whether
+    the method is worth running. Every experiment therefore states its
+    result in one line of its own, the generator refuses one that does not,
+    and the pane has no status word to fall back on: the headline is the
+    bold line of the result in both studies, and the status keeps its
+    place beside the date ("Better · Dec 20 · 3 seeds").
+    """
+    data = _content_map()
+    written = _written_markup()
+    for test in data["tests"]:
+        for place in (f"A #{test['angle']}", f"B #{test['id']}"):
+            assert f'<p class="verdict"><b>{_esc(test["headline"])}</b>{_esc(test["result"])}</p>' in written[place], (
+                f"{place} does not print {test['id']}'s headline over its result"
+            )
+        section = _section(written[f"A #{test['angle']}"], test["id"])
+        assert re.search(rf'<span class="s">{STATUS_NAMES[test["status"]]} · ', section), f"{test['id']}'s meta line lost its status"
+    script = (STUDY / "orbit.js").read_text()
+    assert "function headline(" not in script, "orbit.js still chooses between a headline and a status word; every experiment has a headline"
+
+
+def _esc(text: str) -> str:
+    """A string as `orbit.js` writes it into markup: its `esc`, restated (`&`, `<`, `>` and `"` as entities)."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _section(markup: str, test_id: str) -> str:
+    """One experiment's part of study A's pane: the markup of its section, from its opening tag to the next section's."""
+    start = markup.index(f'<section class="test" id="{test_id}"')
+    end = markup.find('<section class="test"', start + 1)
+    return markup[start : end if end != -1 else len(markup)]
+
+
+def _area_tests(data: dict, angle_id: str) -> list[dict]:
+    """An area's experiments in the content map's order, which is the order the map, the lists and the pane all use."""
+    return [test for test in data["tests"] if test["angle"] == angle_id]
+
+
+def test_a_focused_area_has_every_experiment_open() -> None:
+    """Opened, an area shows all of its experiments, one section after another, with nothing folded.
+
+    The pane was an accordion: one row open at a time, the first by
+    default (Alec, 2026-12-23: "one starts open and its hard to go between
+    them and unintuitive"). Each experiment is now a `<section>` carrying
+    its id, in the map's order, with its head (status dot, title, and the
+    meta line with status, date and seeds) and everything `testDetail`
+    writes. No experiment is a `<details>`, and none is marked as the one
+    opened by default. The only thing that still folds is a long list of
+    source files under a chart.
+    """
+    data = _content_map()
+    written = _written_markup()
+    for angle in data["angles"]:
+        scene = written[f"A #{angle['id']}"]
+        tests = _area_tests(data, angle["id"])
+        assert re.findall(r'<section class="test" id="([^"]+)" data-test="\1"', scene) == [test["id"] for test in tests], (
+            f"{angle['id']}'s pane does not hold one section per experiment, in the map's order"
+        )
+        assert "data-default" not in scene and "<details data-test" not in scene, f"{angle['id']}'s pane still folds an experiment"
+        assert set(re.findall(r"<details\b[^>]*>", scene)) <= {'<details class="fig-src">'}, f"{angle['id']}'s pane folds something other than a list of source files"
+        for test in tests:
+            head = re.search(r"<header class=\"test-head\">(.*?)</header>", _section(scene, test["id"]), re.DOTALL)
+            assert head, f"{test['id']}'s section has no head"
+            assert f'class="dot {test["status"].lower()}"' in head.group(1) and _esc(test["title"]) in head.group(1), f"{test['id']}'s head lost its dot or its title"
+
+
+def test_the_contents_list_names_every_experiment_once_in_order() -> None:
+    """Beside the pane a contents list links every experiment of the area, in the pane's order, before the pane.
+
+    Alec, 2026-12-23: "i want a table of contents thing on the side where i
+    can click to go between each one ... kinda like how in the live
+    version". It is the live page's rail: the theme's `.rail`, a label and
+    an ordered list of plain links to each section's id, so a click is a
+    link like any other on the site (the browser scrolls to the section
+    and the address names it) and the list reads as the same site. Each
+    link carries the experiment's status dot and its title as the layout
+    broke it. The list is written before the pane, so Tab reaches it first,
+    and its links are in the tab order.
+    """
+    data = _content_map()
+    written = _written_markup()
+    for angle in data["angles"]:
+        scene = written[f"A #{angle['id']}"]
+        nav = re.search(r'<nav class="rail[^"]*" aria-label="Experiments in this area"[^>]*>(.*?)</nav>', scene, re.DOTALL)
+        assert nav, f"{angle['id']}'s focused view has no contents list"
+        assert scene.index(nav.group(0)) < scene.index('<article class="pane"'), f"{angle['id']}: the contents list is written after the pane it lists"
+        links = re.findall(r"<a\b([^>]*)>(.*?)</a>", nav.group(1), re.DOTALL)
+        tests = _area_tests(data, angle["id"])
+        assert [re.search(r'href="#([^"]+)"', attrs).group(1) for attrs, _ in links] == [test["id"] for test in tests], (
+            f"{angle['id']}'s contents list does not link each experiment once, in order"
+        )
+        assert "<ol>" in nav.group(1) and nav.group(1).count("<li>") == len(tests)
+        for (attrs, inner), test in zip(links, tests):
+            assert "tabindex" not in attrs, f"{test['id']}'s contents link is out of the tab order"
+            assert f'class="dot {test["status"].lower()}"' in inner, f"{test['id']}'s contents link has no status dot"
+            assert re.sub(r"<[^>]+>", " ", inner).split() == _esc(test["title"]).split(), f"{test['id']}'s contents link does not read its title: {inner}"
+
+
+def test_the_current_section_is_the_last_one_reached() -> None:
+    """Which experiment the reader is at: the last section whose top has crossed the reading line.
+
+    The live page's rule (`currentSection` in rung3-viz's `contents.ts`),
+    with one difference this page needs: above the first section the first
+    is current, because an area just opened is about to be read from its
+    first experiment and its list should say so. At the page's end the
+    last section is current even when it is too short for its top to climb
+    to the line. The choice is a pure function of the sections' tops, so
+    it is held here without a browser.
+    """
+    line = 300
+    cases = {
+        "above the first section": ([560, 2400, 3900], False, 0),
+        "the first section just reached": ([299, 2100, 3600], False, 0),
+        "between two sections": ([-1800, 120, 1700], False, 1),
+        "a top just below the line does not count": ([-1800, 301, 1700], False, 0),
+        "past the last section's top": ([-5000, -3100, -40], False, 2),
+        "a short last section, with the page at its end": ([-5000, -900, 420], True, 2),
+        "the same tops before the page's end": ([-5000, -900, 420], False, 1),
+        "no sections": ([], True, -1),
+    }
+    script = (
+        f"const L = require('./layout.js'); const cases = {json.dumps(cases)};"
+        f"console.log(JSON.stringify(Object.fromEntries(Object.entries(cases).map(([name, [tops, atEnd]]) => [name, L.currentSection(tops, {line}, atEnd)]))));"
+    )
+    out = _node(script)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    for name, (_, _, wanted) in cases.items():
+        assert got[name] == wanted, f"{name}: section {got[name]} is current, not {wanted}"
+
+
+def test_scrolling_moves_the_marker_and_not_the_address() -> None:
+    """The contents list follows the scroll; the address changes only when a link is followed.
+
+    This is the live rail's rule. A click on a contents link, or on a dot
+    of the focused circle, is a navigation to that experiment's id: one
+    history entry, as any link makes. Scrolling past a section marks it
+    current and writes nothing to the history, so Back does not replay
+    every section the reader scrolled through. Read off `orbit.js`: the
+    function the scroll listener runs touches neither `history` nor
+    `location`, and nothing in the file rewrites an entry in place any
+    more (the accordion did, on every row opened).
+    """
+    script = (STUDY / "orbit.js").read_text()
+    spy = re.search(r"\n    function spy\(\) \{\n(.*?)\n    \}\n", script, re.DOTALL)
+    assert spy, "orbit.js has no spy(), the function that marks the section being read"
+    assert "L.currentSection(" in spy.group(1), "spy() does not choose the section with the tested function"
+    assert not re.search(r"\bhistory\b|location\.hash\s*=", spy.group(1)), "spy() writes to the address as the page scrolls"
+    assert "replaceState" not in script, "something rewrites a history entry in place"
+    assert re.search(r"addEventListener\('scroll', \w+, \{ passive: true \}\)", script), "the scroll listener is not passive"
+
+
+def _focus_scenes() -> dict:
+    """Study A's focused view of every area as `layout.js` lays it out, `{area id: scene}`, under Node."""
+    script = (
+        "const L = require('./layout.js'); const M = require('./content-map.js');"
+        "console.log(JSON.stringify(Object.fromEntries(M.angles.map((a) => [a.id, L.focusA(M, a.id)]))));"
+    )
+    out = _node(script)
+    assert out.returncode == 0, f"layout.js failed under Node:\n{out.stderr}"
+    return json.loads(out.stdout)
+
+
+def test_nothing_beside_the_pane_overlaps() -> None:
+    """In the focused view the way back, the circle with its ring of dots and the contents list each have clear paper.
+
+    All of it stands in the column left of the pane and stays in the window
+    while the pane scrolls, so it must fit in the map's own height: a list
+    that ran off the bottom would be cut and could not be scrolled to. Held
+    for all five areas with the layout's own numbers: the circle's reach is
+    its ring plus a dot's radius, which grows as the area has fewer
+    experiments (the camera lands every area on one radius).
+    """
+    data = _content_map()
+    scenes = _focus_scenes()
+    assert set(scenes) == {angle["id"] for angle in data["angles"]}
+    for area, scene in scenes.items():
+        planet, back, contents = scene["planet"], scene["back"], scene["contents"]
+        reach = {"x": planet["x"], "y": planet["y"], "r": planet["r"], "ring": planet["ring"], "moons": planet["moons"]}
+        assert not _box_hits_disc(back, reach), f"{area}: the way back sits on the circle or its dots"
+        assert not _box_hits_disc(contents, reach), f"{area}: the contents list sits on the circle or its dots"
+        assert not _boxes_intersect(back, contents, pad=8.0), f"{area}: the contents list sits on the way back"
+        outer = planet["ring"] + max(m["r"] for m in planet["moons"])
+        assert planet["x"] - outer >= 0 and planet["x"] + outer + 16 <= scene["pane"], f"{area}: the circle leaves the column beside the pane"
+        assert planet["y"] - outer >= 0, f"{area}: the circle is cut by the top of the map"
+        for box in (back, contents):
+            assert box["x"] >= 0 and box["x"] + box["w"] + 16 <= scene["pane"], f"{area}: {box} runs under the pane"
+            assert box["y"] >= 0 and box["y"] + box["h"] <= scene["height"], f"{area}: {box} is cut by the map's height"
+        assert [item["id"] for item in contents["items"]] == [test["id"] for test in _area_tests(data, area)]
+        bottom = contents["head"]["h"]
+        for item in contents["items"]:
+            assert " ".join(item["parts"]) == item["title"], f"{item['id']}'s title lost words in wrapping"
+            assert item["dy"] == bottom and item["h"] == 18 * len(item["parts"]) + 10, f"{item['id']}'s link is not as tall as its {len(item['parts'])} lines"
+            assert item["w"] <= contents["w"] + 0.5, f"{item['id']}'s title is wider than the list"
+            bottom += item["h"]
+        assert bottom == contents["h"], f"{area}: the list's box is not the height of what it holds"
+    written = _written_markup()
+    for area, scene in scenes.items():
+        for item in scene["contents"]["items"]:
+            assert "<br>".join(_esc(part) for part in item["parts"]) in written[f"A #{area}"], f"{item['id']}'s contents link is not painted as the layout broke it"
+        box = scene["contents"]
+        assert f'style="left:{box["x"]}px;top:{box["y"]}px;width:{box["w"]}px"' in written[f"A #{area}"], f"{area}: the contents list is not set where the layout put it"
+
+
+
+def test_an_experiment_reads_in_one_order() -> None:
+    """Method, what was run, the result, its numbers, its charts, the argument, the papers: in that order.
+
+    The order is the argument's: what the method is before what it did, the
+    measurement before the explanation of it, and the sources last. Read
+    off study A's pane for every experiment, by where each piece first
+    appears in its section.
+    """
+    data = _content_map()
+    written = _written_markup()
+    for test in data["tests"]:
+        section = _section(written[f"A #{test['angle']}"], test["id"])
+        pieces = [("method", _esc(test["method"])), ("what", _esc(test["what"])), ("result", _esc(test["result"]))]
+        if test.get("stats"):
+            pieces.append(("stats", _esc(test["stats"][0]["label"])))
+        pieces.append(("figures", "<svg"))
+        if test.get("why"):
+            pieces.append(("why", _esc(test["why"][0])))
+        pieces.append(("cites", f"<cite>{_esc(test['cites'][0]['title'])}</cite>"))
+        at = [(name, section.find(needle)) for name, needle in pieces]
+        for name, index in at:
+            assert index != -1, f"{test['id']}'s section has no {name}"
+        assert [i for _, i in at] == sorted(i for _, i in at), f"{test['id']} reads out of order: {at}"
+        assert section.count("<svg") == len(test["figures"]), f"{test['id']} draws {section.count('<svg')} of its {len(test['figures'])} figures"
+
+
+def test_the_pane_carries_no_research_practice() -> None:
+    """No pre-registration, placebo or equal-work line: the pane is the research (Alec, 2026-12-23).
+
+    "i dont want the research practices here ... not the rules that you set
+    beforehand". The strip under each result that listed them is gone. A
+    seed count is a fact about the result and stays, in its own meta line
+    beside its date.
     """
     data = _content_map()
     written = _written_words()
+    for place, text in written.items():
+        for practice in ("pre-regist", "preregist", "placebo", "written before the run", "random seed"):
+            assert practice not in text.lower(), f"{place} says {practice!r}"
     for test in data["tests"]:
-        status = test["status"].upper()
-        if not (status.startswith("WIN") and re.search(r"\b(LEVEL|NULL|NEGATIVE)\b", status)):
-            continue
-        assert test.get("headline"), f"{test['id']} is {test['status']!r} and has no headline that says both halves"
+        seeds = f"{test['seeds']} seed{'' if test['seeds'] == 1 else 's'}"
         for place in (f"A #{test['angle']}", f"B #{test['id']}"):
-            assert test["headline"] in written[place], f"{place} does not print {test['id']}'s headline"
+            assert re.search(rf"· {seeds}\b", written[place]), f"{place} does not state that {test['id']} rests on {seeds}"
+
+
+def test_a_citation_is_a_reference_with_its_link() -> None:
+    """Each paper is printed as a reference, and an arXiv identifier is a link that opens beside the page.
+
+    Authors, year, the title in italics, the venue; then `arXiv:<id>`
+    linked to its abstract page in a new tab with `rel="noopener"`, so the
+    map stays where it was. A paper with no arXiv listing may carry a `url`
+    instead, and is then linked to that the same way, named for what the
+    link opens: "PDF" for a `.pdf`, otherwise the site's host name. A paper
+    with neither is printed with no link. `cited_in`, the source file that
+    makes the same citation, is bookkeeping for another test and is not
+    printed.
+    """
+    data = _content_map()
+    written = _written_markup()
+    linked = 0
+    for test in data["tests"]:
+        section = _section(written[f"A #{test['angle']}"], test["id"])
+        for cite in test["cites"]:
+            assert f"<cite>{_esc(cite['title'])}</cite>" in section, f"{test['id']}: {cite['title']!r} is not set as a title"
+            assert _esc(cite["authors"]) in section, f"{test['id']}: a reference lost its authors"
+            assert str(cite["year"]) in section and _esc(cite["venue"]) in section, f"{test['id']}: a reference lost its year or venue"
+            if cite.get("arxiv"):
+                link = re.search(rf'<a\b[^>]*href="https://arxiv\.org/abs/{re.escape(cite["arxiv"])}"[^>]*>([^<]*)</a>', section)
+                assert link, f"{test['id']}: arXiv:{cite['arxiv']} is not linked to its abstract"
+                assert 'target="_blank"' in link.group(0) and 'rel="noopener"' in link.group(0), f"{test['id']}: {link.group(0)} leaves the map"
+                assert link.group(1) == f"arXiv:{cite['arxiv']}", f"{test['id']}: the link reads {link.group(1)!r}"
+            elif cite.get("url"):
+                linked += 1
+                link = re.search(rf'<a\b[^>]*href="{re.escape(_esc(cite["url"]))}"[^>]*>([^<]*)</a>', section)
+                assert link, f"{test['id']}: {cite['url']} is not linked"
+                assert 'target="_blank"' in link.group(0) and 'rel="noopener"' in link.group(0), f"{test['id']}: {link.group(0)} leaves the map"
+                host = re.match(r"https?://([^/]+)", cite["url"]).group(1)
+                wanted = "PDF" if cite["url"].lower().split("?")[0].endswith(".pdf") else host
+                assert link.group(1) == wanted, f"{test['id']}: the link to {cite['url']} reads {link.group(1)!r}, not {wanted!r}"
+            else:
+                assert "<a " not in section[section.index(f"<cite>{_esc(cite['title'])}</cite>") :].split("</li>")[0], (
+                    f"{test['id']}: a reference with neither an arXiv identifier nor a url is linked to something"
+                )
+            if cite.get("cited_in"):
+                assert cite["cited_in"] not in section, f"{test['id']} prints a citation's cited_in"
+    assert "arxiv.org/abs/\"" not in "".join(written.values()), "a reference with no arXiv identifier was linked to nothing"
+    assert linked, "no reference in the map carries a url in place of an arXiv identifier, so that half of this test holds nothing"
+
+
+def test_a_source_path_is_printed_and_not_read_as_prose() -> None:
+    """Under each chart the files it was read from are printed, each marked as a path.
+
+    `_written_words` drops `<code class="src">` before the literal-words
+    check, because a file may be named for a word the prose may not use.
+    That exemption is only safe if every path is written that way and
+    nothing else is: each of a figure's `sources` appears in its section
+    once per figure that lists it, inside that element, after "Read from".
+    """
+    data = _content_map()
+    written = _written_markup()
+    for test in data["tests"]:
+        section = _section(written[f"A #{test['angle']}"], test["id"])
+        marked = re.findall(r'<code class="src">([^<]*)</code>', section)
+        listed = [path for fig in test["figures"] for path in fig["sources"]]
+        assert marked == listed, f"{test['id']} prints the paths {marked}, its figures list {listed}"
+        assert section.count("Read from") == len(test["figures"]), f"{test['id']}: a chart does not say what it was read from"
+        # more than four paths are a block of file names taller than the chart's own note: they fold under a
+        # line that counts them, and are still in the page, one press away
+        folded = re.findall(r'<details class="fig-src"><summary>Read from (\d+) result files</summary>', section)
+        assert sorted(int(n) for n in folded) == sorted(len(fig["sources"]) for fig in test["figures"] if len(fig["sources"]) > 4), (
+            f"{test['id']}: the figures with more than four source files are not the ones folded: {folded}"
+        )
 
 
 # -------------------------------------------------------------- the layout
@@ -354,7 +745,9 @@ def test_no_label_overlaps_anything(which: str) -> None:
 def test_a_sector_with_no_room_left_names_the_test_that_did_not_fit() -> None:
     """Study B's fan refuses a planet it cannot place clear of its own sector, by name.
 
-    Eighty more tests finished on PCS's day are more than its ring holds.
+    Eighty more tests finished on PCS's day are more than its ring holds
+    (PCS is the public chance sampling experiment, id `pcs`, in the
+    `sampling` area of the generated map).
     Before this the fan ran out of steps and drew the next planet on top of
     the last without a word; the overlap check above still failed, but on a
     pair of ids, not on the cause.
@@ -397,8 +790,8 @@ def test_study_a_lists_every_experiment_beside_its_map() -> None:
     directly have to click in order to see all the titles and the topics
     within each section." The chosen study had only the first experiments
     of each area and "+ n more". It now carries B's lists: a block per
-    area, in the order the areas began, with a row per experiment that
-    names it, dates it and shows its result. Each planet keeps its own
+    area, in the order the content map lists them, with a row per
+    experiment that names it, dates it and shows its result. Each planet keeps its own
     name beside it, so a block and its planet can be matched by eye.
     """
     data = _content_map()
@@ -420,12 +813,53 @@ def test_study_a_lists_every_experiment_beside_its_map() -> None:
             assert not _box_hits_disc(c, body, pad=16.0), f"{c['id']} crowds the planet {body['id']}"
 
 
+def test_a_long_title_wraps_inside_its_column() -> None:
+    """A row's title that is wider than its column is broken there by the layout, and painted as broken.
+
+    The titles are technical now and the longest run past the column. The
+    layout wraps one into `parts`, sizes the row for that many lines, and
+    the page prints those same parts with a break between them: the browser
+    is never left to wrap a row by itself, so the box checked above is the
+    box that is painted. Held on every row the map has, and on a title
+    stretched well past any real one, so the check does not rest on the
+    generated titles happening to be long.
+    """
+    scenes = _scenes()
+    written = _written_markup()
+    for which in ("A", "B"):
+        for label in scenes[which]["labels"]:
+            for line in label["lines"]:
+                if line["role"] != "row":
+                    continue
+                assert " ".join(line["parts"]) == line["text"], f"{line['test']}'s row lost words in wrapping"
+                assert line["h"] == 18 * len(line["parts"]) + 6, f"{line['test']}'s row is not as tall as its {len(line['parts'])} lines"
+                assert "<br>".join(_esc(part) for part in line["parts"]) in written[f"{which} at rest"], (
+                    f"{which}: {line['test']}'s row is laid out on {len(line['parts'])} lines and not painted that way"
+                )
+
+    script = (
+        "const page = { OrbitLayout: require('./layout.js'), OrbitCharts: require('./charts.js'), CONTENT_MAP: require('./content-map.js') };"
+        "require('vm').runInNewContext(require('fs').readFileSync('./orbit.js', 'utf8'), { self: page });"
+        "const L = page.OrbitLayout; const M = page.CONTENT_MAP;"
+        "const long = 'Exploitability-targeted sampling of information sets under a fixed traversal budget';"
+        "const tests = M.tests.map((t, i) => (i === 0 ? { ...t, title: long } : t));"
+        "const scene = L.layoutA({ ...M, tests });"
+        "const row = scene.labels.flatMap((l) => l.lines.map((line) => ({ line, box: l.w }))).find((r) => r.line.text === long);"
+        "console.log(JSON.stringify({ parts: row.line.parts, w: row.line.w, h: row.line.h, box: row.box, markup: page.OrbitStudy.write.wordsMarkup(scene) }));"
+    )
+    out = _node(script)
+    assert out.returncode == 0, out.stderr
+    row = json.loads(out.stdout)
+    assert len(row["parts"]) >= 3 and row["w"] <= row["box"] + 0.5, f"a long title leaves its column: {row['parts']}, {row['w']} px in {row['box']}"
+    assert f'height:{row["h"]}px' in row["markup"] and "<br>".join(row["parts"]) in row["markup"], "a title on three lines is not painted on three"
+
+
 def test_study_a_gives_the_keyboard_one_stop_per_area() -> None:
     """In study A three links open one area; Tab stops at one of them, the planet.
 
     The planet in the sky, the name beside it and the name at the head of
     its block all go to `#<area>`. With all three in the tab order a
-    keyboard met every area twice or three times over on the way to the 27
+    keyboard met every area twice or three times over on the way to the
     rows. The planet is the stop (its spoken name carries the name, the
     question and the count); the two names are `tabindex="-1"`, which a
     pointer can still press. A row is the only link to its experiment and
@@ -461,10 +895,10 @@ def test_study_a_gives_the_keyboard_one_stop_per_area() -> None:
 
 
 def test_a_row_keeps_its_dot_lit_while_the_pointer_stays_on_it() -> None:
-    """At rest a hot dot on a planet's ring is `setHot`'s; the pane's hover handler leaves it alone.
+    """At rest a hot dot on a planet's ring is `setHot`'s; the focused view's hover handler leaves it alone.
 
     The stage's `mouseover` handler pairs a dot of the focused planet with
-    its row in the reading pane, and begins by clearing every hot dot. It
+    its link in the contents list, and begins by clearing every hot dot. It
     ran at rest too, where no planet is focused: a row in a side column lit
     its dot on entry (`setHot`), and the next `mouseover` inside the same
     row, the pointer crossing from the title to the date, put it out while
@@ -476,7 +910,7 @@ def test_a_row_keeps_its_dot_lit_while_the_pointer_stays_on_it() -> None:
     assert handler, "the stage's mouseover handler is gone, or is no longer written as one arrow function"
     first = handler.group(1).strip().splitlines()[0].strip()
     assert first == "if (!stage.classList.contains('zoomed')) return;", (
-        f"the pane's hover handler runs at rest and clears the dot a row lit; it opens with {first!r}"
+        f"the focused view's hover handler runs at rest and clears the dot a row lit; it opens with {first!r}"
     )
     assert "all('.moon.hot')" in handler.group(1), "the handler no longer clears hot dots, so this test guards nothing"
 
@@ -498,7 +932,7 @@ SLOW_ON_PURPOSE = {
 }
 PRESSABLES = (
     ".switch a", ".back", ".label .row", ".label a.name", ".planet-name",
-    ".lineage a", ".siblings a", ".tests-list summary", ".choose a", ".body",
+    ".lineage a", ".siblings a", ".beside .rail a", ".fig-src summary", ".choose a", ".body",
 )
 
 
@@ -685,3 +1119,451 @@ def test_everything_pressable_has_a_press(selector: str) -> None:
     rule = re.search(re.escape(active) + r"[^{]*\{[^}]*transform:\s*scale\((0\.\d+)\)", bare)
     assert rule, f"{selector} has no press"
     assert 0.95 <= float(rule.group(1)) <= 0.98, f"{selector} presses to {rule.group(1)}"
+
+
+# -------------------------------------------------------------- the charts
+
+
+def _charts() -> dict:
+    """Every figure in the content map, laid out and drawn by the page's own module under Node.
+
+    In: nothing. Out: `{"<experiment id> figure <n>": {figure, layout,
+    svg}}`: the figure record as the data holds it, what `charts.js`'s
+    `layout` returns for it (the plot box, the ticks and every piece of
+    text as a box in the chart's own pixels) and the SVG markup `draw`
+    writes. Skips the calling test where Node is not installed.
+    """
+    script = (
+        "const C = require('./charts.js'); const M = require('./content-map.js'); const out = {};"
+        "for (const t of M.tests) t.figures.forEach((figure, i) => {"
+        " out[`${t.id} figure ${i + 1}`] = { figure, layout: C.layout(figure), svg: C.draw(figure) }; });"
+        "console.log(JSON.stringify(out));"
+    )
+    out = _node(script)
+    assert out.returncode == 0, f"charts.js failed under Node:\n{out.stderr}"
+    return json.loads(out.stdout)
+
+
+def _draw(figure: dict) -> dict:
+    """One figure record laid out and drawn by `charts.js` under Node: `{layout, svg}`, or `{error}` where it refuses."""
+    script = (
+        f"const C = require('./charts.js'); const figure = {json.dumps(figure)};"
+        "try { console.log(JSON.stringify({ layout: C.layout(figure), svg: C.draw(figure) })); }"
+        "catch (e) { console.log(JSON.stringify({ error: e.message })); }"
+    )
+    out = _node(script)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+SVG = "{http://www.w3.org/2000/svg}"
+
+
+def test_every_figure_is_drawn_as_well_formed_svg_with_one_mark_per_series() -> None:
+    """Each figure parses as XML and holds one group per series: one line in it, or one bar per category.
+
+    The markup goes into the pane through `innerHTML`, where a stray `<` in
+    a series name would be repaired by the browser into something else, in
+    silence. Parsed strictly here, it cannot be malformed. A series is one
+    `<g class="series tone-N" data-series="i">`, so the tone the data gives
+    is the class the sheet colours, and nothing is drawn that the data does
+    not hold. The groups are not in the data's order: the accent series,
+    tone 2, is the experiment's subject and is painted last, so where it
+    runs along another line it is the one on top.
+    """
+    import xml.etree.ElementTree as ET
+
+    charts = _charts()
+    assert len(charts) == sum(len(t["figures"]) for t in _content_map()["tests"])
+    for where, chart in charts.items():
+        figure = chart["figure"]
+        root = ET.fromstring(chart["svg"])
+        assert root.tag == f"{SVG}svg" and root.get("role") == "img", f"{where} is not an SVG image"
+        assert root.get("aria-label"), f"{where} has no spoken name"
+        groups = [g for g in root.iter(f"{SVG}g") if "series" in (g.get("class") or "").split()]
+        assert len(groups) == len(figure["series"]), f"{where} draws {len(groups)} series of {len(figure['series'])}"
+        assert sorted(int(g.get("data-series")) for g in groups) == list(range(len(groups))), f"{where}: a series is drawn twice or not at all"
+        tones = [figure["series"][int(g.get("data-series"))]["tone"] for g in groups]
+        assert 2 not in tones or tones[-1] == 2, f"{where}: the accent series is painted under another ({tones})"
+        assert [t for t in tones if t != 2] == [s["tone"] for s in figure["series"] if s["tone"] != 2], f"{where}: the other series left the data's order"
+        for group in groups:
+            series = figure["series"][int(group.get("data-series"))]
+            assert f"tone-{series['tone']}" in group.get("class").split(), f"{where}: {series['name']!r} is not drawn in tone {series['tone']}"
+            lines = [e for e in group.iter(f"{SVG}path") if "line" in (e.get("class") or "").split()]
+            bars = [e for e in group.iter(f"{SVG}rect") if "bar" in (e.get("class") or "").split()]
+            if figure["kind"] == "line":
+                assert len(lines) == 1 and not bars, f"{where}: {series['name']!r} is {len(lines)} lines"
+                assert len(re.findall(r"[ML]", lines[0].get("d"))) == len(series["points"]), f"{where}: {series['name']!r} lost a point"
+                bands = [e for e in group.iter(f"{SVG}path") if "band" in (e.get("class") or "").split()]
+                assert len(bands) == (1 if series.get("band") else 0), f"{where}: {series['name']!r} has {len(bands)} shaded ranges"
+            else:
+                assert len(bars) == len(series["points"]) and not lines, f"{where}: {series['name']!r} is {len(bars)} bars for {len(series['points'])} values"
+        for number in re.findall(r'(?<![\w-])(?:x|y|x1|x2|y1|y2|width|height|cx|cy|r)="([^"]*)"', chart["svg"]):
+            assert re.fullmatch(r"-?\d+(\.\d+)?", number), f"{where} has the coordinate {number!r}"
+
+
+def test_an_axis_with_a_better_direction_prints_it() -> None:
+    """Where lower or higher is better, the chart says which, upright, in the axis's own label.
+
+    The generator refuses an axis whose label leaves the direction out, and
+    the drawing does not lean on that: `charts.js` adds the words to a
+    label that lacks them, so a figure handed to it from anywhere reads the
+    right way up. The y label is a line of text above the plot; nothing in
+    a chart is rotated.
+    """
+    said = {"lower": "lower is better", "higher": "higher is better"}
+    charts = _charts()
+    directed = 0
+    for where, chart in charts.items():
+        text = re.sub(r"<[^>]+>", " ", chart["svg"])
+        for axis in ("x", "y"):
+            better = chart["figure"][axis].get("better")
+            if better:
+                directed += 1
+                assert said[better] in text, f"{where}: the {axis} axis does not say that {better} is better"
+        assert "rotate" not in chart["svg"] and "writing-mode" not in chart["svg"], f"{where} turns text on its side"
+    assert directed, "no figure in the map has a better direction, so this test holds nothing"
+
+    bare = {
+        "title": "t", "kind": "line", "sources": ["a.json"], "note": "",
+        "x": {"label": "hands per seat", "scale": "log", "better": None},
+        "y": {"label": "exploitability, chips per hand", "scale": "log", "better": "lower"},
+        "series": [{"name": "a", "tone": 1, "points": [[100_000, 1.0], [1_000_000, 0.5]], "band": []}],
+    }
+    drawn = _draw(bare)
+    assert "exploitability, chips per hand (lower is better ↓)" in drawn["svg"], "a label with no direction was printed without one"
+
+
+def _chart_boxes_touch(a: dict, b: dict, pad: float = 1.0) -> bool:
+    """Whether two pieces of a chart's text, each `{x, y, w, h}` from its top-left, come within `pad` px."""
+    return not (a["x"] + a["w"] + pad <= b["x"] or b["x"] + b["w"] + pad <= a["x"] or a["y"] + a["h"] + pad <= b["y"] or b["y"] + b["h"] + pad <= a["y"])
+
+
+def test_no_text_in_a_chart_sits_on_other_text() -> None:
+    """Every label, tick and value of every chart is clear of every other and inside the drawing.
+
+    `charts.js` hands back each piece of text as a box in the chart's own
+    pixels, sized by the same estimate the map's labels are (`textWidth`,
+    at or above what Chrome paints in Geist). A line's name stands at its
+    end, in the margin or beside its last point; where two lines end
+    together their names are moved apart and each is joined to its line,
+    so a name is never on another. Each line has exactly one, and each bar
+    exactly one value.
+    """
+    for where, chart in _charts().items():
+        figure, layout = chart["figure"], chart["layout"]
+        texts = layout["texts"]
+        for text in texts:
+            assert text["x"] >= 0 and text["y"] >= 0 and text["x"] + text["w"] <= layout["width"] and text["y"] + text["h"] <= layout["height"], (
+                f"{where}: {text['kind']} {text['text']!r} leaves the drawing"
+            )
+        for a, b in itertools.combinations(texts, 2):
+            assert not _chart_boxes_touch(a, b), f"{where}: {a['kind']} {a['text']!r} sits on {b['kind']} {b['text']!r}"
+        kinds = [text["kind"] for text in texts]
+        if figure["kind"] == "line":
+            named = sorted(text["text"] for text in texts if text["kind"] == "series")
+            assert named == sorted(s["name"] for s in figure["series"]), f"{where}: the lines are named {named}"
+        else:
+            assert kinds.count("value") == sum(len(s["points"]) for s in figure["series"]), f"{where}: a bar has no value printed over it"
+            categories = list(dict.fromkeys(str(point[0]) for s in figure["series"] for point in s["points"]))
+            assert kinds.count("category") == len(categories), f"{where}: {kinds.count('category')} category names for {len(categories)} categories"
+            if len(figure["series"]) > 1:
+                assert kinds.count("legend") == len(figure["series"]), f"{where}: grouped bars with no key to their series"
+
+
+def test_lines_that_end_together_keep_their_names_apart() -> None:
+    """Four lines ending within a pixel of one another still get four names, none on another, each tied to its line."""
+    hands = [100_000, 1_000_000, 10_000_000]
+    figure = {
+        "title": "t", "kind": "line", "sources": ["a.json"], "note": "",
+        "x": {"label": "hands per seat", "scale": "log", "better": None},
+        "y": {"label": "exploitability, chips per hand (lower is better ↓)", "scale": "log", "better": "lower"},
+        "series": [
+            {"name": f"variant {i}", "tone": i, "points": [[h, round(1.0 / (k + 1) + 0.0005 * i, 5)] for k, h in enumerate(hands)], "band": []}
+            for i in (1, 2, 3, 4)
+        ],
+    }
+    drawn = _draw(figure)
+    names = [text for text in drawn["layout"]["texts"] if text["kind"] == "series"]
+    assert len(names) == 4
+    for a, b in itertools.combinations(names, 2):
+        assert not _chart_boxes_touch(a, b), f"{a['text']!r} sits on {b['text']!r}"
+    assert drawn["svg"].count('class="leader"') >= 2, "names moved off their lines' ends are not joined back to them"
+
+
+def _line_crosses_box(p: dict, q: dict, box: dict, pad: float = 1.0) -> bool:
+    """Whether the straight stroke from `p` to `q` (each `{x, y}`) passes within `pad` px of a box `{x, y, w, h}`.
+
+    Liang and Barsky's clipping test: the stroke is cut down to the part
+    inside each of the box's four edges in turn, and crosses the box if
+    anything is left.
+    """
+    dx, dy = q["x"] - p["x"], q["y"] - p["y"]
+    enter, leave = 0.0, 1.0
+    for step, room in (
+        (-dx, p["x"] - (box["x"] - pad)), (dx, box["x"] + box["w"] + pad - p["x"]),
+        (-dy, p["y"] - (box["y"] - pad)), (dy, box["y"] + box["h"] + pad - p["y"]),
+    ):
+        if step == 0:
+            if room < 0:
+                return False
+        elif step < 0:
+            enter = max(enter, room / step)
+        else:
+            leave = min(leave, room / step)
+    return enter <= leave
+
+
+def _names_crossed(layout: dict) -> list[str]:
+    """The series names of a laid-out line chart that some series' line runs through, each as "name by line"."""
+    crossed = []
+    for name in (text for text in layout["texts"] if text["kind"] == "series"):
+        for series in layout["series"]:
+            for p, q in zip(series["points"], series["points"][1:]):
+                if _line_crosses_box(p, q, name):
+                    crossed.append(f"{name['text']!r} by {series['name']!r}")
+    return crossed
+
+
+def test_a_lines_name_is_never_set_across_a_line() -> None:
+    """A line's name stands on clear paper: no line of the chart, its own included, runs through it.
+
+    Names in the right margin are clear by construction. A line that stops
+    short of the others is named where it stops, inside the plot, which is
+    where another line may be running: the name is then moved up or down
+    until it is clear, or sent to the margin.
+    """
+    lines = {where: chart for where, chart in _charts().items() if chart["figure"]["kind"] == "line"}
+    assert lines
+    for where, chart in lines.items():
+        crossed = _names_crossed(chart["layout"])
+        assert not crossed, f"{where}: a name is set across a line: {crossed}"
+
+
+def _line_figure(series: list[dict]) -> dict:
+    """A line figure over log hands and linear exploitability holding `series`, each `{name, tone, points}`."""
+    return {
+        "title": "t", "kind": "line", "sources": ["a.json"], "note": "",
+        "x": {"label": "hands per seat", "scale": "log", "better": None},
+        "y": {"label": "exploitability, chips per hand (lower is better ↓)", "scale": "linear", "better": "lower"},
+        "series": [{"band": [], **s} for s in series],
+    }
+
+
+def _name_and_end(drawn: dict, name: str) -> tuple[dict, dict, dict]:
+    """A series' name box, the point its line ends at and the plot box, from a drawn figure's layout."""
+    layout = drawn["layout"]
+    box = next(text for text in layout["texts"] if text["kind"] == "series" and text["text"] == name)
+    end = next(s for s in layout["series"] if s["name"] == name)["points"][-1]
+    return box, end, layout["plot"]
+
+
+def test_a_line_that_stops_short_is_named_where_it_stops() -> None:
+    """A run stopped at 5M hands beside one taken to 20M is named at 5M, beside its last point, with nothing joining them.
+
+    Every name used to stand in the right margin, so a line that ended
+    early was joined to its name by a dotted stroke across the rest of the
+    plot, and three such lines made a fan of them. The name now stands just
+    right of where its line ends whenever that paper is clear and the name
+    fits inside the plot.
+    """
+    drawn = _draw(_line_figure([
+        {"name": "raw chips", "tone": 1, "points": [[1_000_000, 0.133], [2_000_000, 0.115], [5_000_000, 0.108]]},
+        {"name": "÷ pot", "tone": 2, "points": [[1_000_000, 0.114], [2_000_000, 0.084], [5_000_000, 0.071], [10_000_000, 0.068], [20_000_000, 0.0685]]},
+    ]))
+    box, end, plot = _name_and_end(drawn, "raw chips")
+    assert 4 <= box["x"] - end["x"] <= 16, f"the name starts {box['x'] - end['x']:.1f} px from its line's end"
+    assert abs(box["y"] + box["h"] / 2 - end["y"]) <= 2, "the name is not level with its line's end"
+    assert box["x"] + box["w"] <= plot["x"] + plot["w"], "the name runs out of the plot"
+    assert 'class="leader"' not in drawn["svg"], "a name beside its own line's end is joined to it by a stroke it does not need"
+    other, other_end, _ = _name_and_end(drawn, "÷ pot")
+    assert other["x"] >= plot["x"] + plot["w"], "the line that reaches the plot's right edge is not named in the margin"
+
+
+def test_a_name_another_line_runs_through_is_moved_clear_and_joined_to_its_line() -> None:
+    """Where another line leaves from the very point a short line stops at, the short line's name steps off it.
+
+    The 8,000-step run stops at 1M hands at the grade the 16,000-step run
+    passes through on its way to 5M. A name set level with that point would
+    have the longer line through it. It is moved until no line crosses it,
+    stays inside the plot beside its own end, and a dotted stroke joins the
+    two.
+    """
+    drawn = _draw(_line_figure([
+        {"name": "8,000 steps", "tone": 3, "points": [[200_000, 0.30], [500_000, 0.17], [1_000_000, 0.135]]},
+        {"name": "16,000 steps", "tone": 4, "points": [[100_000, 0.63], [500_000, 0.18], [1_000_000, 0.135], [2_000_000, 0.118], [5_000_000, 0.108]]},
+    ]))
+    assert not _names_crossed(drawn["layout"]), _names_crossed(drawn["layout"])
+    box, end, plot = _name_and_end(drawn, "8,000 steps")
+    assert 4 <= box["x"] - end["x"] <= 16 and box["x"] + box["w"] <= plot["x"] + plot["w"], "the name left its line's end for the margin"
+    assert abs(box["y"] + box["h"] / 2 - end["y"]) > 2, "the name did not move, so the test's two lines no longer meet where it stands"
+    assert drawn["svg"].count('class="leader"') == 1, "a name moved off its line's end is not joined back to it"
+
+
+def test_a_name_too_long_for_the_room_beside_its_line_goes_to_the_margin() -> None:
+    """A name that would run past the plot's right edge from where its line stops is set in the margin and joined to the line."""
+    drawn = _draw(_line_figure([
+        {"name": "Deep CFR exact average, raw regret targets", "tone": 3, "points": [[1_000_000, 0.133], [10_000_000, 0.108]]},
+        {"name": "÷ pot", "tone": 2, "points": [[1_000_000, 0.114], [10_000_000, 0.068], [20_000_000, 0.0685]]},
+    ]))
+    box, end, plot = _name_and_end(drawn, "Deep CFR exact average, raw regret targets")
+    assert box["x"] >= plot["x"] + plot["w"], "a name with no room beside its line was set inside the plot"
+    assert drawn["svg"].count('class="leader"') == 1
+    assert not _names_crossed(drawn["layout"])
+
+
+def test_a_short_log_axis_still_has_three_ticks() -> None:
+    """A log axis that spans less than a decade is ticked finer than 1, 2, 5, so a reader has more than its two ends."""
+    figure = _line_figure([{"name": "a", "tone": 2, "points": [[1_000_000, 0.117], [5_000_000, 0.071], [20_000_000, 0.068]]},
+                           {"name": "b", "tone": 4, "points": [[1_000_000, 0.198], [5_000_000, 0.175], [20_000_000, 0.191]]}])
+    figure["y"]["scale"] = "log"
+    ticks = [text["text"] for text in _draw(figure)["layout"]["texts"] if text["kind"] == "y-tick"]
+    assert len(ticks) >= 3 and "0.1" in ticks and "0.2" in ticks, f"a log axis from 0.068 to 0.2 is ticked {ticks}"
+
+
+def _bar_figure(series: list[dict], scale: str = "linear") -> dict:
+    """A bar figure holding `series`, each `{name, tone, points}` with points `[category, value]`."""
+    return {
+        "title": "t", "kind": "bars", "sources": ["a.json"], "note": "",
+        "x": {"label": "category", "scale": "band", "better": None},
+        "y": {"label": "ratio", "scale": scale, "better": None},
+        "series": [{"band": [], **s} for s in series],
+    }
+
+
+def test_bars_on_a_log_axis_stand_on_a_power_of_ten() -> None:
+    """Bars over a log axis start from the power of ten under the smallest value, which is ticked.
+
+    A bar is a length, and on a log axis a length needs a named foot. A
+    variance ratio of 2 against one of 2,700 used to stand on an unnamed
+    value just under 2, so the bar for 2 was a sliver and its height meant
+    nothing. Standing on 1, each bar's height is its factor.
+    """
+    drawn = _draw(_bar_figure([{"name": "ratio", "tone": 2, "points": [["round 1", 3.31], ["draw", 2.0], ["round 2", 2730.0]]}], scale="log"))
+    layout = drawn["layout"]
+    ticks = {text["text"]: text["y"] + text["h"] / 2 for text in layout["texts"] if text["kind"] == "y-tick"}
+    assert list(ticks) == ["1", "10", "100", "1k"], f"the log axis is ticked {list(ticks)}"
+    assert abs(layout["zero"] - ticks["1"]) < 0.01, "the bars do not stand on the axis's lowest tick"
+    heights = [bar["h"] for bar in layout["series"][0]["bars"]]
+    decade = ticks["1"] - ticks["10"]
+    assert abs(heights[1] - decade * 0.30103) < 0.5 and heights[2] > 3 * decade, f"the bars' heights are not their factors: {heights}"
+    assert all(abs(bar["y"] + bar["h"] - layout["zero"]) < 0.01 for bar in layout["series"][0]["bars"])
+
+
+def test_a_series_that_skips_a_category_leaves_its_place_empty() -> None:
+    """A bar chart draws every category any series has; a series with no value there leaves a gap, not a shifted bar.
+
+    No 3-layer network was trained at width 256, so that series has two
+    bars and the 4-layer series three. The third group is still drawn,
+    with the 4-layer bar in the 4-layer place: a bar's place in its group
+    is its series, the same in every group, so a group is read the same
+    way whether or not it is full.
+    """
+    drawn = _draw(_bar_figure([
+        {"name": "3 hidden layers", "tone": 3, "points": [["64 units", 0.382], ["128 units", 0.243]]},
+        {"name": "4 hidden layers", "tone": 1, "points": [["64 units", 0.375], ["128 units", 0.221], ["256 units", 0.152]]},
+    ]))
+    layout = drawn["layout"]
+    kinds = [text["kind"] for text in layout["texts"]]
+    assert [text["text"] for text in layout["texts"] if text["kind"] == "category"] == ["64 units", "128 units", "256 units"]
+    assert kinds.count("value") == 5 and drawn["svg"].count('class="bar"') == 5 + 2, "a missing value was drawn, or a present one was not"
+    three, four = (s["bars"] for s in layout["series"])
+    centres = [text["x"] + text["w"] / 2 for text in layout["texts"] if text["kind"] == "category"]
+    offsets = [round(bar["x"] + bar["w"] / 2 - centre, 2) for bar, centre in zip(four, centres)]
+    assert len(set(offsets)) == 1 and offsets[0] > 0, f"the 4-layer bar is not in the same place in every group: {offsets}"
+    assert round(three[0]["x"] + three[0]["w"] / 2 - centres[0], 2) == -offsets[0], "the two series do not stand either side of the group's centre"
+
+
+def test_a_charts_note_and_sources_share_the_panes_measure() -> None:
+    """The lines under a chart end where the body text ends, not at the pane's edge.
+
+    A chart is drawn 640 px wide; the text around it is set to a measure of
+    620. The note and the "Read from" line took the chart's width and ran
+    20 px past every paragraph above and below them.
+    """
+    css = (STUDY / "orbit.css").read_text()
+    measure = re.search(r"max-width:\s*(\d+px)", _rule(css, ".pane .what")).group(1)
+    under = [body for selectors, body in _rules(css) if ".figs .fig-cap" in selectors and ".figs .fig-src" in selectors]
+    assert under and f"max-width: {measure}" in under[0], f"a chart's note and sources are not set to the pane's measure of {measure}"
+
+
+def test_a_hands_axis_reads_in_thousands_and_millions() -> None:
+    """A log axis of hand counts is ticked at the decades and printed 100k, 1M, 10M."""
+    figure = {
+        "title": "t", "kind": "line", "sources": ["a.json"], "note": "",
+        "x": {"label": "hands per seat", "scale": "log", "better": None},
+        "y": {"label": "exploitability, chips per hand (lower is better ↓)", "scale": "log", "better": "lower"},
+        "series": [{"name": "a", "tone": 2, "points": [[100_000, 2.0], [1_000_000, 0.4], [20_000_000, 0.068]], "band": []}],
+    }
+    layout = _draw(figure)["layout"]
+    ticks = [text["text"] for text in layout["texts"] if text["kind"] == "x-tick"]
+    assert ticks == ["100k", "1M", "10M"], f"the hands axis is ticked {ticks}"
+    y = [text["text"] for text in layout["texts"] if text["kind"] == "y-tick"]
+    assert "0.1" in y and "1" in y, f"the log exploitability axis is ticked {y}"
+
+
+def test_bars_too_many_to_carry_their_values_are_refused_by_name() -> None:
+    """A bar chart with no room for a value over each bar is refused, not drawn with the values dropped."""
+    figure = {
+        "title": "sixty bars", "kind": "bars", "sources": ["a.json"], "note": "",
+        "x": {"label": "category", "scale": "band", "better": None},
+        "y": {"label": "share", "scale": "linear", "better": None},
+        "series": [{"name": f"s{j}", "tone": j + 1, "points": [[f"c{i}", 0.1234 + i] for i in range(20)], "band": []} for j in range(3)],
+    }
+    drawn = _draw(figure)
+    assert "error" in drawn and "sixty bars" in drawn["error"], f"sixty bars were drawn without a word: {list(drawn)}"
+
+
+def test_a_chart_is_coloured_by_the_series_tokens_alone() -> None:
+    """Tones 1 to 3 are `--series-1/2/3` and the fourth is ink with a dash; no colour is written anywhere else.
+
+    `web/AGENTS.md`: a chart's lines and bars read the series tokens. The
+    module writes a tone as a class and no colour at all, and the sheet
+    maps each class to its token, so a chart cannot drift from the theme.
+    """
+    module = (STUDY / "charts.js").read_text()
+    code = re.sub(r"/\*.*?\*/", "", module, flags=re.DOTALL)
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", code), "charts.js writes a colour of its own"
+    assert not re.search(r"\b(?:fill|stroke)=\"(?!none\b)", code), "charts.js paints a mark inline instead of through a tone's class"
+    css = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
+    chart_rules = [(selectors, body) for selectors, body in _rules(css) if any(".chart" in s for s in selectors)]
+    assert chart_rules, "orbit.css has no rules for a chart"
+    for selectors, body in chart_rules:
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", body), f"{selectors} writes a colour instead of a token"
+    for tone, token in ((1, "--series-1"), (2, "--series-2"), (3, "--series-3"), (4, "--series-1")):
+        bodies = " ".join(body for selectors, body in chart_rules if any(f".tone-{tone}" in s for s in selectors))
+        assert f"var({token})" in bodies, f"tone {tone} does not read {token}"
+    fourth = " ".join(body for selectors, body in chart_rules if any(".tone-4" in s for s in selectors))
+    assert "stroke-dasharray" in fourth, "the fourth series has no dash to tell it from the first"
+
+
+def test_the_reading_pane_is_never_clipped() -> None:
+    """The pane holds charts now and is far taller than the map: the page scrolls, and nothing cuts the pane off.
+
+    It used to be a box the height of the map with a scroll bar of its own.
+    Focused, it is now in the page's flow, and so is everything that holds
+    it: the stage grows with it and the map stays beside it as the page
+    scrolls. So no rule whose subject is the pane may give it a height, a
+    bottom edge or an overflow; the stage and its inner box may not fix a
+    height or hide what runs past the map's own; and the inner box is
+    scaled to a narrow window by `zoom`, which lays it out at the scaled
+    size. Under `transform: scale()` the box had to be taken out of the
+    flow and measured, and the map stuck to the window at the scaled
+    offset, drifting up the page as it scrolled (seen in headless Chrome
+    at 1000 px, 2026-12-23).
+    """
+    css = (STUDY / "orbit.css").read_text()
+    for selectors, body in _rules(css):
+        for selector in selectors:
+            if not re.search(r"\.pane(?![\w-])$", selector):
+                continue
+            for cut in ("overflow", "max-height", "bottom", "height"):
+                assert not re.search(rf"(?<![\w-]){cut}(?:-[xy])?\s*:", body), f"{selector} sets {cut}: the pane is cut off or scrolls by itself"
+    assert re.search(r"position:\s*relative", _rule(css, ".pane")), "the pane is taken out of the flow of the layer that holds it"
+    assert re.search(r"position:\s*relative", _rule(css, ".stage.zoomed .focus")), "focused, the layer that holds the pane is not in the page's flow"
+    for selector in (".stage", ".stage-inner"):
+        box = _rule(css, selector)
+        assert not re.search(r"(?<![\w-])(overflow(?:-[xy])?|height|max-height)\s*:", box), f"{selector} fixes a height or hides what runs past it"
+        assert not re.search(r"position:\s*(absolute|fixed)", box), f"{selector} is out of the flow, so the page cannot grow with the pane"
+    inner = _rule(css, ".stage-inner")
+    assert re.search(r"zoom:\s*var\(--k", inner) and "transform" not in inner, "the stage is not scaled by zoom: under a transform the map does not stick where the window is"

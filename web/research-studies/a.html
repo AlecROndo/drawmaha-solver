@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Research map, study A · Drawmaha Solver</title>
-<meta name="description" content="27 experiments to get Deep CFR below 0.068 chips per hand">
+<meta name="description" content="13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f5f0">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,8 +18,8 @@
   <div class="orbit-head">
     <div>
       <p class="eyebrow">Research · study A · 23 Dec 2026</p>
-      <h1>27 experiments to get Deep CFR below 0.068 chips per hand</h1>
-      <p class="how">Deep CFR stops improving at an exploitability of 0.068 chips per hand: what a perfect opponent wins against it, so lower is better. Each large pale circle is a research area, and each solid dot around it is one experiment in that area. The lists on either side name every experiment, in the order the areas were started. Two experiments lowered the 0.068 at the same number of hands; none did at the same training time. Click a circle or any name to open it.</p>
+      <h1>13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas</h1>
+      <p class="how">Each large pale circle is a research area, and each solid dot around it is one experiment in that area, coloured by its result. The number at the centre is Deep CFR's exploitability at its last graded mark, in chips per hand: what a best response wins against it, so lower is better. The lists on either side name every experiment. Click a circle or any name to open it and read each experiment's method, result, charts and references.</p>
     </div>
     <nav class="switch" aria-label="The two studies">
       <a href="/research-studies/a.html" aria-current="page">A · one circle per research area</a>
@@ -29,14 +29,15 @@
 
   <div class="stage" id="stage"></div>
 
-  <div class="legend-row"><span><i class="area-swatch"></i>a research area, sized by its number of experiments</span><span class="legend-group">one experiment, coloured by its result:</span><span><i class="dot win"></i>better</span><span><i class="dot"></i>completed</span><span><i class="dot negative"></i>worse</span><span><i class="dot null"></i>no real change</span><span><i class="dot running"></i>running</span><span><i class="dot planned"></i>planned</span></div>
-  <p class="study-note">A study, not the research page. The layout, the sizes and the motion are what is being decided here. Every number is quoted from the research summary of 22 Dec 2026, several from results that are not committed yet, and no chart is drawn from invented points.</p>
+  <div class="legend-row"><span><i class="area-swatch"></i>a research area, sized by its number of experiments</span><span class="legend-group">one experiment, coloured by its result:</span><span><i class="dot win"></i>better</span><span><i class="dot"></i>completed</span><span><i class="dot negative"></i>worse</span><span><i class="dot null"></i>no real change</span></div>
+  <p class="study-note">A study of the map's layout, sizes and motion, which are what is being decided here. Every number and chart on it is read from a committed result file by <code>scripts/site/make_research_map.py</code>, and each chart names the files it was read from.</p>
 </main>
 <footer></footer>
 <script src="/chip.js"></script>
 <script src="/research-studies/chrome.js"></script>
 <script src="/research-studies/content-map.js"></script>
 <script src="/research-studies/layout.js"></script>
+<script src="/research-studies/charts.js"></script>
 <script src="/research-studies/orbit.js"></script>
 <script>
 OrbitChrome.write();

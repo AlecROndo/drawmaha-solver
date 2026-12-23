@@ -32,8 +32,10 @@ loop.
 - **Committed numbers are recomputed, not transcribed.** `minidrawmaha/test_play.py`
   reads `figures/rung3/grades.json`; `minidrawmaha/test_range_export.py` reads
   the export under `web/solver-viz/public/mini/`; `kuhn/test_exploit_server.py`
-  recomputes the README's exploit table from the committed solve. A re-export
-  changes a test's inputs, never its assertions.
+  recomputes the README's exploit table from the committed solve;
+  `test_research_map.py` derives the research map's quoted numbers a second
+  way from the grade files and looks for them in the generated sentences. A
+  re-export changes a test's inputs, never its assertions.
 - The static-site tests (`test_ui_standard.py`, `test_shared_chrome.py`,
   `test_cover_page.py`, `test_vercel_config.py`) enforce `web/DESIGN.md` and
   the deploy contract. A deliberate motion exception is allowlisted by
