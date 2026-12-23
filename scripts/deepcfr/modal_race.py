@@ -5,6 +5,7 @@
     uv run --with modal modal run scripts/deepcfr/modal_race.py::launch --tier net --arms none,random,line
     uv run --with modal modal run scripts/deepcfr/modal_race.py::status                           # where every run stands
     uv run --with modal modal run scripts/deepcfr/modal_race.py::pull                             # grade files → figures/rung4/targeting/
+    uv run --with modal modal run scripts/deepcfr/modal_race.py::time_arms --arms none,pcs,pcs_b100 # each arm's seconds, one container
     uv run python scripts/deepcfr/targeting_analysis.py --tier table                              # the verdict, from those files alone
 
 `targeting_experiment.py` is the race on this Mac, one run after another;
@@ -38,11 +39,16 @@ before it spawns, so only a hand relaunch can race, and one waits for
 continuation that made no progress raises instead of respawning, so a run
 that cannot move never spends containers in a loop.
 
-**One shape for both tiers.** Ten cores and 32 GB: eight walk workers and
+**One shape for both tiers.** Ten cores and 48 GB: eight walk workers and
 the parent, or the net tier's eight refit threads while the workers idle,
 with room for two 50M-row advantage memories (24 bytes a row, 1.2 GB each,
 `docs/wiki/implementation/deepcfr.md`), the policy memory, the compiled
 game (1.5 GB, `modal_rung4.py`'s grader sizing) and the grader's walks.
+The December race ran at 32 GB. A pcs arm's memories are 250M rows each and
+fill to about 195M and 168M advantage rows and 88M policy rows by t = 200,
+about 11 GB touched (the arrays are zeroed lazily, so only filled rows are
+paged in), so the pcs dose curve of 2026-12-22 raised the shape to 48 GB, the
+Mac's own memory, where the pcs race ran.
 
 Deploy first: a launch spawns on the DEPLOYED app, whose calls outlive this
 terminal. Every launch starts paid containers; only a person starts one
@@ -54,6 +60,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import threading
 import time
@@ -90,7 +97,7 @@ APP = "drawmaha-race"  # the deployed app's name, and its Volume's
 ROOT = Path("/runs")  # the Volume's mount point
 WORKERS = 8  # the Mac's W: the walk streams are split by worker, so W is part of a cell
 CPU = 10
-MEMORY_GIB = 32
+MEMORY_GIB = 48  # 32 held the December arms; a pcs arm banks ~360M advantage rows and ~88M policy rows by t = 200
 MODAL_CAP_S = 24 * 3600
 DEADLINE_S = MODAL_CAP_S - 3600  # run_deep stops here; the last hour saves and spawns
 # A finished run grades on the same container only if it can finish inside
@@ -277,6 +284,55 @@ def _task_id() -> str:
     four cells stopped). A continuation or a relaunch is a new call.
     """
     return modal.current_function_call_id()
+
+# ---------------------------------------------------------------------------
+# Timing: every config on one container
+# ---------------------------------------------------------------------------
+
+# Seconds per iteration differ between Modal hosts, and the Mac shares its
+# cores with whatever else runs. A cost multiple — a pcs iteration over a
+# plain one — needs both iterations on the same hardware with nothing beside
+# them, so one container trains each config for a few iterations, one after
+# another, and keeps only the progress logs. Grades come from the race cells;
+# the timing runs are never graded.
+
+@app.local_entrypoint()
+def time_arms(arms: str = "none,pcs", seed: int = 0, target: int = 20) -> None:
+    """Spawn one `timing_run` on the deployed app for a comma list of arms; re-run to finish the ones not yet timed."""
+    experiment.matrix("table", [arm for arm in arms.split(",") if arm], [seed], workers=WORKERS)  # refuse a bad arm here
+    modal.Function.from_name(APP, "timing_run").spawn(arms, seed, target)
+    print(f"timing {arms} at seed {seed} for {target} iterations each, on one container")
+
+@app.function(image=image, cpu=CPU, memory=MEMORY_GIB * 1024, timeout=MODAL_CAP_S, volumes={str(ROOT): volume})
+def timing_run(arms: str, seed: int, target: int) -> list[str]:
+    """Train each arm for `target` table iterations on this one container; keep each progress log, drop each run.
+
+    In: a comma list of arms, a seed, the iterations per arm (about 20).
+    Out: the arms timed by this call, in order. Each arm's log lands at
+    `/runs/timing/<arm>-s<seed>.jsonl` with every iteration's seconds by
+    stage, which is all the cost multiples need; its run directory (memories
+    of a few GB) is deleted once the log is kept. An arm whose log already
+    exists is skipped, so a relaunch resumes. Every arm is checked before the
+    first trains, so a typo costs no container time.
+    """
+    names = [arm for arm in arms.split(",") if arm]
+    runs = experiment.matrix("table", names, [seed], workers=WORKERS, grid=(target,))
+    timing = ROOT / "timing"
+    (timing / "runs").mkdir(parents=True, exist_ok=True)
+    volume.reload()
+    done = []
+    for arm, run in zip(names, runs):
+        kept = timing / f"{arm}-s{seed}.jsonl"
+        if kept.exists():
+            continue
+        run_dir = timing / "runs" / run.name
+        shutil.rmtree(run_dir, ignore_errors=True)  # a half-timed arm restarts, since its clock was interrupted
+        experiment.train(run, timing / "runs", target=target, log=print)
+        shutil.copyfile(run_dir / experiment.PROGRESS, kept)
+        shutil.rmtree(run_dir)
+        volume.commit()
+        done.append(arm)
+    return done
 
 # ---------------------------------------------------------------------------
 # Status and pull

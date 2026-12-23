@@ -57,13 +57,33 @@ def fake_leak(strategy):
 
 def test_the_arms_are_the_plans_five_plus_the_round_two_line_and_pcs(experiment):
     assert experiment.DEFAULT_ARMS == ("none", "random", "infoset", "line", "line_class")
-    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2", "pcs"}
+    assert set(experiment.ARMS) == {*experiment.DEFAULT_ARMS, "line_r2", "pcs", *experiment.PCS_DOSE_ARMS}
     assert experiment.ARMS["none"] is None
     for arm in ("random", "infoset", "line", "line_class"):
         assert experiment.ARMS[arm] == TargetSpec(granularity=arm, alpha=0.0)
     assert experiment.ARMS["line_r2"] == TargetSpec(granularity="line", alpha=0.0, round_two_only=True)
     assert experiment.ARMS["pcs"] == TargetSpec(granularity="pcs", alpha=0.0, budget=experiment.PCS_BUDGET)
     assert experiment.RACE_GRID == (10, 20, 50, 100, 200) and experiment.TARGET == 200
+
+def test_the_pcs_dose_arms_vary_only_the_spot_budget_and_round_two_only(experiment):
+    # pcs itself is the dose curve's B = 490, round-two-off cell, so its grades are reused, not re-run.
+    expected = {
+        "pcs_b250": (250, False), "pcs_b100": (100, False),
+        "pcs_r2": (experiment.PCS_BUDGET, True), "pcs_b250_r2": (250, True), "pcs_b100_r2": (100, True),
+    }
+    assert set(experiment.PCS_DOSE_ARMS) == set(expected)
+    for arm, (budget, round_two_only) in expected.items():
+        assert experiment.ARMS[arm] == TargetSpec(granularity="pcs", alpha=0.0, budget=budget, round_two_only=round_two_only)
+    assert experiment.PCS_DOSE_ARMS[0] == "pcs_b250" and "pcs" not in experiment.PCS_DOSE_ARMS
+    assert experiment.PCS_BUDGET == 490
+    # The default race never runs them; they are launched by name, as pcs is.
+    assert not set(experiment.PCS_DOSE_ARMS) & set(experiment.DEFAULT_ARMS)
+
+@pytest.mark.parametrize("arm", ["pcs", "pcs_b100", "pcs_b250_r2"])
+def test_every_pcs_arm_gets_the_capacity_floor_and_its_boosted_offers(experiment, arm):
+    assert experiment.run_config("table", arm, 0, workers=1).capacity == experiment.PCS_CAPACITY
+    budget = experiment.budget(experiment.matrix("table", (arm,), (0,), workers=1), target=200)
+    assert budget["offers_per_seat"] == 200 * (experiment.OFFERS_PER_ITERATION + experiment.PCS_ROWS_PER_ITERATION)
 
 def test_the_pcs_arms_memories_are_at_least_its_capacity_floor(experiment):
     assert experiment.run_config("table", "pcs", 0, workers=1).capacity == experiment.PCS_CAPACITY
