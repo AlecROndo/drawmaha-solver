@@ -1,0 +1,1184 @@
+{
+  "tier": "table",
+  "target": 200,
+  "column": "exact",
+  "win_margin": 0.1,
+  "baseline": {
+    "0": 0.6252345992618447,
+    "1": 0.6211320930520833,
+    "2": 0.6243499316672272
+  },
+  "control": {
+    "0": 0.6182311036964917,
+    "1": 0.6233752817538889,
+    "2": 0.6199231225234837
+  },
+  "arms": {
+    "infoset": {
+      "exploitability": {
+        "0": 0.616918676136702,
+        "1": 0.6150980569741575,
+        "2": 0.6156878882552277
+      },
+      "vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.616918676136702,
+          "1": 0.6150980569741575,
+          "2": 0.6156878882552277
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": 0.013300484546057504,
+          "1": 0.009714577857788738,
+          "2": 0.01387369962365318
+        },
+        "mean_gain": 0.012296254009166474,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": false
+      },
+      "vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.616918676136702,
+          "1": 0.6150980569741575,
+          "2": 0.6156878882552277
+        },
+        "b": {
+          "0": 0.6182311036964917,
+          "1": 0.6233752817538889,
+          "2": 0.6199231225234837
+        },
+        "gains": {
+          "0": 0.002122875332448453,
+          "1": 0.01327807666104933,
+          "2": 0.006831870137406542
+        },
+        "mean_gain": 0.007410940710301441,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": false
+      },
+      "placebo_vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.616918676136702,
+          "1": 0.6150980569741575,
+          "2": 0.6156878882552277
+        },
+        "b": {
+          "0": 0.6211320930520833,
+          "1": 0.6243499316672272,
+          "2": 0.6252345992618447
+        },
+        "gains": {
+          "0": 0.00678344745427272,
+          "1": 0.014818412277813487,
+          "2": 0.015269006254432926
+        },
+        "mean_gain": 0.012290288662173044,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "placebo_vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.616918676136702,
+          "1": 0.6150980569741575,
+          "2": 0.6156878882552277
+        },
+        "b": {
+          "0": 0.6233752817538889,
+          "1": 0.6199231225234837,
+          "2": 0.6182311036964917
+        },
+        "gains": {
+          "0": 0.010357493802161947,
+          "1": 0.0077833288903389405,
+          "2": 0.004113697007571709
+        },
+        "mean_gain": 0.007418173233357532,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "equal_clock": {
+        "clock_s": {
+          "0": 1478.29,
+          "1": 1698.21,
+          "2": 1566.782
+        },
+        "readings": {},
+        "past_last_mark": [],
+        "before_first_mark": [
+          0,
+          1,
+          2
+        ],
+        "status": "incomplete",
+        "missing": [
+          0,
+          1,
+          2
+        ],
+        "seeds": [],
+        "wins": false,
+        "reason": "seeds [0, 1, 2] graded on one side only"
+      },
+      "cost": {
+        "share": 0.8349702821684257,
+        "boost_s": 23249.316666666666,
+        "refresh_s": 1874.1409999999998,
+        "clock_s": 30091.821,
+        "refreshes": 8.0,
+        "per_seed": {
+          "0": {
+            "boost_s": 21950.778,
+            "refresh_s": 1670.406,
+            "clock_s": 28308.122,
+            "share": 0.834431333876546,
+            "refreshes": 8
+          },
+          "1": {
+            "boost_s": 25249.979,
+            "refresh_s": 2138.243,
+            "clock_s": 32878.098,
+            "share": 0.8330233093167372,
+            "refreshes": 8
+          },
+          "2": {
+            "boost_s": 22547.193,
+            "refresh_s": 1813.7740000000001,
+            "clock_s": 29089.243,
+            "share": 0.8374562033119941,
+            "refreshes": 8
+          }
+        }
+      },
+      "skipped_share": {
+        "mean": 0.0,
+        "per_seed": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        }
+      },
+      "turned_down": {
+        "mean": [
+          604323.0,
+          377600.3333333333
+        ],
+        "per_seed": {
+          "0": [
+            611593,
+            371390
+          ],
+          "1": [
+            598544,
+            378706
+          ],
+          "2": [
+            602832,
+            382705
+          ]
+        }
+      },
+      "summary": "infoset against none at t = 200: lower in 3 of 3 seeds, 1.2% lower on average \u2014 not a win; infoset against random at t = 200: lower in 3 of 3 seeds, 0.7% lower on average \u2014 not a win; the seed-swap placebo reads 1.2% lower against none and 0.7% lower against random (a real effect survives the swap at about the same size, one manufactured by the seed pairing does not); infoset against none at none's clock to t = 200: incomplete (seeds [0, 1, 2] graded on one side only); the boost and its 8 refreshes took 83% of the training clock"
+    },
+    "line": {
+      "exploitability": {
+        "0": 0.6175603870342247,
+        "1": 0.6155778796020723,
+        "2": 0.6211788268509152
+      },
+      "vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6175603870342247,
+          "1": 0.6155778796020723,
+          "2": 0.6211788268509152
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": 0.012274132360365547,
+          "1": 0.008942080939207266,
+          "2": 0.0050790504738970135
+        },
+        "mean_gain": 0.008765087924489942,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": false
+      },
+      "vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6175603870342247,
+          "1": 0.6155778796020723,
+          "2": 0.6211788268509152
+        },
+        "b": {
+          "0": 0.6182311036964917,
+          "1": 0.6233752817538889,
+          "2": 0.6199231225234837
+        },
+        "gains": {
+          "0": 0.0010848963409584608,
+          "1": 0.012508359538861239,
+          "2": -0.0020255807241387853
+        },
+        "mean_gain": 0.003855891718560305,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "placebo_vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6175603870342247,
+          "1": 0.6155778796020723,
+          "2": 0.6211788268509152
+        },
+        "b": {
+          "0": 0.6211320930520833,
+          "1": 0.6243499316672272,
+          "2": 0.6252345992618447
+        },
+        "gains": {
+          "0": 0.005750316330151557,
+          "1": 0.014049896732959491,
+          "2": 0.0064868009795327015
+        },
+        "mean_gain": 0.008762338014214584,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "placebo_vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6175603870342247,
+          "1": 0.6155778796020723,
+          "2": 0.6211788268509152
+        },
+        "b": {
+          "0": 0.6233752817538889,
+          "1": 0.6199231225234837,
+          "2": 0.6182311036964917
+        },
+        "gains": {
+          "0": 0.009328080355229702,
+          "1": 0.007009325452684269,
+          "2": -0.004767995555058022
+        },
+        "mean_gain": 0.003856470084285317,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "equal_clock": {
+        "clock_s": {
+          "0": 1478.29,
+          "1": 1698.21,
+          "2": 1566.782
+        },
+        "readings": {
+          "1": 2.998365864290663
+        },
+        "past_last_mark": [],
+        "before_first_mark": [
+          0,
+          2
+        ],
+        "status": "incomplete",
+        "missing": [
+          0,
+          2
+        ],
+        "seeds": [
+          1
+        ],
+        "wins": false,
+        "reason": "seeds [0, 2] graded on one side only"
+      },
+      "cost": {
+        "share": 0.7983721321223913,
+        "boost_s": 20920.5,
+        "refresh_s": 2109.6273333333334,
+        "clock_s": 28847.66366666667,
+        "refreshes": 8.0,
+        "per_seed": {
+          "0": {
+            "boost_s": 20784.77,
+            "refresh_s": 2065.267,
+            "clock_s": 28646.467,
+            "share": 0.7976563741699806,
+            "refreshes": 8
+          },
+          "1": {
+            "boost_s": 22053.764,
+            "refresh_s": 2328.01,
+            "clock_s": 30565.272,
+            "share": 0.7976953059668501,
+            "refreshes": 8
+          },
+          "2": {
+            "boost_s": 19922.966,
+            "refresh_s": 1935.605,
+            "clock_s": 27331.252,
+            "share": 0.7997647162303432,
+            "refreshes": 8
+          }
+        }
+      },
+      "skipped_share": {
+        "mean": 0.0,
+        "per_seed": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        }
+      },
+      "turned_down": {
+        "mean": [
+          577251.0,
+          401930.6666666667
+        ],
+        "per_seed": {
+          "0": [
+            576705,
+            404055
+          ],
+          "1": [
+            577284,
+            400083
+          ],
+          "2": [
+            577764,
+            401654
+          ]
+        }
+      },
+      "summary": "line against none at t = 200: lower in 3 of 3 seeds, 0.9% lower on average \u2014 not a win; line against random at t = 200: lower in 2 of 3 seeds, 0.4% lower on average \u2014 not a win; the seed-swap placebo reads 0.9% lower against none and 0.4% lower against random (a real effect survives the swap at about the same size, one manufactured by the seed pairing does not); line against none at none's clock to t = 200: incomplete (seeds [0, 2] graded on one side only); the boost and its 8 refreshes took 80% of the training clock"
+    },
+    "line_class": {
+      "exploitability": {
+        "0": 0.6239283075450293,
+        "1": 0.6214148626981362,
+        "2": 0.6176698601975599
+      },
+      "vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6239283075450293,
+          "1": 0.6214148626981362,
+          "2": 0.6176698601975599
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": 0.0020892825162868705,
+          "1": -0.0004552488097393851,
+          "2": 0.010699242733685013
+        },
+        "mean_gain": 0.0041110921467441665,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6239283075450293,
+          "1": 0.6214148626981362,
+          "2": 0.6176698601975599
+        },
+        "b": {
+          "0": 0.6182311036964917,
+          "1": 0.6233752817538889,
+          "2": 0.6199231225234837
+        },
+        "gains": {
+          "0": -0.009215330342445026,
+          "1": 0.0031448456702309674,
+          "2": 0.003634744767627964
+        },
+        "mean_gain": -0.0008119133015286983,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "placebo_vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6239283075450293,
+          "1": 0.6214148626981362,
+          "2": 0.6176698601975599
+        },
+        "b": {
+          "0": 0.6211320930520833,
+          "1": 0.6243499316672272,
+          "2": 0.6252345992618447
+        },
+        "gains": {
+          "0": -0.004501803278600696,
+          "1": 0.004700999904417992,
+          "2": 0.01209904102110753
+        },
+        "mean_gain": 0.004099412548974942,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "placebo_vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6239283075450293,
+          "1": 0.6214148626981362,
+          "2": 0.6176698601975599
+        },
+        "b": {
+          "0": 0.6233752817538889,
+          "1": 0.6199231225234837,
+          "2": 0.6182311036964917
+        },
+        "gains": {
+          "0": -0.0008871474492610649,
+          "1": -0.0024063309150014305,
+          "2": 0.000907821517837059
+        },
+        "mean_gain": -0.0007952189488084788,
+        "lower_pairs": 1,
+        "lower_in_every_pair": false,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "equal_clock": {
+        "clock_s": {
+          "0": 1478.29,
+          "1": 1698.21,
+          "2": 1566.782
+        },
+        "readings": {
+          "0": 2.995977331916438,
+          "1": 2.9765028570933922
+        },
+        "past_last_mark": [],
+        "before_first_mark": [
+          2
+        ],
+        "status": "incomplete",
+        "missing": [
+          2
+        ],
+        "seeds": [
+          0,
+          1
+        ],
+        "wins": false,
+        "reason": "seeds [2] graded on one side only"
+      },
+      "cost": {
+        "share": 0.8098947206028085,
+        "boost_s": 21859.832333333336,
+        "refresh_s": 1940.2983333333332,
+        "clock_s": 29387.455333333335,
+        "refreshes": 8.0,
+        "per_seed": {
+          "0": {
+            "boost_s": 19871.811,
+            "refresh_s": 1844.3999999999999,
+            "clock_s": 26806.184,
+            "share": 0.8101194485570942,
+            "refreshes": 8
+          },
+          "1": {
+            "boost_s": 22679.537,
+            "refresh_s": 2088.691,
+            "clock_s": 30489.292,
+            "share": 0.8123582535140533,
+            "refreshes": 8
+          },
+          "2": {
+            "boost_s": 23028.148999999998,
+            "refresh_s": 1887.804,
+            "clock_s": 30866.89,
+            "share": 0.8072064597372783,
+            "refreshes": 8
+          }
+        }
+      },
+      "skipped_share": {
+        "mean": 0.0,
+        "per_seed": {
+          "0": 0.0,
+          "1": 0.0,
+          "2": 0.0
+        }
+      },
+      "turned_down": {
+        "mean": [
+          634846.0,
+          414648.3333333333
+        ],
+        "per_seed": {
+          "0": [
+            629381,
+            414807
+          ],
+          "1": [
+            639658,
+            415021
+          ],
+          "2": [
+            635499,
+            414117
+          ]
+        }
+      },
+      "summary": "line_class against none at t = 200: lower in 2 of 3 seeds, 0.4% lower on average \u2014 not a win; line_class against random at t = 200: lower in 2 of 3 seeds, 0.1% higher on average \u2014 not a win; the seed-swap placebo reads 0.4% lower against none and 0.1% higher against random (a real effect survives the swap at about the same size, one manufactured by the seed pairing does not); line_class against none at none's clock to t = 200: incomplete (seeds [2] graded on one side only); the boost and its 8 refreshes took 81% of the training clock"
+    },
+    "line_r2": {
+      "exploitability": {
+        "0": 0.6220481920267911,
+        "1": 0.6186262080082717,
+        "2": 0.6249884712435334
+      },
+      "vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6220481920267911,
+          "1": 0.6186262080082717,
+          "2": 0.6249884712435334
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": 0.005096338620440199,
+          "1": 0.0040343834618145015,
+          "2": -0.0010227270700600545
+        },
+        "mean_gain": 0.002702665004064882,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6220481920267911,
+          "1": 0.6186262080082717,
+          "2": 0.6249884712435334
+        },
+        "b": {
+          "0": 0.6182311036964917,
+          "1": 0.6233752817538889,
+          "2": 0.6199231225234837
+        },
+        "gains": {
+          "0": -0.0061742094622487505,
+          "1": 0.007618322196310833,
+          "2": -0.008170930452522084
+        },
+        "mean_gain": -0.00224227257282,
+        "lower_pairs": 1,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "placebo_vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6220481920267911,
+          "1": 0.6186262080082717,
+          "2": 0.6249884712435334
+        },
+        "b": {
+          "0": 0.6211320930520833,
+          "1": 0.6243499316672272,
+          "2": 0.6252345992618447
+        },
+        "gains": {
+          "0": -0.0014748859138904193,
+          "1": 0.009167493049404467,
+          "2": 0.00039365706664639733
+        },
+        "mean_gain": 0.0026954214007201484,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "placebo_vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6220481920267911,
+          "1": 0.6186262080082717,
+          "2": 0.6249884712435334
+        },
+        "b": {
+          "0": 0.6233752817538889,
+          "1": 0.6199231225234837,
+          "2": 0.6182311036964917
+        },
+        "gains": {
+          "0": 0.002128877685627853,
+          "1": 0.002092057011735092,
+          "2": -0.010930164313374792
+        },
+        "mean_gain": -0.002236409872003949,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "equal_clock": {
+        "clock_s": {
+          "0": 1478.29,
+          "1": 1698.21,
+          "2": 1566.782
+        },
+        "readings": {
+          "0": 2.05800601686757,
+          "1": 2.246422839976159,
+          "2": 2.310337155967366
+        },
+        "past_last_mark": [],
+        "before_first_mark": [],
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 2.05800601686757,
+          "1": 2.246422839976159,
+          "2": 2.310337155967366
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": -2.2915741056193353,
+          "1": -2.6166587833802235,
+          "2": -2.700388257908475
+        },
+        "mean_gain": -2.5362070489693447,
+        "lower_pairs": 0,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "cost": {
+        "share": 0.4125942106664089,
+        "boost_s": 1788.8460000000002,
+        "refresh_s": 2034.477,
+        "clock_s": 9324.185,
+        "refreshes": 8.0,
+        "per_seed": {
+          "0": {
+            "boost_s": 1570.46,
+            "refresh_s": 1782.1770000000001,
+            "clock_s": 7618.043,
+            "share": 0.4400916350826584,
+            "refreshes": 8
+          },
+          "1": {
+            "boost_s": 1935.567,
+            "refresh_s": 2166.535,
+            "clock_s": 10355.744999999999,
+            "share": 0.3961184830256056,
+            "refreshes": 8
+          },
+          "2": {
+            "boost_s": 1860.511,
+            "refresh_s": 2154.719,
+            "clock_s": 9998.767,
+            "share": 0.40157251389096277,
+            "refreshes": 8
+          }
+        }
+      },
+      "skipped_share": {
+        "mean": 1.6666666666666669e-06,
+        "per_seed": {
+          "0": 0.0,
+          "1": 5e-06,
+          "2": 0.0
+        }
+      },
+      "turned_down": {
+        "mean": [
+          35132.333333333336,
+          6391.666666666667
+        ],
+        "per_seed": {
+          "0": [
+            34953,
+            7826
+          ],
+          "1": [
+            34995,
+            5659
+          ],
+          "2": [
+            35449,
+            5690
+          ]
+        }
+      },
+      "summary": "line_r2 against none at t = 200: lower in 2 of 3 seeds, 0.3% lower on average \u2014 not a win; line_r2 against random at t = 200: lower in 1 of 3 seeds, 0.2% higher on average \u2014 not a win; the seed-swap placebo reads 0.3% lower against none and 0.2% higher against random (a real effect survives the swap at about the same size, one manufactured by the seed pairing does not); line_r2 against none at none's clock to t = 200: lower in 0 of 3 seeds, 253.6% higher on average \u2014 not a win; the boost and its 8 refreshes took 41% of the training clock"
+    },
+    "pcs": {
+      "exploitability": {
+        "0": 0.13965578540002516,
+        "1": 0.14114725427773953,
+        "2": 0.14154351302802246
+      },
+      "vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.13965578540002516,
+          "1": 0.14114725427773953,
+          "2": 0.14154351302802246
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": 0.7766345855381268,
+          "1": 0.7727580721450437,
+          "2": 0.7732945807328704
+        },
+        "mean_gain": 0.7742290794720136,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": true
+      },
+      "vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.13965578540002516,
+          "1": 0.14114725427773953,
+          "2": 0.14154351302802246
+        },
+        "b": {
+          "0": 0.6182311036964917,
+          "1": 0.6233752817538889,
+          "2": 0.6199231225234837
+        },
+        "gains": {
+          "0": 0.7741042393936453,
+          "1": 0.7735757922890099,
+          "2": 0.771675699961231
+        },
+        "mean_gain": 0.7731185772146287,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": true
+      },
+      "placebo_vs_none": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.13965578540002516,
+          "1": 0.14114725427773953,
+          "2": 0.14154351302802246
+        },
+        "b": {
+          "0": 0.6211320930520833,
+          "1": 0.6243499316672272,
+          "2": 0.6252345992618447
+        },
+        "gains": {
+          "0": 0.7751592826031697,
+          "1": 0.7739292548638097,
+          "2": 0.7736153546282795
+        },
+        "mean_gain": 0.7742346306984196,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": true,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "placebo_vs_random": {
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.13965578540002516,
+          "1": 0.14114725427773953,
+          "2": 0.14154351302802246
+        },
+        "b": {
+          "0": 0.6233752817538889,
+          "1": 0.6199231225234837,
+          "2": 0.6182311036964917
+        },
+        "gains": {
+          "0": 0.7759683620962664,
+          "1": 0.7723149062367928,
+          "2": 0.771050805788137
+        },
+        "mean_gain": 0.7731113580403988,
+        "lower_pairs": 3,
+        "lower_in_every_pair": true,
+        "wins": true,
+        "pairing": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "equal_clock": {
+        "clock_s": {
+          "0": 1478.29,
+          "1": 1698.21,
+          "2": 1566.782
+        },
+        "readings": {
+          "0": 0.6412242175584212,
+          "1": 0.5657304235192011,
+          "2": 0.6203774280482864
+        },
+        "past_last_mark": [],
+        "before_first_mark": [],
+        "status": "complete",
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "a": {
+          "0": 0.6412242175584212,
+          "1": 0.5657304235192011,
+          "2": 0.6203774280482864
+        },
+        "b": {
+          "0": 0.6252345992618447,
+          "1": 0.6211320930520833,
+          "2": 0.6243499316672272
+        },
+        "gains": {
+          "0": -0.02557378992693935,
+          "1": 0.08919466592146708,
+          "2": 0.006362623614505425
+        },
+        "mean_gain": 0.023327833203011055,
+        "lower_pairs": 2,
+        "lower_in_every_pair": false,
+        "wins": false
+      },
+      "cost": {
+        "share": 0.8861479148629595,
+        "boost_s": 11703.485666666667,
+        "refresh_s": 880.4486666666667,
+        "clock_s": 14201.121666666666,
+        "refreshes": 8.0,
+        "per_seed": {
+          "0": {
+            "boost_s": 11583.568,
+            "refresh_s": 872.003,
+            "clock_s": 14012.394,
+            "share": 0.8888967152936179,
+            "refreshes": 8
+          },
+          "1": {
+            "boost_s": 11980.809000000001,
+            "refresh_s": 905.034,
+            "clock_s": 14572.962,
+            "share": 0.8842295066713274,
+            "refreshes": 8
+          },
+          "2": {
+            "boost_s": 11546.08,
+            "refresh_s": 864.309,
+            "clock_s": 14018.009,
+            "share": 0.8853175226239332,
+            "refreshes": 8
+          }
+        }
+      },
+      "skipped_share": {
+        "mean": 0.011178975152417038,
+        "per_seed": {
+          "0": 0.011391114606211367,
+          "1": 0.011065591974026208,
+          "2": 0.011080218877013543
+        }
+      },
+      "turned_down": {
+        "mean": [
+          17653370.333333332,
+          11137896.0
+        ],
+        "per_seed": {
+          "0": [
+            17703058,
+            11151706
+          ],
+          "1": [
+            17619146,
+            11108075
+          ],
+          "2": [
+            17637907,
+            11153907
+          ]
+        }
+      },
+      "summary": "pcs against none at t = 200: lower in 3 of 3 seeds, 77.4% lower on average \u2014 a win; pcs against random at t = 200: lower in 3 of 3 seeds, 77.3% lower on average \u2014 a win; the seed-swap placebo reads 77.4% lower against none and 77.3% lower against random (a real effect survives the swap at about the same size, one manufactured by the seed pairing does not); pcs against none at none's clock to t = 200: lower in 2 of 3 seeds, 2.3% lower on average \u2014 not a win; the boost and its 8 refreshes took 89% of the training clock"
+    }
+  },
+  "qualifiers": [
+    "none",
+    "random",
+    "pcs"
+  ]
+}

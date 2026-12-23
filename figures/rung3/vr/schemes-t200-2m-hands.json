@@ -1,0 +1,52 @@
+{
+  "sigma": {
+    "kind": "mark",
+    "run": "/Users/alec/drawmaha-race/runs/pcs/table-none-s0",
+    "t": 200,
+    "seed": 0,
+    "walks": 10000
+  },
+  "seconds": 742.0194094590843,
+  "leak_by_stage": {
+    "round 1": 0.19527489022719494,
+    "draw": 0.059046187113167885,
+    "round 2": 0.3709135219214817
+  },
+  "warm_walks": 20000,
+  "deals": 400,
+  "rewalks": 16,
+  "by_stage": {
+    "round 1": {
+      "n": 5267,
+      "mean_plain": 80.08761079185598,
+      "residual_share": {
+        "row": 1.0433372416875861,
+        "class": 1.7241469237810678,
+        "both": 1.7451994083619304
+      }
+    },
+    "draw": {
+      "n": 6464,
+      "mean_plain": 270.02374002646314,
+      "residual_share": {
+        "row": 1.0158553391980718,
+        "class": 1.7400573299272006,
+        "both": 1.7898329201642516
+      }
+    },
+    "round 2": {
+      "n": 2988,
+      "mean_plain": 26.23944524126197,
+      "residual_share": {
+        "row": 0.9998690054250022,
+        "class": 0.9162323870850547,
+        "both": 0.9998690054250022
+      }
+    }
+  },
+  "residual_share_leak_weighted": {
+    "row": 1.0149548422147443,
+    "class": 1.2463631003141515,
+    "both": 1.307255496776797
+  }
+}
