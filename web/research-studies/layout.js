@@ -15,7 +15,10 @@
  *   A  the angles are the planets. One circular orbit each around the floor,
  *      in the order the content map lists them; a planet's size is how many
  *      tests it carries and its moons are those tests. Each planet has its
- *      name beside it. The rest of the words stand in two columns beside
+ *      name under it. The planets go round the floor together on the page
+ *      (orbit.css), so the Scene is the pose the turn starts from and
+ *      `poseA` is the same arrangement at any later moment; it is laid out
+ *      to be clear through the whole turn. The rest of the words stand in two columns beside
  *      the map, a block per angle in the same order: its name, its question,
  *      and every one of its tests by name, date and result.
  *   B  the tests are the planets. Circular rings are dates (the first day of
@@ -271,9 +274,21 @@
     width: 1160,
     height: 664,
     sun: { x: 580, y: 330, r: 8 },
-    orbit: { r0: 100, step: 38 },
+    /* the planets go round the floor together (orbit.css), so the orbits
+       are sized for the whole turn and not for one pose. The innermost has
+       to carry its planet, ring of moons and name round the floor's label
+       without touching it (the label's far corner is 83 px from the
+       floor); the outermost has to keep its planet's ring 16 px out of
+       both side columns, which start 284 px either side of the floor.
+       134 + 4 × 22 = 222 leaves room for one more test on any angle. */
+    orbit: { r0: 134, step: 22 },
     moon: { r: 5, off: 11 },
     nameGap: 10,
+    /* a planet's name wider than this is broken at its spaces: on one line
+       "Variance reduction" is 179 px, and a box that wide carried round
+       an orbit reaches into a column at one side and through a neighbour's
+       ring on the way */
+    nameWidth: 96,
     column: { width: 296, gap: 32 },
     /* the focused view. The camera lands every angle's disc on one centre
        and one radius, high in the column left of the pane (`pane` is where
@@ -288,18 +303,24 @@
        is also the order their blocks are read in, down the left column and
        then the right.
        Each planet's bearing on its orbit (degrees, 0 = right, counter-
-       clockwise) and the side its name stands on were placed by hand: the
-       left column's planets on the left of the floor, the right column's on
-       the right, every name on clear paper. The test refuses a placement
-       that is not, and one that lists a right-column angle before a
-       left-column one: the blocks would then be read in another order than
-       the orbits (`test_study_a_lists_every_experiment_beside_its_map`). */
+       clockwise) is where it stands at rest, before the turn begins and
+       for a reader who has asked for no motion: five bearings 72° apart,
+       so the planets keep as far from one another as five can, started
+       where the left column's three are left of the floor and the right
+       column's two are right of it. `side` is where its name stands, and
+       stays, through the turn: below every planet, because a name beside
+       one would reach a column when its planet is at that side of its
+       orbit. The test walks the whole turn and refuses a placement in
+       which anything touches (`test_nothing_overlaps_at_any_moment_of_the_turn`),
+       and one that lists a right-column angle before a left-column one:
+       the blocks would then be read in another order than the orbits
+       (`test_study_a_lists_every_experiment_beside_its_map`). */
     place: [
-      { id: 'deepcfr', bearing: 125, side: 'above', column: 'left' },
-      { id: 'capacity', bearing: 190, side: 'below', column: 'left' },
-      { id: 'regret', bearing: 250, side: 'below', column: 'left' },
-      { id: 'sampling', bearing: 35, side: 'above', column: 'right' },
-      { id: 'variance', bearing: 310, side: 'below', column: 'right' },
+      { id: 'deepcfr', bearing: 110, side: 'below', column: 'left' },
+      { id: 'capacity', bearing: 182, side: 'below', column: 'left' },
+      { id: 'regret', bearing: 254, side: 'below', column: 'left' },
+      { id: 'sampling', bearing: 38, side: 'below', column: 'right' },
+      { id: 'variance', bearing: 326, side: 'below', column: 'right' },
     ],
   };
 
@@ -310,8 +331,11 @@
    * 'angle', x, y, r, ring, orbit, moons: [{ id, x, y, r, status }] }`
    * (`ring` is the radius its moons sit at). A label is a placed block `{
    * id, kind, x, y, w, h, lines, owns, side }` of one of three kinds: a
-   * 'planet' name beside its planet, a 'column' block for an angle (in the
-   * planets' order), and the 'sun' label, last.
+   * 'planet' name beside its planet (its one line carries `parts`, the
+   * name as broken at `A.nameWidth`), a 'column' block for an angle (in
+   * the planets' order), and the 'sun' label, last. This is the resting
+   * pose: where the turn starts and what stands still under reduced
+   * motion. `poseA` gives the planets and their names at any other moment.
    */
   function layoutA(map) {
     const { sun } = A;
@@ -336,7 +360,8 @@
       });
       bodies.push({ id: p.id, kind: 'angle', x, y, r, ring, orbit: k, moons });
 
-      const b = block(`planet:${p.id}`, [{ text: angle.name, role: 'planet' }]);
+      const type = TYPE.planet;
+      const b = block(`planet:${p.id}`, [{ text: angle.name, parts: wrap(angle.name, type.px, type.face, type.weight, A.nameWidth), role: 'planet' }]);
       const reach = ring + A.moon.r + A.nameGap;
       const pos = {
         right: { x: x + reach, y: y - b.h / 2 },
@@ -356,6 +381,57 @@
     return { layout: 'A', width: A.width, height: A.height, sun, orbits, bodies, labels: [...names, ...blocks, sunLabel(map, sun, 'below')] };
   }
 
+  /* ------------------------------------------------ layout A, turning */
+
+  /**
+   * A point carried round a centre.
+   * In: `point` and `centre`, each `{ x, y }` in stage pixels; `degrees`,
+   * clockwise on the page, the way CSS's `rotate()` turns. Out: `{ x, y }`,
+   * the point after the turn, as far from the centre as before. It is the
+   * arithmetic of the `revolve` keyframes in orbit.css restated, so that
+   * `poseA` can say where a planet is without a browser.
+   */
+  function turned(point, centre, degrees) {
+    const t = (degrees * Math.PI) / 180;
+    const dx = point.x - centre.x;
+    const dy = point.y - centre.y;
+    return { x: centre.x + dx * Math.cos(t) - dy * Math.sin(t), y: centre.y + dx * Math.sin(t) + dy * Math.cos(t) };
+  }
+
+  /**
+   * Layout A at one moment of its turn.
+   * In: layout A's Scene and `degrees`, how far the planets have gone
+   * round the floor together since the resting pose, clockwise. Out: `{
+   * turn, bodies, names }`: `turn` is `degrees`; a body is `{ id, x, y, r,
+   * ring }`, its centre carried round the floor on its own orbit, its
+   * sizes unchanged; a name is `{ id, owns, x, y, w, h }`, the planet
+   * label's box moved by exactly what its planet moved, so it is upright
+   * and on the same side of its planet at every turn. The moons are not
+   * placed: each ring goes round its planet at a period of its own, so
+   * over time a ring covers every bearing, and a caller takes it as the
+   * whole circle of radius `ring`. The floor, its label and the side
+   * columns do not move and are read off the Scene.
+   *
+   * The page turns by CSS alone (orbit.css: one group of planets and one
+   * of names on the same keyframes, each name turned back about its
+   * planet); this function is the same motion as numbers. The overlap
+   * test walks it through a whole turn, and `orbit.js` asks it where a
+   * planet has got to when the camera has to fly there.
+   */
+  function poseA(scene, degrees) {
+    const moved = {};
+    const bodies = scene.bodies.map((b) => {
+      const at = turned(b, scene.sun, degrees);
+      moved[b.id] = { dx: at.x - b.x, dy: at.y - b.y };
+      return { id: b.id, x: at.x, y: at.y, r: b.r, ring: b.ring };
+    });
+    const names = scene.labels.filter((label) => label.kind === 'planet').map((label) => {
+      const { dx, dy } = moved[label.owns[0]];
+      return { id: label.id, owns: label.owns, x: label.x + dx, y: label.y + dy, w: label.w, h: label.h };
+    });
+    return { turn: degrees, bodies, names };
+  }
+
   /* ------------------------------------------------ layout A, focused */
 
   /**
@@ -365,7 +441,10 @@
    * pixels. `planet` is the angle's body where the camera lands it, `{ x,
    * y, r, ring, moons: [{ id, x, y, r, status }] }`, every length scaled
    * by the same factor the camera uses (`A.focus.r` over the body's own
-   * radius), so an angle with fewer tests has larger dots. `back` is the
+   * radius), so an angle with fewer tests has larger dots. The dots are
+   * given where they stand at rest; on the page the ring is wherever its
+   * turn was stopped, so a caller that needs clear paper takes the whole
+   * circle of radius `ring`. `back` is the
    * box of the link back to the whole map, with its words. `contents` is
    * the list of the angle's tests under the planet, `{ x, y, w, h, head:
    * { text, h }, items: [{ id, title, parts, status, dy, h, w }] }`: each
@@ -553,5 +632,5 @@
     return { layout: 'B', width: B.width, height: B.height, sun, orbits: monthRings(span), bodies, labels: [...labels, sunLabel(map, sun, 'above')] };
   }
 
-  return { layoutA, layoutB, focusA, currentSection, textWidth, wrap, statusWord, testsOf, when, TYPE, FOCUS_A: A.focus };
+  return { layoutA, layoutB, poseA, turned, focusA, currentSection, textWidth, wrap, statusWord, testsOf, when, TYPE, FOCUS_A: A.focus };
 });

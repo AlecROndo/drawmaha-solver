@@ -9,11 +9,14 @@
  * them in step with one piece of state, the URL's hash:
  *
  *   the sky    an SVG whose single group, the world, holds orbits, the floor
- *              and the bodies. The camera is that group's transform.
+ *              and the bodies. The camera is that group's transform. In
+ *              study A the planets are in a group of their own inside it,
+ *              the system, which orbit.css turns about the floor at rest.
  *   the words  HTML over the sky, moved by the same camera: a name beside
  *              each planet (A), a block per angle in the two side columns
  *              and the floor's value, one element per line at the offsets
- *              the layout computed.
+ *              the layout computed. A's names are in a group that turns
+ *              with the system, each turned back so it stays upright.
  *   the focus  what the camera lands on: what is written on the planet, and
  *              the reading pane beside it, which holds each experiment's
  *              method, result, charts, argument and references. In study
@@ -264,22 +267,43 @@
 
   /* ----------------------------------------------------------- the drawing */
 
-  /** A gentle arc between two points, bowed `bow` px to one side: an SVG path `d`. */
-  function arc(a, b, bow) {
+  /**
+   * A gentle arc between two points, bowed to one side: an SVG path `d`.
+   * In: the two ends `{ x, y }`; `bow`, how far the curve's control point
+   * stands off the straight line, in px; and optionally `from`, a point
+   * `{ x, y }` to bow away from. Out: a quadratic, `M a Q c b`. Without
+   * `from` the bow is to the left of the way from `a` to `b`, which is
+   * what study B draws. Study A gives the floor: its arcs turn with the
+   * planets while the floor's label stays put, so an arc bowed toward the
+   * floor would sweep through that label once a turn.
+   */
+  function arc(a, b, bow, from) {
     const mx = (a.x + b.x) / 2;
     const my = (a.y + b.y) / 2;
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const nx = -(b.y - a.y) / len;
-    const ny = (b.x - a.x) / len;
+    let nx = -(b.y - a.y) / len;
+    let ny = (b.x - a.x) / len;
+    if (from && nx * (mx - from.x) + ny * (my - from.y) < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
     return `M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${(mx + nx * bow).toFixed(1)},${(my + ny * bow).toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
   }
 
   /**
    * The world of study A as SVG markup.
    * In: layout A's Scene. Out: the inside of the world group: the
-   * orbits, the dashed arcs between angles where one fed another (hidden
-   * until a planet is hot), the floor, and a link per angle holding its
-   * disc and its ring of moons.
+   * orbits and the floor, then the system, one group holding the dashed
+   * arcs between angles where one fed another (hidden until a planet is
+   * hot) and a link per angle with its disc and its ring of moons. The
+   * system is what orbit.css turns about the floor at rest, so its origin
+   * is the floor and everything that has to go round together is inside
+   * it: a planet, its moons, and the arcs, which therefore join the
+   * planets wherever the turn has carried them. The orbits and the floor
+   * look the same turned and stay outside. A planet's moons are in two
+   * nested groups about its centre: `.dots`, which goes round at rest at
+   * a period set by `--orbit` (the planet's orbit, innermost 0), and
+   * inside it `.moons`, which spins while the planet is pointed at.
    */
   function worldA(scene) {
     const { sun } = scene;
@@ -291,18 +315,19 @@
     }));
     const feeds = [...pairs].map((pair) => {
       const [from, to] = pair.split('>');
-      return `<path class="edge fed" data-ends="${from} ${to}" d="${arc(at[from], at[to], 34)}"/>`;
+      return `<path class="edge fed" data-ends="${from} ${to}" d="${arc(at[from], at[to], 34, sun)}"/>`;
     });
     const bodies = scene.bodies.map((b) => {
       const angle = angleById(b.id);
+      const about = `transform-origin:${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;
       const moons = b.moons.map((m) => `<circle class="moon ${m.status}" data-test="${m.id}" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${m.r}"><title>${esc(testById(m.id).title)}</title></circle>`);
       return `<a class="body" href="#${b.id}" data-id="${b.id}" aria-label="${esc(`${angle.name}: ${angle.question}. ${b.moons.length} experiments.`)}">
         <circle class="moon-ring" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.ring.toFixed(1)}"/>
         <circle class="disc" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.r}"/>
-        <g class="moons" style="transform-origin:${b.x.toFixed(1)}px ${b.y.toFixed(1)}px">${moons.join('')}</g>
+        <g class="dots" style="${about};--orbit:${b.orbit}"><g class="moons" style="${about}">${moons.join('')}</g></g>
       </a>`;
     });
-    return [...orbits, ...feeds, sunMarkup(sun), ...bodies].join('');
+    return `${orbits.join('')}${sunMarkup(sun)}<g class="system" style="transform-origin:${sun.x}px ${sun.y}px">${feeds.join('')}${bodies.join('')}</g>`;
   }
 
   /**
@@ -350,13 +375,22 @@
    * in the sky, which says the name, the question and the count, and Tab
    * then goes through the rows without stopping at a name
    * (`test_study_a_gives_the_keyboard_one_stop_per_area`). They are still
-   * links to a screen reader, which lists each angle three times. Sizes
+   * links to a screen reader, which lists each angle three times. In A the
+   * planets' names go round with their planets: they are written last,
+   * inside one `.turn`, a point at the floor that orbit.css turns as it
+   * turns the system; each is in an `.upright`, a point at its planet's
+   * centre that is turned back by as much, so the name keeps its place
+   * under its planet and its words stay level. The three offsets (the
+   * floor, the planet from the floor, the name from the planet) add up to
+   * the place the layout gave the name. Sizes
    * come from the Scene, so what is painted is what the overlap test
    * measured: a row is as tall as the layout made it, and a title the
    * layout wrapped is printed as those same lines with a break between
    * them, never left for the browser to wrap.
    */
   function wordsMarkup(scene) {
+    const { sun } = scene;
+    const turning = [];
     const out = scene.labels.map((label) => {
       const id = label.id.replace(/^(planet|column):/, '');
       const lines = label.lines.map((line) => {
@@ -368,13 +402,19 @@
           return `<a class="name" href="#${id}" data-id="${id}" tabindex="-1" style="${style}">${esc(line.text)}</a>`;
         }
         const cls = { name: 'name', planet: 'name', question: 'question', sun: 'floor-value', sunNote: 'floor-note' }[line.role];
-        return `<span class="${cls}" style="${style}">${esc(line.text)}</span>`;
+        return `<span class="${cls}" style="${style}">${(line.parts || [line.text]).map(esc).join('<br>')}</span>`;
       });
+      if (label.kind === 'planet') {
+        const body = scene.bodies.find((b) => b.id === id);
+        const box = `left:${(label.x - body.x).toFixed(2)}px;top:${(label.y - body.y).toFixed(2)}px;width:${label.w}px;height:${label.h}px`;
+        turning.push(`<div class="upright" style="left:${(body.x - sun.x).toFixed(2)}px;top:${(body.y - sun.y).toFixed(2)}px"><a class="label planet-name side-${label.side}" href="#${id}" data-id="${id}" tabindex="-1" style="${box}">${lines.join('')}</a></div>`);
+        return '';
+      }
       const box = `left:${label.x}px;top:${label.y}px;width:${label.w}px;height:${label.h}px`;
       if (label.kind === 'sun') return `<div class="label sun-label" style="${box}">${lines.join('')}</div>`;
-      if (label.kind === 'planet') return `<a class="label planet-name side-${label.side}" href="#${id}" data-id="${id}" tabindex="-1" style="${box}">${lines.join('')}</a>`;
       return `<div class="label column" data-angle="${id}" style="${box}">${lines.join('')}</div>`;
     });
+    if (turning.length) out.push(`<div class="turn" style="left:${sun.x}px;top:${sun.y}px">${turning.join('')}</div>`);
     if (scene.layout === 'B') {
       scene.orbits.filter((o) => o.label).forEach((o) => out.push(`<span class="ring-label" style="left:${scene.sun.x}px;top:${(scene.sun.y - o.r).toFixed(1)}px">${o.label}</span>`));
     }
@@ -405,6 +445,8 @@
       <div class="focus"></div>
     </div>`;
     const world = stage.querySelector('.world');
+    /* study A's planets, the group orbit.css turns about the floor; B has none */
+    const system = stage.querySelector('.system');
     const words = stage.querySelector('.words');
     const focus = stage.querySelector('.focus');
     const all = (selector) => [...stage.querySelectorAll(selector)];
@@ -501,16 +543,59 @@
     }
 
     /**
+     * How far study A's planets have gone round the floor, as painted.
+     * Out: degrees clockwise from the resting pose, in (-180, 180]; 0 in
+     * study B, and in A under reduced motion, where nothing turns. Read
+     * off the system's computed transform, a rotation about the floor, so
+     * it is the turn the reader is looking at whatever the period is and
+     * however long the turn has been paused. One style read, made when a
+     * route needs it and never per frame.
+     */
+    function turnNow() {
+      if (!system) return 0;
+      const m = new DOMMatrixReadOnly(getComputedStyle(system).transform);
+      return (Math.atan2(m.b, m.a) * 180) / Math.PI;
+    }
+
+    /**
+     * Where a body is on the stage at this moment.
+     * In: a body's id. Out: `{ x, y, r }` in stage pixels: in B, and in A
+     * with nothing turning, its place in the Scene; in A at rest, where
+     * the turn has carried it (`poseA` in `layout.js`, at `turnNow`). The
+     * camera aims here, so a flight starts from the planet the reader
+     * pressed and not from where it stood when the page opened.
+     */
+    function whereNow(id) {
+      return layout === 'A' ? L.poseA(scene, turnNow()).bodies.find((b) => b.id === id) : bodyAt[id];
+    }
+
+    /**
      * Point the camera.
      * In: a CSS transform, or '' for the whole map. The world and the words
      * over it take the same one, on the same timing (orbit.css), so a label
      * keeps its place beside its planet at every frame of a flight. Setting
      * either without the other is what made the labels sit still while the
      * map moved under them.
+     *
+     * It also keeps `away` on the stage for as long as the camera is
+     * anywhere but home: from the moment it is sent to a body until the
+     * flight back has landed (at once where no flight runs: reduced
+     * motion). orbit.css needs to know, because a stroke told to keep its
+     * width under the camera is repainted by the browser on every frame
+     * the system turns, and is only needed while the camera's scale is
+     * not 1.
      */
     function aim(transform) {
       world.style.transform = transform;
       words.style.transform = transform;
+      if (transform) {
+        stage.classList.add('away');
+        return;
+      }
+      const home = () => { if (!world.style.transform) stage.classList.remove('away'); };
+      const flight = world.getAnimations().find((a) => a.transitionProperty === 'transform');
+      if (flight) flight.finished.then(home, () => {});
+      else home();
     }
 
     /**
@@ -591,6 +676,12 @@
      * focus point at the focus radius, writes the focus scene, and when
      * flying between two bodies holds the pane back until the camera has
      * arrived; a later call supersedes an earlier one's timer by `seq`.
+     * In study A the planets are turning until this runs: the body is
+     * taken where the turn has carried it (`whereNow`), and from the
+     * moment the stage is `zoomed` the turn is held there by orbit.css, so
+     * the camera, the focused planet and its ring of moons stay put until
+     * the reader returns to the whole map, where the turn goes on from the
+     * same pose.
      */
     function route(cut = false) {
       /* a link to a fragment fires both hashchange and popstate; the second call has nothing to do */
@@ -624,8 +715,10 @@
         }
         return;
       }
+      /* read before anything that is hot is cleared: the turn is paused while the stage is `lit` or `zoomed` (orbit.css),
+         and a style read between `lit` going and `zoomed` arriving would let it run on from under the camera */
+      const body = whereNow(want.body);
       setHot(null);
-      const body = bodyAt[want.body];
       const scale = f.r / body.r;
       aim(`translate(${(f.x - scale * body.x).toFixed(2)}px, ${(f.y - scale * body.y).toFixed(2)}px) scale(${scale.toFixed(4)})`);
       const flying = stage.classList.contains('zoomed') && focusedId !== want.body;

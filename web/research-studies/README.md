@@ -71,7 +71,7 @@ graded mark).
   them (name, date, result). A title too long for the column is wrapped by
   the layout and printed as wrapped, so a row is as tall as the box the
   overlap test was given. Each planet keeps
-  its name beside it so a block and its planet can be matched by eye, and
+  its name under it so a block and its planet can be matched by eye, and
   pointing at a row lights its planet and its own dot on the planet's ring.
   A row or a block's name is a link: it opens that angle, a row on its
   test's section of the pane. For Tab an angle is one stop, its planet: the name
@@ -93,9 +93,13 @@ graded mark).
   its own ring's line, and in the focused view the back link, B's lineage
   and the reading pane.
 - Every angle states its question and names its tests at rest, on the diagram.
+- A turns at rest (Alec, 2026-12-23: it "feels a bit static right now
+  unless i click something"): the planets go round the floor together and
+  each planet's moons go round it. "Study A's resting turn" below says what
+  moves, why the planets move as one, and where the periods are.
 - A pointer makes a body answer: it swells and settles, the rest recedes, and
-  its connections draw themselves. In A a planet's moons revolve while it is
-  pointed at.
+  its connections draw themselves. In A the turn holds still for as long as
+  anything is pointed at, and the pointed-at planet's moons spin faster.
 - A click is a link: the camera flies to the body over 700 ms and the reading
   pane arrives as it lands. The labels ride the camera: they take the same
   transform as the planets, so each stays beside its own planet through
@@ -175,6 +179,100 @@ The contents list is the live research page's rail and behaves as it does:
   with no arXiv listing and a `url`, a link named for what it opens
   ("PDF").
 
+## Study A's resting turn
+
+At rest the map moves, slowly and without stopping: the five planets go
+round the floor, clockwise, and each planet's ring of moons goes round its
+planet. Nothing else moves: the floor, its label and the two side columns
+stand still.
+
+- **The planets go round as one arrangement**, all on one period, keeping
+  their bearings to one another. Each at a speed of its own was ruled out by
+  the room. A planet with its ring of moons reaches 37 to 46 px from its
+  centre, so two on neighbouring orbits can only pass if the orbits are as
+  far apart as the two reaches together, 74 to 83 px; the four gaps come
+  to 319 px. The first orbit cannot be inside 128 px (below), and the last
+  cannot be outside 227: there are 268 px from the floor to 16 px short of
+  a side column, less the outermost planet's own 41.5. That is 98 px of
+  room for 319. Two groups at two speeds do not fit either: the one gap
+  between the groups takes 74 px and more of the 98, and the rest cannot
+  hold a group's own orbits and names. Turning together, two planets are
+  never nearer than they are at rest.
+- **The orbits are sized for the whole turn** (`A.orbit` in `layout.js`:
+  134 px and 22 px apart, where they were 100 and 38). The innermost has to
+  carry its planet round the floor's label, whose far corner is 83 px from
+  the floor, and the outermost has to keep its ring 16 px out of both
+  columns. They stop short of both limits by enough for any one area to
+  take one more experiment (a ring 4.5 px wider) and still clear the turn.
+- **A name stands under its planet and stays there**, upright, at every
+  frame: it is not on a side of its own any more. Beside a planet it would
+  reach into a column when the planet is at that side of its orbit. For the
+  same reason a name wider than `A.nameWidth` (96 px) is set on two lines:
+  "Variance reduction" on one line is 179 px, and a search over orbit
+  radii and orders found no arrangement of five evenly spaced planets with
+  one-line names that clears a whole turn.
+- **The five bearings are 72° apart** (`A.place`), started where the left
+  column's three planets are left of the floor and the right column's two
+  right of it. That pose is where the turn begins, what a reader who asked
+  for no motion sees, and what `layoutA` returns.
+- **Each ring of moons has a period of its own**, the innermost planet's
+  the shortest, so no two rings keep step.
+- **The periods are three tokens at the top of `orbit.css`**, and nowhere
+  else: `--t-system` (360 s, the planets' turn), `--t-dots` (64 s, the
+  innermost ring) and `--t-dots-step` (8 s more for each planet further
+  out: 64, 72, 80, 88 and 96 s). At these the outermost planet moves about
+  4 px a second and a moon about 3. The test names the tokens and not their
+  values (`SLOW_ON_PURPOSE`), so tuning a period is one edit. The pointed-at
+  ring's own 16 s is in the pointer's block at the foot of the sheet.
+- **The pointer wins.** While anything is hot (the stage is `lit`: a
+  pointer or the keyboard on a planet, a name or a row) the turn is paused
+  where it is, so a target holds still and the dashed arcs, which are drawn
+  inside the turning group, join the planets where they are. It is paused
+  and not removed, so it goes on from the same pose. An arc bows away from
+  the floor, so at no moment of the turn does one run through the floor's
+  label.
+- **The camera flies from where the planet is.** `route` reads how far the
+  system has turned off what is painted (`turnNow`), asks `poseA` in
+  `layout.js` where that puts the planet, and aims there. The stage is
+  `zoomed` from that moment and the turn stays paused, so the focused
+  planet and its ring, with the current experiment's dot marked, hold
+  still until the reader returns to the whole map, where the turn goes on.
+  A deep link arrives before the turn has begun, focused on the resting
+  pose.
+- **How it is built.** In the sky the planets and the arcs are one group,
+  `.system`, turned about the floor by a CSS animation; a planet's moons
+  are in `.dots`, turned about the planet. In the words the names are in
+  `.turn`, which takes the system's own declaration, and each is in an
+  `.upright` turned back by as much about its planet's centre, which is
+  what keeps it level. No script moves anything: the only script is the
+  one style read when the camera needs the turn.
+- **What it costs.** Only `transform` is animated, and Chrome runs such an
+  animation on the compositor, with two exceptions that both applied here
+  and are both worked around. One: a group that holds a stroke told to
+  keep its width under the camera (`vector-effect: non-scaling-stroke`),
+  which the disc, the moons, the ring and the arcs all are. The strokes
+  only need that while the camera's scale is not 1, so `aim` keeps `away`
+  on the stage from the moment the camera leaves until its flight home
+  lands, and the sheet lets the strokes go whenever the stage is not
+  `away`. Two: an SVG whose `zoom` is not 1, which the sky's was on any
+  window narrower than the scene; `.sky` now undoes the stage's zoom and
+  takes the same scale through its viewBox. With either in place the turn
+  restyled, laid out and repainted the sky sixty times a second; traced in
+  headless Chrome 159 (2026-12-23) with neither, three seconds of the turn
+  ask the main thread for no style, layout or paint, at 1440 px and at
+  1000. A hidden tab draws no frames. The site's chip in the top bar
+  redraws from script on every frame regardless; that is its own cost and
+  was kept out of the trace. Other browsers were not traced.
+- **Under reduced motion nothing is declared**, so nothing runs: the map
+  stands in the resting pose.
+
+What is not solved: a dashed arc ends at a planet's centre, and the name
+under that planet lies in a different direction from it, seen from the
+other planet, at each moment of the turn. So for part of the turn an arc
+runs behind the name of a planet it ends at, as an orbit's line does. It
+did in the fixed pose too (capacity's arc to regret ran behind "Network
+capacity").
+
 ## The charts
 
 `charts.js` turns one figure record into SVG and nothing else: no DOM, no
@@ -226,7 +324,7 @@ for every figure in the content map.
 | File | Owns |
 |---|---|
 | `content-map.js` | the data, **generated** by `scripts/site/make_research_map.py` and never edited: five angles, 13 tests. An angle's `name`, `question` and `blurb`; a test's `title` (the short row on the map), `method` (its full name, the pane's heading), `what`, `result`, `status` (WIN, NULL, NEGATIVE or SETTLED), `date`, `seeds`, `stats` (up to three numbers, each with a label), `figures` (one to three charts: kind, axes, series, the files they were read from), `why` (up to two paragraphs), `cites` (each with an `arxiv` identifier or a `url`), `from` (what it follows) and a `headline`, the one line that states the result, which the pane prints over it. |
-| `layout.js` | where everything sits. Pure geometry, no DOM; returns a Scene of bodies and label boxes in stage pixels for either study. |
+| `layout.js` | where everything sits. Pure geometry, no DOM; returns a Scene of bodies and label boxes in stage pixels for either study, and for A the same arrangement at any moment of its turn (`poseA`). |
 | `charts.js` | one figure as SVG. Pure like the layout: a figure record in; a Chart (every mark and label as numbers) or the SVG string out. |
 | `orbit.js` | draws a Scene, moves the camera, writes the reading pane (through `charts.js` for its figures), follows the hash. |
 | `orbit.css` | the stage and its motion, the reading pane and the charts' colours, on top of `/theme.css`. |
@@ -237,8 +335,13 @@ for every figure in the content map.
 
 - **Where a planet or its words sit**: `A.place` and `B.place` in `layout.js`
   (per angle: a bearing, the column its block stands in and, in A, the side
-  of the planet its name stands on). An angle the content map holds and
-  `A.place` does not is refused by name. Sizes of type are `TYPE` there;
+  of the planet its name stands on). In A the bearing is the resting pose
+  the turn starts from, and a placement has to be clear for the whole turn;
+  the orbits' radii are `A.orbit` and the width a name is broken at is
+  `A.nameWidth`. An angle the content map holds and
+  `A.place` does not is refused by name.
+- **How fast A turns**: `--t-system`, `--t-dots` and `--t-dots-step` at the
+  top of `orbit.css`. Sizes of type are `TYPE` there;
   planet sizes are `12 + 4.5 × tests` (A) and `B.radius` by status (B). B's
   rings are read off the tests' dates.
 - **Where the camera lands**: `A.focus` in `layout.js` for study A, with the
@@ -256,7 +359,12 @@ for every figure in the content map.
 `charts.js` under Node and fails if any label touches another label or
 another body (a moon included), if a line is wider than its box, if the floor
 is not smaller than every planet, or if a chart is malformed, leaves a series
-undrawn or sets one piece of text on another. A longer title or a busier
+undrawn or sets one piece of text on another. For study A the overlap rule is
+held through the whole turn and not at one pose
+(`test_nothing_overlaps_at_any_moment_of_the_turn`): `poseA` is walked every
+quarter of a degree, a ring of moons is taken as the whole circle it sweeps,
+and a name is held 8 px clear of every other name, every planet out to its
+moons, the floor, the floor's label and both columns. A longer title or a busier
 figure that no longer fits fails there, by name, before a browser is opened.
 
 That check is as good as `textWidth` in `layout.js`, an estimate of each
@@ -274,9 +382,10 @@ were not measured, and a line may run past the box the test checked.
 ## Motion, against `web/DESIGN.md`
 
 The study's sheet is not on the enforced list. It follows the standard, and
-`tests/test_research_studies.py` holds it to that, with three named pieces of
-explanatory motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there).
-The charts do not move:
+`tests/test_research_studies.py` holds it to that, with four named pieces of
+motion that run past the chrome's 300 ms (`SLOW_ON_PURPOSE` there): three
+that say where you are and where you went, and the map's own turn. The
+charts do not move:
 
 - the camera runs 700 ms on `--ease-in-out`: it is a thing moving while on
   screen, and it says where you went. The labels' transform runs on the same
@@ -285,7 +394,15 @@ The charts do not move:
 - the reading pane's fade is delayed 540 ms, so it arrives as the camera lands
   and not over a planet still in flight;
 - a hovered planet's moons revolve at a constant 16 s a turn, on `linear`,
-  for as long as it is pointed at.
+  for as long as it is pointed at. The spin is held between visits and not
+  removed, so the moons stay where the pointer left them;
+- study A's resting turn ("Study A's resting turn" above): constant, so
+  `linear`; `transform` only; minutes long on purpose, because it is the
+  map being a system of orbits and not an answer to anything the reader
+  did. It is declared only under `prefers-reduced-motion: no-preference`,
+  and `test_the_map_turns_at_rest_only_where_motion_is_welcome`,
+  `test_the_turn_stops_for_a_pointer_and_for_an_open_area` and
+  `test_the_turn_is_left_to_the_compositor` hold how.
 
 `--spring`, the one curve the sheet owns, is the hover's overshoot (280 ms):
 the brief is a planet that bobbles, and no theme token overshoots. Everything
@@ -297,7 +414,8 @@ section is the theme's `scroll-behavior`, smooth and cut under reduced
 motion; this sheet adds no motion for the contents list.
 
 Hover transforms are gated behind `(hover: hover) and (pointer: fine)`. Under
-reduced motion the camera cuts, nothing revolves and nothing overshoots.
+reduced motion the camera cuts, nothing turns or revolves and nothing
+overshoots.
 
 ## Looking at it locally
 
