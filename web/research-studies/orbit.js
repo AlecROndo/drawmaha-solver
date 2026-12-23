@@ -300,11 +300,13 @@
    * set on the rings as well. In A a block's name and a planet's name are
    * links to the angle, and a row is a link to its test, which opens the
    * angle with that test's row open. Both names are `tabindex="-1"`: a
-   * pointer can press them, but the keyboard's one stop for an angle is its
-   * planet in the sky, which says the name, the question and the count, and
-   * Tab then goes through the 27 rows without meeting each name again
-   * (`test_study_a_gives_the_keyboard_one_stop_per_area`). Sizes come from
-   * the Scene, so what is painted is what the overlap test measured.
+   * pointer can press them, but Tab's one stop for an angle is its planet
+   * in the sky, which says the name, the question and the count, and Tab
+   * then goes through the 27 rows without stopping at a name
+   * (`test_study_a_gives_the_keyboard_one_stop_per_area`). They are still
+   * links to a screen reader, which lists each angle three times. Sizes
+   * come from the Scene, so what is painted is what the overlap test
+   * measured.
    */
   function wordsMarkup(scene) {
     const out = scene.labels.map((label) => {

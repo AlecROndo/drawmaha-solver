@@ -429,7 +429,14 @@ def test_study_a_gives_the_keyboard_one_stop_per_area() -> None:
     rows. The planet is the stop (its spoken name carries the name, the
     question and the count); the two names are `tabindex="-1"`, which a
     pointer can still press. A row is the only link to its experiment and
-    stays in the order.
+    stays in the order. This is the tab order at rest and nothing more: the
+    names are still links to a screen reader, and what `fence` does once
+    the stage is zoomed needs a document, which Node does not have.
+
+    The two names are also where two of `PRESSABLES` land: `.planet-name`
+    is the link beside the planet and `.label a.name` the one at the head
+    of the block. Each class is read off the markup here, so a press rule
+    cannot be left styling a class that is no longer written.
     """
     data = _content_map()
     written = _written_markup()
@@ -439,6 +446,12 @@ def test_study_a_gives_the_keyboard_one_stop_per_area() -> None:
         assert len(mine) == 2, f"{angle['id']} has {len(mine)} name links among the words, not the two it is drawn with"
         for a in mine:
             assert 'tabindex="-1"' in a, f"a name link to {angle['id']} is a second tab stop for it: {a}"
+        assert sum(bool(re.search(r'class="label planet-name[ "]', a)) for a in mine) == 1, (
+            f"{angle['id']} has no `.planet-name` link beside its planet, the class its press is written for: {mine}"
+        )
+        assert sum('class="name"' in a for a in mine) == 1, (
+            f"{angle['id']}'s block has no `a.name` link at its head, the class its press is written for: {mine}"
+        )
         (planet,) = re.findall(rf'<a\b[^>]*href="#{angle["id"]}"[^>]*>', written["A sky"])
         assert "tabindex" not in planet, f"{angle['id']}'s planet is out of the tab order at rest: {planet}"
     rows = [a for a in links if 'class="row"' in a]

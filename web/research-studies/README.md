@@ -44,10 +44,12 @@ reader sees for it.
   its name beside it so a block and its planet can be matched by eye, and
   pointing at a row lights its planet and its own dot on the planet's ring.
   A row or a block's name is a link: it opens that angle, a row with its
-  test already open. For the keyboard an angle is one stop, its planet:
-  the name beside the planet and the name at the head of its block are
-  links a pointer can press and Tab passes over, so the 27 rows follow the
-  seven planets with no name said twice.
+  test already open. For Tab an angle is one stop, its planet: the name
+  beside the planet and the name at the head of its block are links a
+  pointer can press and Tab passes over, so Tab goes from the seven
+  planets on through the 27 rows without stopping at a name. That is the
+  tab order only: both names are still links to a screen reader, whose
+  list of links has each angle three times.
 - In A the two levels read apart by fill: a research area is a pale disc with
   an edge, and the experiments that belong to it are the solid dots on the
   ring around it, coloured by result. Ink on both made an area and a
