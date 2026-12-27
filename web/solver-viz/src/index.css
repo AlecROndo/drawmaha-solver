@@ -1,9 +1,14 @@
 /*
- * The range explorer's own sheet, on top of the paper theme (theme.css): the
- * tool in three columns — 248 px of controls at left (the hand so far, the
- * filters, the deck), the matrix in the fluid centre, 272 px of figures at
- * right (the selected region, this spot, the ribbon, the plane, the ledger,
- * the strategy) — and every figure inside it.
+ * The range explorer's own sheet, on top of the paper theme (theme.css),
+ * for one tool drawn two ways. On /solver it is held inside the window —
+ * the hand so far and the deck at left, the matrix in the centre, every
+ * figure at once at right ("the one-window page", near the foot of this
+ * file). On /rung3's Learn tab, a tab of a page that scrolls, mini-drawmaha
+ * is the same panels in three scrolling columns: 248 px of controls at left
+ * (the hand so far, the filters, the deck), the matrix in the fluid centre,
+ * 272 px of figures at right (the selected region, this spot, the ribbon,
+ * the plane, the ledger, the strategy). Every figure inside either is
+ * styled here once.
  *
  * The action colours are GTO Wizard's convention shifted to the chip's
  * palette: bet / pot in the oxblood, call in the green, check and fold in
@@ -17,7 +22,8 @@
  * /rung3's Learn tab imports this sheet with the view, so it sits beside
  * rung3-viz's sheet and the theme on every tab of that page:
  * tests/test_ui_standard.py holds the two sheets to no selector in common
- * but `:root`, and this one reaches the shared chrome only under `body.wide`.
+ * but `:root`, and this one reaches the shared chrome only under `body.wide`
+ * or `body.rx-fit`, classes a page sets on purpose.
  * The theme owns the segmented control (`.seg`), the radio list (`.radios`),
  * the hairline table (`table.hair`) and the buttons; this sheet styles its
  * own uses of them through its own classes.
@@ -31,7 +37,9 @@
    two 250 px columns does not fit it without the cells shrinking past
    legibility. The top bar and the footer widen with it so the edges stay
    aligned. `body.wide` is set by this app on mount and by /rung3 only while
-   its Learn tab — the same view, imported from here — is showing. */
+   its Learn tab — the same view, imported from here — is showing. On
+   /solver the window is also locked to the tool, by `body.rx-fit`, which
+   this app alone sets ("the one-window page", below). */
 body.wide .top .wrap,
 body.wide main.wrap,
 body.wide footer .wrap {
@@ -47,21 +55,7 @@ body.wide footer .wrap {
   --rx-p: var(--act-bet);
 }
 
-/* ---------- the page head's controls ------------------------------------ */
-
-.rx-ctl {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rx-ctl-k {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
+/* ---------- the strategy select in the page's bar ------------------------- */
 
 .rx-select {
   appearance: none;
@@ -85,11 +79,6 @@ body.wide footer .wrap {
 .rx-select:disabled {
   color: var(--ink-3);
   cursor: default;
-}
-
-.rx-views {
-  margin-top: 0;
-  padding-top: 18px;
 }
 
 /* ---------- the tool: three columns -------------------------------------- */
@@ -1690,6 +1679,690 @@ body.wide footer .wrap {
   border-radius: 2px 2px 0 0;
 }
 
+/* ---------- the one-window page (ui/fit/) ----------------------------------
+
+   On /solver the tool is held inside the browser window: at left the hand
+   so far over the deck, in the centre the spot's head over the matrix, at
+   right every figure at once. `body.rx-fit` is set by this app alone, on
+   mount, and under the lock below it turns the page from a document that
+   scrolls into an application that does not: the root is a column the
+   height of the window, the top bar and a one-line footer take what they
+   need, and `main` — one bar of controls over the tool — takes the rest.
+
+   The lock holds from 1180 × 680 px up. Under that no arrangement of these
+   panels keeps a number legible, so the same markup stacks in one column,
+   the footer is the site's whole footer again and the page scrolls, as a
+   document should on a phone.
+
+   Inside the lock nothing has a fixed height. Every panel is a tile (a
+   heading over a body that takes the tile's box), the grid below divides
+   the window between tiles, the matrix's rows share its tile equally and
+   are drawn `dense` when that comes out short (Shell.tsx measures), and the
+   two drawings are told their tile's size and draw at it (Measured.tsx).
+   Two bodies scroll, each inside its own tile: the ledger, because its rows
+   open, and the hand so far, because it grows as it is played. */
+
+/* the bar: the page's name and its three choices on one line */
+.fit-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.fit-bar .fit-title {
+  margin-right: 8px;
+  font: 400 22px/1.1 var(--serif);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.fit-bar .rx-select {
+  min-width: 0;
+  width: 270px;
+  max-width: 100%;
+}
+
+.fit-bar .seg button {
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.fit-bar .fit-about-btn {
+  margin-left: auto;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* the sheet About opens, floated over the tool's top-right corner */
+.fit-about {
+  position: fixed;
+  top: 124px;
+  right: 24px;
+  z-index: 10;
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100dvh - 176px);
+  overflow-y: auto;
+  padding: 0 18px;
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.fit-about .sheet {
+  margin: 0;
+  border: 0;
+}
+
+/* the ring sits inside the box, whose scroll would cut one drawn outside it */
+.fit-about .sheet:focus-visible {
+  outline-offset: -2px;
+}
+
+.fit-notes {
+  margin: 0;
+}
+
+.fit-notes div {
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.fit-notes dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.fit-notes dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.fit-source {
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--rule);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* a grid header that filters: a press keeps its row or column */
+.axbtn {
+  text-align: left;
+  transition:
+    background 0.15s,
+    opacity 0.15s,
+    transform var(--t-press) var(--ease-out);
+}
+
+.axbtn:hover {
+  background: var(--paper-2);
+}
+
+.axbtn:active {
+  transform: scale(0.97);
+}
+
+.grid2 .ch.axbtn[aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.grid2 .rh.axbtn[aria-pressed='true'] {
+  box-shadow: inset -2px 0 0 var(--ink);
+}
+
+.grid2 .corner.axbtn {
+  color: var(--ink);
+}
+
+/* short rows: a cell is its share over its bar (the tint still names the action) */
+.grid2.dense .cell .dom {
+  display: none;
+}
+
+.grid2.dense .cell {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+/* and a row header is one line over its bar: a name too long for the line
+   is cut with an ellipsis (its `title` is the class in full) */
+.grid2.dense .rh {
+  gap: 3px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.grid2.dense .rh-top {
+  min-width: 0;
+}
+
+.grid2.dense .rh-top b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid2.dense .cell .pct {
+  font-size: 14px;
+}
+
+.grid2.dense .cell .cellmix {
+  margin-top: auto;
+}
+
+/* --- the tool, stacked: what a window too small for the lock gets -------- */
+
+.rx.rx-fit {
+  display: block;
+  margin-top: 16px;
+}
+
+.fit-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 0 28px;
+}
+
+.rx-fit .rx-sec {
+  margin: 0;
+}
+
+.rx-fit .rx-h {
+  flex: none;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+}
+
+.rx-fit .rx-h-aside b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.fit-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* the sentence under each panel is in the About sheet */
+.rx-fit .legend-line {
+  display: none;
+}
+
+/* a row header is its name, its share and its bar: the line of numbers the
+   scrolling page sets under them is the ledger's row for the same class,
+   which on this page is always beside the matrix. The bar never gives up
+   its height to a name that wraps */
+.rx-fit .grid2 .rh-nums {
+  display: none;
+}
+
+.rx-fit .grid2 .rh .mixbar {
+  flex: none;
+}
+
+.fit-wait {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.fit-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 0 28px;
+}
+
+.rx-fit .spothead {
+  flex: none;
+  padding-bottom: 10px;
+}
+
+.rx-fit .spothead .who {
+  margin-bottom: 8px;
+}
+
+.rx-fit .rx-status {
+  flex: none;
+  margin: 0 0 8px;
+}
+
+.rx-fit .handanswer {
+  flex: none;
+  margin: 0 0 10px;
+  padding: 6px 0;
+}
+
+.fit-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* the box a drawing is measured in: 240 px tall while stacked, the tile's
+   own room under the lock; the drawing is out of its flow, so the drawing's
+   size never feeds back into the box's */
+.measured {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 240px;
+}
+
+.measured > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.measured svg {
+  width: auto;
+  max-width: none;
+  height: auto;
+}
+
+.rx-fit .ribbon,
+.rx-fit .plane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rx-fit .ribbon .keys {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-bottom: 6px;
+}
+
+.rx-fit .ribbon .key {
+  padding: 3px 5px;
+}
+
+.rx-fit .rx-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 20px;
+}
+
+.rx-fit .rx-stats div {
+  padding: 5px 0;
+  font-size: 13px;
+}
+
+/* the last figure is the long one (a grade with its unit, a count of a
+   count) and takes the tile's full width */
+.rx-fit .rx-stats div:last-child {
+  grid-column: 1 / -1;
+}
+
+.rx-fit .rx-sel-name {
+  font-size: 18px;
+}
+
+.rx-fit .rx-ledger td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.rx-fit .rx-held {
+  margin-bottom: 8px;
+}
+
+/* stacked, the deck would otherwise be the window's width, and a tile that
+   wide sets its rank low enough to meet its own bar */
+.rx-fit .deckwrap {
+  max-width: 320px;
+}
+
+.fit-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 20px;
+  min-height: 0;
+}
+
+/* --- the lock ------------------------------------------------------------ */
+
+@media (min-width: 1180px) and (min-height: 680px) {
+  body.rx-fit {
+    overflow: hidden;
+  }
+
+  body.rx-fit #root {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  body.rx-fit .top .wrap,
+  body.rx-fit main.wrap,
+  body.rx-fit footer .wrap {
+    max-width: none;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  body.rx-fit main.wrap {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  /* the footer as one line: the project and its repository; the three
+     columns of doors are the top bar's nav while the window is locked */
+  body.rx-fit footer {
+    margin-top: 0;
+    padding: 0;
+  }
+
+  body.rx-fit footer .foot-cols {
+    display: none;
+  }
+
+  body.rx-fit footer .foot-line {
+    margin-top: 0;
+    padding: 7px 0;
+    border-top: 0;
+    font-size: 12px;
+  }
+
+  /* the hand and the deck, the matrix, the figures */
+  .rx.rx-fit {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: 250px minmax(0, 1fr) clamp(380px, 31vw, 480px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 14px 28px;
+    align-items: stretch;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 0 6px;
+  }
+
+  /* range vs range has no figures: the right column is the spot alone, narrow */
+  .rx.rx-fit.fit-vs {
+    grid-template-columns: 250px minmax(0, 1fr) 230px;
+  }
+
+  .fit-vs .rx-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rx-fit .fit-tile,
+  .rx-fit .fit-main {
+    margin: 0;
+  }
+
+  .rx-fit .fit-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .rx-fit .fit-hand {
+    flex: 1 1 auto;
+  }
+
+  .rx-fit .fit-left .fit-deck {
+    flex: none;
+  }
+
+  .rx-fit .fit-side {
+    display: grid;
+    grid-template-rows: auto minmax(0, 0.85fr) minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .measured {
+    height: auto;
+  }
+
+  .rx-fit .deckwrap {
+    max-width: none;
+  }
+
+  .rx-fit .deck.compact .dcard {
+    height: 34px;
+  }
+
+  .fit-body.scroll {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .rx-fit .rx-ledger thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+  }
+
+  /* the matrix: the header row takes what it needs, the classes share the rest */
+  .fit-stage .gridblock {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fit-stage .grid2 {
+    flex: 1 1 auto;
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .fit-stage .grid2 .cell {
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .fit-stage .grid2 .rh {
+    overflow: hidden;
+  }
+
+  /* the panes open over the matrix, not above it: nothing below moves */
+  .fit-stage .sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 12px 0;
+    overflow-y: auto;
+    background: var(--paper);
+  }
+
+  .fit-stage .drawblock {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fit-stage .drawb {
+    flex: 0 1 440px;
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .fit-stage .drawb .cell {
+    height: auto;
+    min-height: 0;
+  }
+
+  .fit-stage .throwhand {
+    flex: none;
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+
+  /* range vs range: the two maps take the stage's height; the full game's
+     filmstrip keeps a fixed foot under them */
+  .fit-stage .versus {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fit-stage .vs {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) 240px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 24px;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .fit-stage .vs .side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fit-stage .vs .heat {
+    flex: 0 1 520px;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .fit-stage .heat i {
+    aspect-ratio: auto;
+  }
+
+  .fit-stage .vs .mid {
+    gap: 6px;
+    padding-top: 0;
+    overflow: hidden;
+  }
+
+  .fit-stage .vs .mid .vsn {
+    font-size: 22px;
+  }
+
+  .fit-stage .vs .mid .eq {
+    gap: 4px;
+  }
+
+  .fit-stage .vs .mid .eq > b {
+    font-size: 32px;
+  }
+
+  .fit-stage .versus > .lbl {
+    flex: none;
+    margin: 12px 0 0;
+  }
+
+  .fit-stage .film {
+    flex: none;
+    margin-top: 8px;
+  }
+
+  .fit-stage .film .frame {
+    padding-top: 6px;
+  }
+
+  .fit-stage .film .frame .what {
+    margin-bottom: 4px;
+  }
+
+  .fit-stage .film .heat,
+  .fit-stage .film .throwbars {
+    grid-auto-rows: minmax(0, 1fr);
+    height: 64px;
+  }
+}
+
+/* a short window: the figures' row gets the larger share, and the path's
+   and the stats' rows tighten */
+@media (min-width: 1180px) and (min-height: 680px) and (max-height: 800px) {
+  .rx-fit .fit-side {
+    grid-template-rows: auto minmax(0, 1.25fr) minmax(0, 0.75fr);
+  }
+
+  .rx-fit .sofar .sf-step,
+  .rx-fit .sofar .branch,
+  .rx-fit .score-steps li {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .rx-fit .sofar .sf-board,
+  .rx-fit .score-board {
+    padding-bottom: 6px;
+  }
+
+  .rx-fit .rx-stats div {
+    padding: 3px 0;
+  }
+
+  .rx-fit .rx-held {
+    margin-bottom: 4px;
+  }
+
+  .fit-stage .film .heat,
+  .fit-stage .film .throwbars {
+    height: 44px;
+  }
+
+  .fit-stage .versus > .lbl {
+    margin-top: 6px;
+  }
+}
+
+/* a narrow window: the two side columns give the matrix what they can, and
+   its cells take a smaller figure */
+@media (min-width: 1180px) and (min-height: 680px) and (max-width: 1320px) {
+  .rx.rx-fit {
+    grid-template-columns: 228px minmax(0, 1fr) 350px;
+    column-gap: 20px;
+  }
+
+  .rx.rx-fit.fit-vs {
+    grid-template-columns: 228px minmax(0, 1fr) 210px;
+  }
+
+  .fit-stage .grid2 .cell {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+
+  .fit-stage .cell .pct {
+    font-size: 13px;
+  }
+}
+
 /* ---------- narrow --------------------------------------------------------- */
 
 @media (max-width: 1180px) {
@@ -1738,6 +2411,7 @@ body.wide footer .wrap {
   .lrow:active,
   .key:active,
   .dcard:active:not(:disabled),
+  .axbtn:active,
   .sofar .tok:active,
   .sofar .opt:active,
   .sofar .bp:active,

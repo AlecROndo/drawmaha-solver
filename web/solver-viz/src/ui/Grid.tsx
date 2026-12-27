@@ -23,8 +23,15 @@
  * the percentage in the corner is the number that carries over.
  *
  * The filters that keep whole rows or columns are `Filters.tsx`, in the
- * tool's left column; here a filtered-off row or column is dimmed. The
- * pinned cell is the one the ledger is open at. Columns are made-hand ×
+ * tool's left column; here a filtered-off row or column is dimmed. Where
+ * the page has no room for those two lists (the one-window layouts, `fit/`)
+ * the grid is handed `onRows` and `onCols` and its own headers become the
+ * filter: a press on a row or column header keeps that region, by the same
+ * rule as the checkbox (`toggled`), and the corner clears it. The headers
+ * already print each region's share, so the lists said nothing the grid did
+ * not. There the grid's rows also share whatever height the window leaves,
+ * and `dense` is the page telling the grid they came out short. The pinned
+ * cell is the one the ledger is open at. Columns are made-hand ×
  * draw composites on purpose: on most flops of the full game the made-hand
  * axis alone is four columns wide and the draws are where the decisions are.
  */
@@ -34,6 +41,7 @@ import type { CSSProperties } from 'react'
 import type { Cell, GridView } from '../engine/aggregate'
 import type { Node } from '../engine/policy'
 import { MixBar, actionWord, pct, pct0 } from './bars'
+import { toggled } from './Filters'
 import type { GameUI } from './game'
 
 export interface Pin {
@@ -92,6 +100,9 @@ export function Grid({
   cols,
   pin,
   onPin,
+  onRows,
+  onCols,
+  dense,
 }: {
   game: GameUI
   view: GridView
@@ -102,6 +113,12 @@ export function Grid({
   cols: ReadonlySet<number> | null
   pin: Pin | null
   onPin: (p: Pin | null) => void
+  /** given together where the headers are the filter: a header press keeps its row */
+  onRows?: (k: ReadonlySet<number> | null) => void
+  /** and its column; absent, the headers are plain labels */
+  onCols?: (k: ReadonlySet<number> | null) => void
+  /** the rows are too short for a cell's three lines: the sheet drops the action's word (the tint and the bar still say it) */
+  dense?: boolean
 }) {
   const INNER_ROWS = game.rows
   const OUTER_COLS = game.cols
@@ -112,15 +129,40 @@ export function Grid({
 
   return (
     <div className="gridblock">
-      <div className="grid2" style={{ gridTemplateColumns: `144px repeat(${OUTER_COLS.length}, minmax(0, 1fr))` }}>
-        <div className="corner">inner ↓ · outer →</div>
-        {OUTER_COLS.map((c, j) => (
-          <div key={c.label} className={`ch ${cols && !cols.has(j) ? 'off' : ''}`} title={c.long}>
-            <b>{c.label}</b>
-            <span className="sh">{pct(view.cols[j].share)}</span>
-            <MixBar mix={view.cols[j]} h={3} />
-          </div>
-        ))}
+      <div className={dense ? 'grid2 dense' : 'grid2'} style={{ gridTemplateColumns: `144px repeat(${OUTER_COLS.length}, minmax(0, 1fr))` }}>
+        {onRows && onCols && (rows || cols) ? (
+          <button
+            type="button"
+            className="corner axbtn"
+            onClick={() => {
+              onRows(null)
+              onCols(null)
+            }}
+          >
+            clear the filter ×
+          </button>
+        ) : (
+          <div className="corner">inner ↓ · outer →</div>
+        )}
+        {OUTER_COLS.map((c, j) => {
+          const cls = `ch ${cols && !cols.has(j) ? 'off' : ''}`
+          const body = (
+            <>
+              <b>{c.label}</b>
+              <span className="sh">{pct(view.cols[j].share)}</span>
+              <MixBar mix={view.cols[j]} h={3} />
+            </>
+          )
+          return onCols ? (
+            <button key={c.label} type="button" className={`${cls} axbtn`} title={c.long} aria-pressed={cols?.has(j) ?? false} aria-label={`keep the column ${c.long}`} onClick={() => onCols(toggled(cols, j, OUTER_COLS.length))}>
+              {body}
+            </button>
+          ) : (
+            <div key={c.label} className={cls} title={c.long}>
+              {body}
+            </div>
+          )
+        })}
         {INNER_ROWS.map((r, i) => (
           <RowOf key={r.label} i={i} />
         ))}
@@ -135,16 +177,27 @@ export function Grid({
   function RowOf({ i }: { i: number }) {
     const r = INNER_ROWS[i]
     const off = rows && !rows.has(i)
+    const head = (
+      <>
+        <span className="rh-top">
+          <b>{r.label}</b>
+          <span className="sh">{pct(view.rows[i].share)}</span>
+        </span>
+        <MixBar mix={view.rows[i]} h={4} />
+        <span className="rh-nums">{view.rows[i].n > 0 ? nums(view.rows[i]) : 'none in view'}</span>
+      </>
+    )
     return (
       <>
-        <div className={`rh ${off ? 'off' : ''}`} title={r.long}>
-          <span className="rh-top">
-            <b>{r.label}</b>
-            <span className="sh">{pct(view.rows[i].share)}</span>
-          </span>
-          <MixBar mix={view.rows[i]} h={4} />
-          <span className="rh-nums">{view.rows[i].n > 0 ? nums(view.rows[i]) : 'none in view'}</span>
-        </div>
+        {onRows ? (
+          <button type="button" className={`rh axbtn ${off ? 'off' : ''}`} title={r.long} aria-pressed={rows?.has(i) ?? false} aria-label={`keep the row ${r.long}`} onClick={() => onRows(toggled(rows, i, INNER_ROWS.length))}>
+            {head}
+          </button>
+        ) : (
+          <div className={`rh ${off ? 'off' : ''}`} title={r.long}>
+            {head}
+          </div>
+        )}
         {OUTER_COLS.map((c, j) => {
           const cell = view.cells[i][j]
           const pinned = pin?.row === i && pin?.col === j

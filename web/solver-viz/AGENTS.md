@@ -18,7 +18,7 @@ Two games behind one interface, and they are not equally real:
   at a spot from the export, weighted by the actor's own action
   probabilities along the line. Each `index.json` names its strategy and
   carries its grade, copied from the committed grades file at export time;
-  the Strategy select in the page head and the exploitability row under
+  the Strategy select in the page's bar and the exploitability row under
   "This spot" read it from that manifest (`describeStrategy` in
   `src/mini/strategies.ts`), never typed in TypeScript, and the Python
   tests hold the copy to the file. `src/mini/canonical.ts`,
@@ -41,3 +41,36 @@ axes, how many cards a hand holds, and how a deck is laid out. The same
 grid, ledger, deck and draw board draw both games through it; a view that
 needs more than that is asking for a per-game component, not a wider
 interface.
+
+## The page is one window
+
+On `/solver` the whole tool is on screen and the window does not scroll:
+the hand so far and the deck at left, the spot's head over the matrix in the
+centre, every figure at once at right. `src/ui/fit/Shell.tsx` is that
+arrangement and it only places panels; each game builds its panels as tiles
+(`src/ui/fit/MiniFit.tsx` from the model in `src/ui/useMiniRange.ts`,
+`src/ui/FullRange.tsx` from its own state). `App.tsx` sets `body.rx-fit`,
+and the rules behind it in `src/index.css` are what lock the window, from
+1180 × 680 px up; under that the same panels stack and the page scrolls.
+
+- **Nothing in a tile has a fixed height.** The grid divides the window
+  between tiles, the matrix's rows share its tile and are drawn `dense` when
+  that comes out short (`Stage` measures), and the ribbon and the plane are
+  told their tile's size and draw at it (`src/ui/fit/Measured.tsx`), so a
+  label is the same size in any window. Only the ledger and the hand so far
+  scroll, each inside its own tile.
+- **What a document would print under a panel is in About.** The sentence
+  under each panel and the paragraph at the page's foot are in the sheet the
+  bar's About opens (`src/ui/Notes.tsx`, `src/ui/fit/About.tsx`). The grid's
+  headers are the row and column filter, and the bar's select is the only
+  strategy switch.
+- **`/rung3`'s Learn tab is the other form.** It is a tab of a page that
+  scrolls, so it renders `MiniRange` without `fit`: the same model as three
+  scrolling columns, with the filter lists and the strategy's radio list.
+  A panel changed for one page is a panel changed for both.
+- **A layout change is checked in a browser.** No unit test can hold "it
+  fits": build and serve the site, then run
+  `node scripts/site/solver_fit_check.mjs`, which opens both games at four
+  window sizes and nine states and fails if the page scrolls, a panel is
+  missing or leaves the window, or a panel cuts off its own content. Every
+  tile carries `data-panel`, the name that check finds it by.

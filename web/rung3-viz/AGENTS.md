@@ -35,8 +35,12 @@
   `../solver-viz/src/ui/MiniRange.tsx`, and `src/App.tsx` imports
   `../solver-viz/src/index.css` beside this app's own stylesheet (the two
   share no selector but `:root`, and no token between them; the
-  solver sheet's one page-wide rule hangs off `body.wide`, which this page
-  sets only while Learn shows; `tests/test_ui_standard.py` pins both). `vite.config.ts`
+  solver sheet reaches the chrome only behind `body.wide`, which this page
+  sets only while Learn shows, and `body.rx-fit`, which locks `/solver`'s
+  window to the tool and which this page never sets;
+  `tests/test_ui_standard.py` pins both). Learn draws the tool as three
+  scrolling columns (`MiniRange` without `fit`); `/solver` draws the same
+  model in one window. `vite.config.ts`
   dedupes `react` so the build resolves it from this app's `node_modules`
   whether or not the sibling is installed — the Vercel build installs and
   builds the apps one after another, and this one builds before `solver-viz`,

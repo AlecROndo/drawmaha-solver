@@ -20,6 +20,7 @@
 
 import type { Cell, Mix, RibbonKey } from '../engine/aggregate'
 import { pct } from './bars'
+import { Measured } from './fit/Measured'
 
 /** What the ribbon is showing: the class stack, or holdings sorted by a key. */
 export type RibbonView = 'class' | RibbonKey
@@ -32,10 +33,13 @@ export const RIBBON_KEYS: { key: RibbonView; label: string }[] = [
   { key: 'scoop', label: 'scoop' },
 ]
 
-const W = 272
-const H = 300
-/** the width the bands take; the class names sit in the rest */
-const BW = 136
+/** The gap between the bands and a class's name, an 11.5 px Geist character's average advance, and the characters a share (" 6.2%") adds. */
+const NAME_GAP = 8
+const CHAR_W = 6.3
+const SHARE_CHARS = 5
+
+/** The drawing's size where the page gives it a column and lets it set its own height. */
+const NATURAL = { w: 272, h: 300 } as const
 
 export function Ribbon({
   bins,
@@ -43,6 +47,7 @@ export function Ribbon({
   rview,
   onView,
   percentile,
+  fill,
 }: {
   /** the sorted slices, weakest first, for the four sorting keys */
   bins: Mix[]
@@ -52,7 +57,45 @@ export function Ribbon({
   onView: (k: RibbonView) => void
   /** the held hand's percentile under the key, or null when no whole hand is placed */
   percentile: number | null
+  /** draw at the size of the box the page gives it (the one-window layouts), not at its own */
+  fill?: boolean
 }) {
+  return (
+    <div className="ribbon">
+      <span className="keys" role="tablist" aria-label="what the ribbon shows">
+        {RIBBON_KEYS.map((k) => (
+          <button key={k.key} type="button" role="tab" className={`key ${rview === k.key ? 'on' : ''}`} aria-selected={rview === k.key} onClick={() => onView(k.key)}>
+            {k.label}
+          </button>
+        ))}
+      </span>
+      {fill ? <Measured>{(w, h) => <RibbonDrawing bins={bins} classes={classes} rview={rview} percentile={percentile} w={w} h={h} />}</Measured> : <RibbonDrawing bins={bins} classes={classes} rview={rview} percentile={percentile} w={NATURAL.w} h={NATURAL.h} />}
+      <p className="legend-line">
+        {rview === 'class'
+          ? 'Each band is one inner class at its share of the range in view, split by its mix; the strongest class is on top.'
+          : bins.length === 0
+            ? 'Nothing left in the filter.'
+            : `Every holding sorted by ${rview === 'scoop' ? 'inner × outer' : `${rview} equity`}, in ${bins.length} slices, weakest at the bottom.`}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * `bins`, `classes`, `rview`, `percentile`: as `Ribbon` takes them; `w` and
+ * `h`: the drawing's size in px, which is also its viewBox, so a label is
+ * the same 11.5 px in a 300 px column and in a 150 px tile.
+ * Returns the strip alone: the class stack (the bands in the left half, each
+ * named at its right) or the sorted slices across the full width.
+ * `Ribbon` draws it once, at its natural size or at the measured box.
+ */
+function RibbonDrawing({ bins, classes, rview, percentile, w: W, h: H }: { bins: Mix[]; classes: { label: string; cell: Cell }[]; rview: RibbonView; percentile: number | null; w: number; h: number }) {
+  // The class names sit to the right of the bands, so the bands give up width to the longest
+  // name (mini-drawmaha's fit beside half; the full game's "nothing · 4-straight" do not), down
+  // to 30% of the drawing. A name that still does not fit loses its share, then its tail.
+  const longest = Math.max(0, ...classes.map((c) => c.label.length))
+  const BW = Math.max(W * 0.3, Math.min(W / 2, W - NAME_GAP - (longest + SHARE_CHARS) * CHAR_W))
+  const room = Math.floor((W - BW - NAME_GAP) / CHAR_W)
   const fills = (m: Mix, y: number, h: number, w: number, key: string | number) => {
     const fw = m.f * w
     const cw = m.c * w
@@ -81,15 +124,21 @@ export function Ribbon({
         <g key={label}>
           {fills(cell, top, Math.max(0, h - 1), BW, label)}
           {h >= 13 && (
-            <text x={BW + 8} y={top + Math.min(h / 2, 12) + 4} className="rx-band-name">
-              {label} <tspan className="rx-band-v">{pct(cell.share / total)}</tspan>
+            <text x={BW + NAME_GAP} y={top + Math.min(h / 2, 12) + 4} className="rx-band-name">
+              {label.length > room ? `${label.slice(0, Math.max(1, room - 1))}…` : label}
+              {label.length + SHARE_CHARS <= room && (
+                <>
+                  {' '}
+                  <tspan className="rx-band-v">{pct(cell.share / total)}</tspan>
+                </>
+              )}
             </text>
           )}
         </g>,
       )
     }
     body = (
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="ribbon-svg" role="img" aria-label="the range in view by inner class, strongest at the top; each band's height is its share and its fills are its mix">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="ribbon-svg" role="img" aria-label="the range in view by inner class, strongest at the top; each band's height is its share and its fills are its mix">
         {bands}
         {total <= 0 && (
           <text x={0} y={16} className="rx-band-name">
@@ -102,7 +151,7 @@ export function Ribbon({
     const n = bins.length
     const rowH = n ? H / n : 0
     body = (
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="ribbon-svg" role="img" aria-label="every holding sorted by strength, weakest at the bottom; each slice's fills are its mix">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="ribbon-svg" role="img" aria-label="every holding sorted by strength, weakest at the bottom; each slice's fills are its mix">
         {bins.map((m, i) => fills(m, H - (i + 1) * rowH, rowH + 0.4, W, i))}
         {percentile !== null && (
           <g>
@@ -116,23 +165,5 @@ export function Ribbon({
     )
   }
 
-  return (
-    <div className="ribbon">
-      <span className="keys" role="tablist" aria-label="what the ribbon shows">
-        {RIBBON_KEYS.map((k) => (
-          <button key={k.key} type="button" role="tab" className={`key ${rview === k.key ? 'on' : ''}`} aria-selected={rview === k.key} onClick={() => onView(k.key)}>
-            {k.label}
-          </button>
-        ))}
-      </span>
-      {body}
-      <p className="legend-line">
-        {rview === 'class'
-          ? 'Each band is one inner class at its share of the range in view, split by its mix; the strongest class is on top.'
-          : bins.length === 0
-            ? 'Nothing left in the filter.'
-            : `Every holding sorted by ${rview === 'scoop' ? 'inner × outer' : `${rview} equity`}, in ${bins.length} slices, weakest at the bottom.`}
-      </p>
-    </div>
-  )
+  return body
 }

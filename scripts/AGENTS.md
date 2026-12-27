@@ -12,7 +12,10 @@ docstring opens with the exact command to run it.
   its grade files under `figures/` and returns its experiments with their
   sentences, stat tiles and chart points computed; `research_map/schema.py`
   holds the records and refuses an unsourced figure, `research_map/papers.py`
-  the references).
+  the references); and `solver_fit_check.mjs`, the one Node script here,
+  which opens the served `/solver` in headless Chrome and fails if the range
+  explorer does not fit the window (Node 22 or later and a Chrome, no
+  package).
 - `leduc/` — `generate_referee.py` regenerates `tests/leduc/referee.json`
   from OpenSpiel.
 - `minidrawmaha/` — rung 3's race and its outputs: `generate_census.py`
