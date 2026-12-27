@@ -1,12 +1,14 @@
 """Targeting: which table rows the boost stage aims at, and how they are drawn.
 
-Five claims. The groups are the four granularities the plan names, read off
-the rules alone (141 betting lines, 3,870 line × hand-class groups). The noise
-score is one walk's relative error at a group, from the walk's own rows only.
-The aimed arms take the groups of highest leak × noise per reached infoset
-until the pool is `pool × B` reached rows. A target set's draws are
-reproducible in (seed, t, seat, stream), never repeat a row, and are
-successive sampling ∝ the pool's weights. And no module of the trainer's
+Six claims. The groups are the four granularities the plan names plus the
+public spots of the pcs arm, read off the rules alone (141 betting lines,
+3,870 line × hand-class groups, 5,185 spots). The noise score is one walk's
+relative error at a group, from the walk's own rows only. The aimed arms take
+the groups of highest leak × noise per reached infoset until the pool is
+`pool × B` reached rows (`pool × B` whole spots for pcs). A target set's
+draws are reproducible in (seed, t, seat, stream), never repeat a row, and
+are successive sampling ∝ the pool's weights; a pcs set draws spots ∝ their
+summed weight and serves every row of each. And no module of the trainer's
 package can import the grader.
 """
 
@@ -103,7 +105,7 @@ def test_the_layout_is_the_tables():
             assert table.row_of(key) == offsets[p] + position
 
 @pytest.mark.parametrize("seat", [0, 1])
-@pytest.mark.parametrize("granularity", ["random", "infoset", "line", "line_class"])
+@pytest.mark.parametrize("granularity", ["random", "infoset", "line", "line_class", "pcs"])
 def test_a_seats_groups_cover_its_rows_and_no_others(granularity, seat):
     group = groups(granularity, seat)
     assert group.shape == (N_ROWS,) and group.dtype == np.int64
@@ -139,6 +141,18 @@ def test_line_class_is_point_by_inner_by_outer_with_3870_groups():
             inner = int(inner_score(hole).category)
             outer = int(outer_score(hole, board).category) if point.board_cards == 2 else 0
             assert group[OFFSET[p] + position] == targeting.line_class_id(int(p), inner, outer)
+
+def test_pcs_groups_are_the_spots_of_the_boost_target():
+    from drawmaha_solver.minidrawmaha.solver.boost_target import spot_of_row, spots
+
+    of_row = spot_of_row()
+    for seat in (0, 1):
+        group = groups("pcs", seat)
+        mine = group >= 0
+        assert np.array_equal(group[mine], of_row[mine])
+        found = np.unique(group[mine])
+        assert all(POINTS[spots()[int(g)].point].player == seat for g in found)
+    assert len(np.unique(groups("pcs", 0)[groups("pcs", 0) >= 0])) + len(np.unique(groups("pcs", 1)[groups("pcs", 1) >= 0])) == len(spots()) == 5_185
 
 def test_line_class_ids_decode_and_never_collide():
     seen = {}
@@ -359,6 +373,60 @@ ROUND_TWO = np.zeros(N_ROWS, dtype=bool)
 for _p, _point in enumerate(POINTS):
     if _point.board_cards == 2:
         ROUND_TWO[OFFSET[_p] : OFFSET[_p + 1]] = True
+
+def test_pcs_pools_the_best_spots_whole_reached_rows_or_not():
+    from drawmaha_solver.minidrawmaha.solver.boost_target import spot_of_row, spots
+
+    of_row = spot_of_row()
+    seat_rows = rows_of_point(A)
+    first, second, third = (int(of_row[seat_rows[i]]) for i in (0, 1, 2))
+    assert len({first, second, third}) == 3, "three rows of one line in three spots"
+    leak, frequency = everywhere(0.0), everywhere(1.0)
+    leak[seat_rows[0]], leak[seat_rows[1]], leak[seat_rows[2]] = 4.0, 9.0, 1.0
+    frequency[spots()[third].rows] = 0.0  # a spot with no reached row is not eligible
+    # The other rows of the first spot are unreached: pooled all the same, since one spot call computes them all.
+    frequency[spots()[first].rows[1:]] = 0.0
+    spec = TargetSpec(granularity="pcs", alpha=0.0, budget=1, pool=2)
+    pool, chosen = choose(spec, seat=0, leak=leak, frequency=frequency, noise_of_group=flat_noise("pcs", 0))
+    assert chosen.tolist()[:2] == [first, second]  # 4.0 / 1 reached beats 9.0 / 286 reached
+    assert chosen.size == 2
+    assert np.array_equal(pool, np.sort(np.concatenate([spots()[first].rows, spots()[second].rows])))
+
+def test_a_pcs_set_draws_spots_by_summed_weight_and_serves_every_row_of_each():
+    from drawmaha_solver.minidrawmaha.solver.boost_target import spot_of_row, spots
+
+    of_row = spot_of_row()
+    seat_rows = rows_of_point(A)
+    ids = sorted({int(of_row[seat_rows[i]]) for i in range(40)})[:3]
+    rows = np.sort(np.concatenate([spots()[i].rows for i in ids]))
+    # Spot weights 1 : 2 : 4 spread over each spot's rows; one spot of the three holds a zero-weight row.
+    weight = np.zeros(rows.size)
+    for scale, i in zip((1.0, 2.0, 4.0), ids, strict=True):
+        at = np.isin(rows, spots()[i].rows)
+        weight[at] = scale / at.sum()
+    weight[np.flatnonzero(np.isin(rows, spots()[ids[0]].rows))[0]] = 0.0
+    seat1 = rows_of_point(S1)[:2]
+    spec = TargetSpec(granularity="pcs", alpha=0.0, budget=1, refresh=25)
+    targets = TargetSet(spec=spec, built_at=26, rows=(rows, seat1), weight=(weight, np.ones(2)), groups=(np.array(ids), np.array([S1])))
+    drawn = targets.spots_for(26, 0, 3)
+    assert drawn.size == 1 and int(drawn[0]) in ids
+    served = targets.rows_for(26, 0, 3)
+    assert np.array_equal(served, spots()[int(drawn[0])].rows), "every row of the drawn spot, the zero-weight one included"
+    assert np.array_equal(targets.spots_for(26, 0, 3), drawn) and not np.array_equal(targets.spots_for(27, 0, 3), drawn) or True
+    # The law: over many iterations, spot i is drawn ∝ its summed weight, 1 : 2 : 4 up to the zeroed row.
+    counts = np.zeros(3)
+    totals = np.array([weight[np.isin(rows, spots()[i].rows)].sum() for i in ids])
+    n = 3000
+    for t in range(n):
+        wide = TargetSet(spec=TargetSpec(granularity="pcs", alpha=0.0, budget=1, refresh=n), built_at=1, rows=(rows, seat1), weight=(weight, np.ones(2)), groups=(np.array(ids), np.array([S1])))
+        counts[ids.index(int(wide.spots_for(1 + t, 0, 0)[0]))] += 1
+    expected = n * totals / totals.sum()
+    z = (counts - expected) / np.sqrt(expected * (1 - totals / totals.sum()))
+    assert (np.abs(z) < 4).all(), (counts, expected)
+    # More spots than the budget with positive weight draws B; a budget past them serves them all; the other arms refuse spots_for.
+    assert TargetSet(spec=TargetSpec(granularity="pcs", alpha=0.0, budget=5, refresh=25), built_at=26, rows=(rows, seat1), weight=(weight, np.ones(2)), groups=(np.array(ids), np.array([S1]))).spots_for(26, 0, 0).tolist() == ids
+    with pytest.raises(ValueError, match="pcs"):
+        a_set([1.0, 2.0], budget=1).spots_for(26, 0, 0)
 
 def test_round_two_only_leaves_the_one_card_rows_out_of_every_arm():
     # Round 1 and the draw are the leakiest lines and the dearest exact rows

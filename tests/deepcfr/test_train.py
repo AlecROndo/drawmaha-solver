@@ -195,6 +195,13 @@ def test_config_refuses_bad_values_by_name(field, value):
 
 LINE = TargetSpec(granularity="line", alpha=0.0)
 
+def test_config_refuses_a_range_draw_under_the_pcs_arm_and_takes_the_whole_range():
+    pcs = TargetSpec(granularity="pcs", alpha=0.0, budget=10)
+    with pytest.raises(ValueError, match="opponent_range"):
+        DeepConfig(target=pcs, boost_sampling=Sampling(opponent_range=1))
+    assert DeepConfig(target=pcs).boost_sampling == Sampling()
+    assert DeepConfig(target=LINE, boost_sampling=Sampling(opponent_range=1)).boost_sampling.opponent_range == 1
+
 def test_the_boost_fields_are_sample_fields_added_later():
     # A run saved before the fields existed had no aim; its sampling is the
     # default so a resume under today's defaults is not refused.

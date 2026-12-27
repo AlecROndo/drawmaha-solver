@@ -86,6 +86,27 @@ relabelling), so `arrival` is the expected number of visits per walk, a
 probability but for those, and `regret` is the mean banked sample per
 visit.
 
+**The spot form: every row of a public spot from one play-out.** A public
+spot is a point and the suit pattern of its board (`spots`, 5,185 in the
+whole game); its three or six physical boards are one board's images under
+the relabellings, and they carry every physical entry of every key with
+that pattern. `BoostTargets.spot_targets` carries every live hero state on
+those boards through the same recursion at once — the opponent's reach, σ
+gathers and pushes once per board, hero's side vectorised — and folds each
+(board, state) onto its row through the key map, so it is `targets` for the
+whole spot, row for row under `EXACT` and in expectation otherwise, at a
+fiftieth of the cost (39–73× measured 2026-12-18; the tests print it). This
+is Johanson's public chance sampling in the boost's frame, against the
+per-row form's self-public chance sampling: the public randomness — the
+second board card, the opponent's replacements and actions — is drawn once
+for the spot and shared by every hero hand there, so the spot's rows are
+correlated and each still unbiased — to within the sorted showdown's floor
+at a post-throw spot: a compatible weight under 1e-12 of a board's total
+snaps to 0, so a row that rare reads as unreached and is skipped rather than
+boosted (`_SORTED_FLOOR`). A spot draws from `default_rng([seed,
+t, seat, spot, _SPOT_TAG])`, its own stream; a range count is refused,
+since a draw of opponent hands per hero entry is what the sharing removes.
+
 **Why every physical entry is summed.** A key is a suit orbit of one
 picture — up to six physical (board, state) pairs, fewer when the picture
 has a suit symmetry. In the full game a global suit relabelling maps the
@@ -129,7 +150,15 @@ positive, so nothing below a row prunes).** The description is built once
 per process, 5–7 s — the key maps, the draw maps, the public tree with
 parent links, the showdown ranks — and holds no showdown matrix: shares and
 compatibility are computed per terminal from the holes' ranks and card sets,
-folded over the opponent's 455 holes. `sigma` over the whole table takes
+folded over the opponent's 455 holes for a few hundred hero states, or, from
+1,000 (700 without shares), read off ladders of opponent states sorted by
+(card subset, rank), built on first use (~3 s, ~140 MB, in the parent
+process only, since the boost never runs in a walk worker), which a public
+spot's post-throw call of 2,860 states runs about 1.9× faster; one-card and
+stood-pat spots stay dense, so a pcs run's boost reads 1.55× faster (37 s
+against 57 s an iteration, 2026-12-20). The thresholds were measured on
+this Mac and pick the numerical path as well as the speed, so a call's route
+is a function of its hero count alone. `sigma` over the whole table takes
 0.12 s. Exactly, a round-2 row costs about 2 ms, a draw row 160–230 ms and a
 round-1 row 0.5–0.75 s, because the value below the last two expands over
 the traverser's own replacements (36 states per throw) and the second board
@@ -195,6 +224,10 @@ TARGET_WIDTH = max(len(DRAW_ACTIONS), len(BETTING_ACTIONS))
 # stream or the reservoir's five-word "RESV" one, and its last two words
 # tell it from either at any size.
 _STREAM_TAG = int.from_bytes(b"BOOST", "big")
+# The tail of a spot stream's seed, ASCII "PCS": a spot index and a row index
+# overlap numerically, so the tag is what keeps `[seed, t, seat, spot, PCS]`
+# apart from `[seed, t, seat, row, BOOST]`.
+_SPOT_TAG = int.from_bytes(b"PCS", "big")
 
 # ---------------------------------------------------------------------------
 # What the play-out below a boosted row samples
@@ -675,6 +708,138 @@ def _description() -> _Description:
     )
 
 # ---------------------------------------------------------------------------
+# The sorted showdown's ladders: opponent states lined up by (card subset, rank)
+# ---------------------------------------------------------------------------
+
+# Hero counts from which one showdown call is scored by the sorted form;
+# below them the dense form wins. The sorted form pays a fixed gather and
+# prefix sum over ~102,000 entries a board whatever the hero count; the dense
+# one compares 455 opponent holes per hero state with BLAS-fast arrays, so
+# in a 15-card game the crossover sits late. Measured on this Mac
+# (2026-12-20, 1–24 boards): equal at about 1,000 states with shares and
+# about 700 for compatibility alone; at 2,860 states the sorted form is
+# 1.5–1.7× faster with shares and 3.1–3.5× without.
+SORTED_FROM = 1_000
+SORTED_FROM_COMPAT = 700
+
+# The sorted form's floor, as a fraction of a board's total opponent weight.
+# Inclusion–exclusion subtracts group sums as large as that total, so a hero
+# state with no compatible opponent comes back as a residue near 1e-14 of it,
+# not 0; a row with no arrival would then look reached and its regret, a sum
+# divided by that residue, would read in the hundreds. Below the floor a
+# value is set to 0. A row that truly arrives that rarely is boosted at a
+# weight of K × arrival ≈ 1e-8 of a common row's, so the snap moves no
+# learning signal; above it the two forms agree to about 1e-11 absolute.
+_SORTED_FLOOR = 1e-12
+
+_RANK_SPAN = 1024  # > every dense rank (at most 455 holes), so (subset, rank) packs into one sortable int
+
+@dataclass(frozen=True, slots=True, eq=False)
+class _Ladder:
+    """Every opponent state once per subset S of its cards, sorted by (S, rank), and where each hero state's lookups land.
+
+    In → out: built from one ranking of the 455 holes; holds `state (E,)`,
+    the opponent state behind each of the E ≈ 102,000 sorted entries, and for
+    every state j of either seat and each of the 16 subsets S of j's cards:
+    `ltle[j, k]`, the first entry of group S with rank ≥ j's (lt) and with
+    rank > j's (le).
+    Group S is every opponent state whose cards contain S; its span
+    `_Groups.lohi` is the same in every ladder, because the sort
+    is by S first. A prefix sum of the opponent's weight along `state` then
+    gives, for each hero state, the weight of every opponent containing S,
+    below or above hero's rank, in two lookups.
+    """
+
+    state: np.ndarray  # int32 (E,)
+    ltle: np.ndarray  # int32 (N_STATES, 16, 2): lt then le
+
+@dataclass(frozen=True, slots=True, eq=False)
+class _Groups:
+    """The rank-free half of the ladders: each state's 16 card subsets, their inclusion–exclusion signs and their group spans.
+
+    In → out: `mask (N_STATES, 16)` the bitmask of each subset of a state's
+    3 or 4 cards (padding slots for 3-card states carry `sign` 0), `sign`
+    (−1)^|S|, and `lohi` the span [lo, hi) of group S among the sorted entries.
+    Purpose: [D ∩ C = ∅] = Σ_{S ⊆ C} (−1)^|S| [S ⊆ D], so a sum over
+    opponents whose cards D miss hero's cards C is a signed sum of group sums.
+    """
+
+    entry_mask: np.ndarray  # int64 (E,): the subset each unsorted entry files under
+    entry_state: np.ndarray  # int32 (E,)
+    mask: np.ndarray  # int64 (N_STATES, 16)
+    sign: np.ndarray  # float64 (N_STATES, 16)
+    lohi: np.ndarray  # int32 (N_STATES, 16, 2): the span [lo, hi) of each subset's group
+
+def _subsets(holds: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Each state's 16 position-subsets of its (up to four) cards: bitmasks `(N_STATES, 16)` and signs, 0 where a subset needs a fourth card the state lacks.
+
+    In → out: `holds` bool `(N_STATES, 15)` → (mask int64, sign float64).
+    Purpose: the subsets index both the groups an opponent state files under
+    and the groups a hero state's inclusion–exclusion reads.
+    """
+    n = holds.shape[0]
+    cards = np.full((n, 4), -1, np.int64)
+    count = holds.sum(axis=1)
+    for j in range(n):
+        held = np.flatnonzero(holds[j])
+        cards[j, : held.size] = held
+    mask = np.zeros((n, 16), np.int64)
+    sign = np.zeros((n, 16))
+    for k in range(16):
+        positions = [i for i in range(4) if k >> i & 1]
+        exists = np.all([count > i for i in positions], axis=0) if positions else np.ones(n, bool)
+        bits = np.zeros(n, np.int64)
+        for i in positions:
+            bits |= np.where(cards[:, i] >= 0, np.int64(1) << np.maximum(cards[:, i], 0), 0)
+        mask[:, k] = np.where(exists, bits, 0)
+        sign[:, k] = np.where(exists, (-1.0) ** len(positions), 0.0)
+    return mask, sign
+
+@cache
+def _groups() -> _Groups:
+    """Built once per process (~1 s): every state's subsets, the entries they file, and the group spans."""
+    holds, _ = _state_cards()
+    mask, sign = _subsets(holds)
+    keep = sign != 0.0
+    entry_state = np.broadcast_to(np.arange(N_STATES, dtype=np.int32)[:, None], mask.shape)[keep]
+    entry_mask = mask[keep]
+    ordered = np.sort(entry_mask * _RANK_SPAN)
+    lo = np.searchsorted(ordered, mask * _RANK_SPAN, side="left")
+    hi = np.searchsorted(ordered, (mask + 1) * _RANK_SPAN, side="left")
+    return _Groups(
+        entry_mask=entry_mask, entry_state=entry_state.astype(np.int32), mask=mask, sign=sign,
+        lohi=np.stack([lo, hi], axis=-1).astype(np.int32),
+    )
+
+def _ladder(rank_of_hole: np.ndarray) -> _Ladder:
+    """One ladder: the entries sorted by (subset, rank of the opponent's hole) and every state's two rank lookups per subset.
+
+    In → out: `rank_of_hole (455,)` dense ranks (higher wins) → `_Ladder`.
+    Purpose: the showdown reads "opponent weight containing S ranked below
+    hero" as one difference of a prefix sum along this order.
+    """
+    g = _groups()
+    hole_of = np.arange(N_STATES) // SLOTS
+    key = g.entry_mask * _RANK_SPAN + rank_of_hole[hole_of[g.entry_state]]
+    order = np.argsort(key, kind="stable")
+    ordered = key[order]
+    mine = g.mask * _RANK_SPAN + rank_of_hole[hole_of][:, None]
+    lt = np.searchsorted(ordered, mine, side="left")
+    le = np.searchsorted(ordered, mine, side="right")
+    return _Ladder(state=g.entry_state[order], ltle=np.stack([lt, le], axis=-1).astype(np.int32))
+
+@cache
+def _inner_ladder() -> _Ladder:
+    """The ladder by inner-hand rank, the same on every board."""
+    return _ladder(_description().inner.astype(np.int64))
+
+@cache
+def _outer_ladders() -> tuple[np.ndarray, np.ndarray]:
+    """One ladder per board set by outer-hand rank, stacked: `state (105, E)` and `ltle (105, N_STATES, 16, 2)`, ~140 MB, built once (~3 s)."""
+    ladders = [_ladder(_description().outer[s].astype(np.int64)) for s in range(len(_BOARD_SETS))]
+    return np.stack([x.state for x in ladders]), np.stack([x.ltle for x in ladders])
+
+# ---------------------------------------------------------------------------
 # The deal set
 # ---------------------------------------------------------------------------
 
@@ -719,6 +884,86 @@ def _own_deal(weight: np.ndarray) -> dict[tuple[int, int], np.ndarray]:
                 for drawn in hole
             )
     return {(1, 0): weight, (2, 0): weight, (2, 1): post}
+
+# ---------------------------------------------------------------------------
+# Public spots: a point and the suit pattern of its board
+# ---------------------------------------------------------------------------
+#
+# The spot target (`BoostTargets.spot_targets`) is Johanson's public chance
+# sampling in this frame: one play-out per PUBLIC spot that yields a row for
+# every hero hand there. A spot is a public point and the suit pattern of
+# its board — the ranks, and for two cards whether they are suited — because
+# that is what a suit relabelling preserves: the three or six physical
+# boards of one pattern are the images of any one of them under the six
+# relabellings, and every physical entry of every key with that pattern
+# lies on them (a key's entries are its orbit). So the 5,185 spots partition
+# the table's rows, and a call that carries every live hero state on a
+# spot's boards covers every entry of every row of the spot exactly once.
+
+def board_pattern(board: tuple[Card, ...]) -> tuple[int, ...]:
+    """The suit pattern of a board: `(rank,)` for one card, `(rank, rank, suited)` for two in the order they came, suited 1 or 0."""
+    if len(board) == 1:
+        return (board[0].rank,)
+    first, second = board
+    return (first.rank, second.rank, int(first.suit == second.suit))
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Spot:
+    """One public spot: its index among `spots()`, its point, its board pattern, its physical board rows and its table rows.
+
+    `boards` are the rows of `board_row` on the point's level — three for
+    one card out, three or six for two — and `rows` the sorted table rows
+    of every key of the point whose board has the pattern, 151 to 2,860 of
+    them. Both are read-only.
+    """
+
+    index: int
+    point: int
+    pattern: tuple[int, ...]
+    boards: np.ndarray  # int32
+    rows: np.ndarray  # int64, sorted
+
+def _boards_of_pattern(pattern: tuple[int, ...]) -> np.ndarray:
+    """Every physical board row with `pattern`, in `board_row` order."""
+    if len(pattern) == 1:
+        boards = [(card,) for card in DECK if card.rank == pattern[0]]
+    else:
+        first, second, suited = pattern
+        boards = [
+            (a, b) for a in DECK for b in DECK
+            if a != b and a.rank == first and b.rank == second and int(a.suit == b.suit) == suited
+        ]
+    return np.array(sorted(board_row(board) for board in boards), dtype=np.int32)
+
+@cache
+def spots() -> tuple[Spot, ...]:
+    """Every public spot of the whole game, point by point in the table's order, patterns sorted within a point: 5,185."""
+    d = _description()
+    out: list[Spot] = []
+    for p, point in enumerate(d.points):
+        keys = private_keys(board_cards=point.board_cards, discards=point.discards)
+        by_pattern: dict[tuple[int, ...], list[int]] = {}
+        for position, (_, _, board) in enumerate(keys):
+            by_pattern.setdefault(board_pattern(board), []).append(position)
+        for pattern in sorted(by_pattern):
+            rows = np.asarray(by_pattern[pattern], dtype=np.int64) + int(d.row_offset[p])
+            boards = _boards_of_pattern(pattern)
+            rows.setflags(write=False)
+            boards.setflags(write=False)
+            out.append(Spot(index=len(out), point=p, pattern=pattern, boards=boards, rows=rows))
+    return tuple(out)
+
+@cache
+def spot_of_row() -> np.ndarray:
+    """The spot index of every table row, int32, read-only."""
+    d = _description()
+    out = np.full(int(d.row_offset[-1]), -1, dtype=np.int32)
+    for spot in spots():
+        out[spot.rows] = spot.index
+    if (out < 0).any():
+        raise AssertionError("the spots do not cover the table")
+    out.setflags(write=False)
+    return out
 
 # ---------------------------------------------------------------------------
 # The targets
@@ -886,6 +1131,111 @@ class BoostTargets:
             worst = int(np.argmin(arrival))
             raise ValueError(f"row {int(rows[worst])} has a negative arrival {arrival[worst]!r}, beyond rounding")
         return np.maximum(arrival, 0.0)
+
+    def spot_targets(
+        self,
+        sigma: _Sigma,
+        *,
+        seat: int,
+        spot: int,
+        sampling: Sampling,
+        seed: int | None = None,
+        t: int | None = None,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Every row of public spot `spot` at once: its rows `(n,)`, their regret `(n, 4)` and arrival `(n,)`, from ONE play-out shared across the spot.
+
+        The same numbers `targets` gives those rows, row for row under
+        `EXACT` and in expectation otherwise, at a fraction of the cost: the
+        opponent's reach, its σ gathers and its pushes are computed once per
+        physical board and carried for every live hero state on it, and the
+        key map folds each (board, state) back onto its row, so every
+        physical entry of every row is summed as `_entries` sums it. What is
+        shared is the sampling too — the second board card, both seats'
+        replacements and the opponent's actions are drawn once for the spot
+        (hero's replacements once per hero state) — so the rows' samples are
+        correlated, each still unbiased (to within `_SORTED_FLOOR` where the
+        sorted showdown runs), and a spot's sample depends on
+        `[seed, t, seat, spot, "PCS"]` alone, never on the rows' own streams.
+        A range count (`opponent_range`) is refused: a draw of opponent hands
+        per hero entry is what sharing removes. `EXACT` is allowed here as
+        the tests' oracle, as in `targets`; the boost stage (`boost.Boost.phase`)
+        refuses it before calling. Rows the walk cannot reach get zero
+        regret; a spot of the other seat raises.
+        """
+        if not isinstance(sampling, Sampling):
+            raise TypeError(f"sampling must be a Sampling (EXACT for the exact sum), got {sampling!r}")
+        if sampling.opponent_range is not None:
+            raise ValueError(
+                "a spot target shares one opponent vector across every hero hand at the spot, so its "
+                f"opponent_range must be None (the whole range); got {sampling.opponent_range}"
+            )
+        if not sampling.is_exact:
+            for name, value in (("seed", seed), ("t", t)):
+                if isinstance(value, bool) or not isinstance(value, numbers.Integral) or value < 0:
+                    raise ValueError(f"a sampled target needs a non-negative int {name}, got {value!r}")
+            seed, t = int(seed), int(t)
+        frame = self._spot_frame(sigma, seat, spot)
+        chosen, node, h, boards, position, local, u, own, arrival = frame
+        n = chosen.rows.size
+        draws = (
+            _EXACT_DRAWS
+            if sampling.is_exact
+            else _Draws(sampling, np.random.default_rng([seed, t, seat, chosen.index, _SPOT_TAG]))
+        )
+        mix = sigma[node.point][position]  # (nb, nh, width)
+        width = mix.shape[-1]
+        summed = np.zeros((n, width))
+        for _ in range(sampling.playouts):
+            values = self._action_values(sigma, seat, node, u, h, boards, draws)  # (nb, nh, width)
+            entry = (values - (values * mix).sum(axis=-1, keepdims=True)) * own[..., None]
+            for column in range(width):
+                summed[:, column] += np.bincount(local.ravel(), weights=entry[..., column].ravel(), minlength=n)
+        regret = np.zeros((n, TARGET_WIDTH))
+        reached = arrival > 0.0
+        regret[reached, :width] = summed[reached] / (sampling.playouts * arrival[reached, None])
+        return chosen.rows.copy(), regret, arrival
+
+    def spot_arrivals(self, sigma: _Sigma, *, seat: int, spot: int) -> tuple[np.ndarray, np.ndarray]:
+        """The rows of public spot `spot` and their arrivals, `arrivals` for a whole spot at the cost of one reach and one compatibility sum per board."""
+        chosen, *_, arrival = self._spot_frame(sigma, seat, spot)
+        if arrival.size and arrival.min() < -ARRIVAL_ROUNDING:
+            worst = int(np.argmin(arrival))
+            raise ValueError(f"row {int(chosen.rows[worst])} has a negative arrival {arrival[worst]!r}, beyond rounding")
+        return chosen.rows.copy(), np.maximum(arrival, 0.0)
+
+    def _spot_frame(self, sigma: _Sigma, seat: int, spot: int):
+        """A spot's node, its live hero states per board `(nb, nh)`, their key positions and places among the spot's rows, the opponent's vectors `(nb, S)`, hero's own deal factor `(nb, nh)` and the arrival per row."""
+        if seat not in SEATS:
+            raise ValueError(f"seat must be one of {SEATS}, got {seat!r}")
+        every = spots()
+        if isinstance(spot, bool) or not isinstance(spot, numbers.Integral) or not 0 <= spot < len(every):
+            raise IndexError(f"spot must be an index among the {len(every):,} spots, got {spot!r}")
+        chosen = every[int(spot)]
+        d = self.description
+        node = d.decision_of_point[chosen.point]
+        if node.player != seat:
+            raise ValueError(f"spot {chosen.index} is at a decision of seat {node.player}, not seat {seat}")
+        shape = (node.level, node.discards[seat])
+        index = d.keys[shape].index[chosen.boards]  # (nb, N_STATES)
+        # The live hero states per board: the same count on every board of
+        # the pattern, since the boards are relabellings of one another.
+        live = [np.flatnonzero(index[i] >= 0) for i in range(len(chosen.boards))]
+        if len({states.size for states in live}) != 1:
+            raise AssertionError("the boards of one pattern carry different numbers of hero states")
+        h = np.stack(live)  # (nb, nh)
+        boards = chosen.boards.astype(np.int64)
+        position = np.take_along_axis(index, h, axis=1)  # (nb, nh) key positions
+        offset = int(d.row_offset[chosen.point])
+        local = np.searchsorted(chosen.rows, position + offset)
+        if not np.array_equal(chosen.rows[local], position + offset):
+            raise AssertionError("a hero state on a spot's board belongs to a key outside the spot")
+        memo: dict[tuple[int, int, int], np.ndarray] = {}
+        u = np.stack([self._reach(sigma, 1 - seat, node, int(b), memo) for b in boards])  # (nb, S), no own deal
+        # Hero's own deal factor is applied after the play-out, since everything below is linear in u.
+        own = self.own_deal[seat][shape][h]  # (nb, nh)
+        compat, _ = self._showdown(node.level, boards, h, u, shares=False)
+        arrival = np.bincount(local.ravel(), weights=(compat * own).ravel(), minlength=chosen.rows.size)
+        return chosen, node, h, boards, position, local, u, own, arrival
 
     def reach(self, sigma: _Sigma, *, carried: int, point: int, board: int) -> np.ndarray:
         """Seat `carried`'s reach at `point` on one board, over its physical states: deal weight × chance × its own σ along the path.
@@ -1078,6 +1428,69 @@ class BoostTargets:
     ) -> tuple[np.ndarray, np.ndarray | None]:
         """Per (board i, hero state j): Σ_o u_i[o]·compat(h_ij, o) and, with `shares`, the same weighted by hero's pot share.
 
+        In → out: `b (nb,)` board rows at `level`, `h (nb, nh)` hero states,
+        `u (nb, N_STATES)` the opponent's weight on each of its states →
+        `(nb, nh)` compatible weight and, at a showdown, hero's expected
+        share of the pot. Purpose: every terminal of every play-out ends
+        here. It routes by hero count: the per-row boost's one state and a
+        spot's few hundred go to the dense form, a post-throw spot's
+        thousands to the sorted form, which computes the same numbers (to
+        rounding) in time that grows with nh + 102,000 entries a board
+        instead of nh × 455 holes.
+        """
+        if h.shape[1] >= (SORTED_FROM if shares else SORTED_FROM_COMPAT):
+            return self._sorted_showdown(level, b, h, u, shares=shares)
+        return self._dense_showdown(level, b, h, u, shares=shares)
+
+    def _sorted_showdown(
+        self, level: int, b: np.ndarray, h: np.ndarray, u: np.ndarray, *, shares: bool
+    ) -> tuple[np.ndarray, np.ndarray | None]:
+        """The dense showdown's numbers from prefix sums over opponent states sorted by (card subset, rank).
+
+        In → out: as `_showdown`. Practically: for hero cards C, the weight
+        of opponents whose cards D miss C is Σ_{S⊆C} (−1)^|S| · (weight of
+        opponents with S ⊆ D), an inclusion–exclusion over at most 16
+        subsets; each term is one group of the ladder, read as the difference
+        of two prefix sums. At a showdown the same group read below and above
+        hero's rank gives Σ w·sign(rank difference), so the share
+        ¼(2 + sign_inner + sign_outer) needs one ladder per half: inner
+        (fixed) and outer (per board set). Ties fall between `lt` and `le`
+        and count for neither side, as sign 0 does. Values within
+        `_SORTED_FLOOR` of a board's total weight are rounding and return 0.
+        Purpose: PCS scores every hero hand of a spot at once, where the dense
+        form's 455 × nh comparison dominated the boost's clock.
+        """
+        d = self.description
+        g, inner = _groups(), _inner_ladder()
+        nb = h.shape[0]
+        live = (d.valid[h] & (d.levels[level].ok[b[:, None], h] > 0.0)).astype(np.float64)
+        sign, lohi = g.sign[h], g.lohi[h]  # (nb, nh, 16), (nb, nh, 16, 2)
+        offset = (np.arange(nb, dtype=np.int64) * (inner.state.size + 1))[:, None, None, None]
+        cum = _prefix(u[:, inner.state]).ravel()
+        at = cum[offset + lohi]  # each subset group's running total at lo and at hi
+        compat = np.einsum("bhk,bhk->bh", sign, at[..., 1] - at[..., 0])
+        # u is a reach vector, non-negative in every use; abs is a safeguard, not a case.
+        floor = _SORTED_FLOOR * np.abs(u).sum(axis=1, keepdims=True)
+        live = np.where(np.abs(compat) > floor, live, 0.0)
+        if not shares:
+            return compat * live, None
+        # Σ_group w·sign(rank_hero − rank) = (below) − (above) = cum[lt] + cum[le] − cum[lo] − cum[hi].
+        span = at.sum(axis=-1)
+        signed_inner = np.einsum("bhk,bhk->bh", sign, cum[offset + inner.ltle[h]].sum(axis=-1) - span)
+        states, ltle = _outer_ladders()
+        sets = d.set_of_row[b]
+        cum = _prefix(u[np.arange(nb)[:, None], states[sets]]).ravel()
+        at = cum[offset + lohi]
+        signed_outer = np.einsum(
+            "bhk,bhk->bh", sign, cum[offset + ltle[sets[:, None], h]].sum(axis=-1) - at.sum(axis=-1)
+        )
+        return compat * live, (0.5 * compat + 0.25 * signed_inner + 0.25 * signed_outer) * live
+
+    def _dense_showdown(
+        self, level: int, b: np.ndarray, h: np.ndarray, u: np.ndarray, *, shares: bool
+    ) -> tuple[np.ndarray, np.ndarray | None]:
+        """`_showdown` by direct comparison against the opponent's 455 holes: cheapest for a handful of hero states, and the sorted form's oracle.
+
         Compatibility is the two card sets being disjoint — hero's hole and
         thrown card against the opponent's hole and thrown card — and a hero
         state that holds a card of its own board is no state and scores
@@ -1105,6 +1518,12 @@ class BoostTargets:
         outer = np.sign(d.outer[sets[:, None], hole][:, None, :] - d.outer[sets][:, :, None])
         share = 0.25 * (2.0 + inner + outer)
         return compat, (terms * share).sum(axis=1) * live
+
+def _prefix(w: np.ndarray) -> np.ndarray:
+    """Running totals along the last axis with a leading zero: `(nb, E)` → `(nb, E + 1)`, so the sum of entries [i, j) is `out[:, j] − out[:, i]`."""
+    out = np.zeros((w.shape[0], w.shape[1] + 1))
+    np.cumsum(w, axis=1, out=out[:, 1:])
+    return out
 
 def _push(played: np.ndarray, draw: _DrawMap, b: np.ndarray, pick: np.ndarray | None = None) -> np.ndarray:
     """Each pair's vector through a throw on its level-1 board: every pre-draw hole spreads over its twelve replacements, or over the k of them `pick` keeps, scaled 12/k."""

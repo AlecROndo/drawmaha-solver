@@ -23,7 +23,7 @@ Edit the generator (or the data it reads), run it, and commit the regenerated pa
 
 | Page | Reads |
 | --- | --- |
-| `index.html` (`/`) | the README's results table; `figures/rung3/` and `figures/rung4/` grades for the headline chart; the frozen table's export under `web/solver-viz/public/mini/` (the opening matrix is rebuilt from it and checked against the answer sheet); the first chunk of the Play tab's deal pack, for a dealt hand |
+| `index.html` (`/`) | the README's results table; the Kuhn solve the live demo draws (`web/rung1-viz/src/data/solve.json`), embedded for the hero's replay; `figures/rung3/` and `figures/rung4/` grades for the research index's numbers; the frozen table's export under `web/solver-viz/public/mini/` (the opening matrix is rebuilt from it and checked against the answer sheet); the first chunk of the Play tab's deal pack, for a dealt hand |
 | `rules.html` (`/rules`) | the rules, written in the generator |
 | `benchmarks.html` (`/benchmarks`) | the README's results and Kuhn tables; the Kuhn and Leduc solves the live demos draw; the rung 3 and rung 4 grade files |
 | `releases.html` (`/releases`) | the release catalogue in `src/drawmaha_solver/minidrawmaha/answer/releases.py`, read with `ast` rather than imported, plus each release's grade file |
@@ -40,6 +40,7 @@ This wiki is written as markdown under `docs/wiki/`. [`scripts/site/wiki.py`](re
 - `/theme.css` is rung 0's theme, copied by the build. The chrome, tokens and type come from there, and each page adds one inline `<style>` block of its own layout and chart classes (the generator's `BASE_CSS` plus a per-page sheet).
 - `/fonts.css` declares the `@font-face` rules for the files in the site's `fonts` folder. A page never names a font file itself.
 - `/chip.js` is the plain-JS twin of the apps' `src/ui/mark.ts`. Each page mounts the turning chip twice, once in the top bar and once in the footer.
+- `/kuhn-replay.js` draws the homepage's hero and is loaded by the homepage alone. It replays the Kuhn solve the generator embeds in the page: the two exploitability lines against the iteration, and each infoset's bet probability settling onto its closed-form value. It solves nothing itself, and the numbers in the caption under it are written by the generator.
 - `/favicon.svg` is the chip, flat.
 
 ## What `test_cover_page.py` holds
@@ -53,6 +54,7 @@ This wiki is written as markdown under `docs/wiki/`. [`scripts/site/wiki.py`](re
 | each page links the theme, the fonts and the chip, and mounts the chip twice | the chrome comes from one place |
 | `chip.js` draws the same chip as `mark.ts` | two hand-kept copies of one drawing |
 | every inline script parses | a syntax error kills the page's scripts with no build step to catch it |
+| the hero's embedded trace is `solve.json`, the caption quotes it, and `kuhn-replay.js` reads a mark back as recorded, reaches the last mark, refuses a value off its chart's axis, holds still under reduced motion, in a hidden tab and off screen, keeps one height whatever face its type is measured in, and is taken out of the page where it cannot be drawn | the one figure drawn by a script has no SVG a reviewer can read |
 | the product pages never say "rung", "ladder" or "climb" | the method's words belong in the README and this wiki; the product pages speak the product's words |
 | the pages are byte for byte what the generator writes | no hand edits |
 | the top bar and footer say what `site.tsx` says | the chrome is written twice |

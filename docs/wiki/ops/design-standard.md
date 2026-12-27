@@ -19,7 +19,7 @@ uv run pytest tests/test_ui_standard.py tests/test_shared_chrome.py tests/test_c
 | **Semantic chart and action tokens** | `--series-1/2/3` are ink, accent and muted ink, with a dash pattern for a fourth series and a direct label at the end of every line. The action triplet is `--act-bet` (accent), `--act-call` `#2f7d4a` green and `--act-check` `#2f66a3` blue (check and fold) |
 | **Two voices and a mono** | Newsreader (`--serif`) for display, headings and research prose; Geist (`--sans`) for UI, tables, charts and numbers, with tabular numerals; IBM Plex Mono (`--mono`) only for the chip's glyph grid and for code |
 | **One scale** | display 64, `h1` 52, `h2` 32, `h3` 22, lede 21, research body 18 serif, UI 15, captions 13 / 12 / 11 |
-| **One grid** | 1160 px of content (`--max`) inside a 40 px gutter, 12 columns on a 24 px gap |
+| **One grid** | 1160 px of content (`--max`) inside a 40 px gutter, 12 columns on a 24 px gap. The range explorer at `/solver` is the one page that leaves it: a tool worked in, not a page read down, so from 1180 × 680 px up it takes the window's full width and exactly its height and does not scroll |
 | **Hairlines, not boxes** | every container is a top or bottom hairline, never a shadowed box; the only radii are 6 px on buttons and controls |
 
 Playing cards follow one drawing too: the theme's `.cardface`, the "bleed pip". The rank sits top-left in Geist 600, and one oversized suit glyph is cropped by the card's lower-right edge. Spades wear ink, hearts the oxblood, diamonds the check-blue and clubs the call-green. A surface sets only the card's width, `--w`.
@@ -49,11 +49,11 @@ Before animating anything, decide in this order:
 
 | Rule | Example on the site |
 | --- | --- |
-| everything pressable shrinks to `scale(0.97)` for 160 ms on `:active` | `.btn`, `.navbtn`, `.view`, `.seg button`, `.radios label`, `.rail a`, and the solver's cells, keys and deck cards (`PRESSABLES` in the test) |
+| everything pressable shrinks to `scale(0.97)` for 160 ms on `:active` | `.btn`, `.navbtn`, `.view`, `.seg button`, `.radios label`, `.rail a`, and the solver's cells, grid headers, keys and deck cards (`PRESSABLES` in the test) |
 | a disabled control does not answer a press | `.btn:active:not(:disabled)` |
 | no `transition: all`, no `ease-in`, no hard-coded curve in the chrome | `.sweep` uses `0.4s var(--ease-out)`; it used to be `0.55s ease-in` |
 | only `transform` and `opacity` animate in the chrome | a bar that moves uses `transform: scaleX()`, never `width` |
-| nothing moves on load | the turning chip is the one thing that moves without being asked |
+| nothing in the chrome moves on load | the turning chip is the one part of the chrome that moves without being asked; the homepage's hero, a canvas replaying the Kuhn solve, is a figure drawn by a script and is held by `tests/test_cover_page.py` instead |
 | a hover that moves something is gated on a real pointer | inside `@media (hover: hover) and (pointer: fine)`, because touch fires hover on tap and never un-fires it |
 | reduced motion means fewer and gentler, not none, named by selector | the theme quiets `.btn:active:not(:disabled)`, not bare `.btn:active`, because `:not()` adds specificity |
 | a one-shot that code waits on still ends under reduced motion | the swept chips switch to a fade-only keyframe, so `animationend` still fires and unmounts them |

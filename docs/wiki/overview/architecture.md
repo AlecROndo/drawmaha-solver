@@ -40,7 +40,8 @@ The layering inside a rung is always the same: the rules → the ledgers (`infos
 | Surface | Route | Reads |
 | --- | --- | --- |
 | Homepage, Benchmarks, Releases | `/`, `/benchmarks`, `/releases` | the README's results tables, `figures/rung3/` and `figures/rung4/` grades, `answer/releases.py` — baked in at generation time |
-| Research, Learn, Play | `/research`, `/learn`, `/play` | `web/rung3-viz`; the Play tab's deal pack under `web/rung3-viz/public/deals/` (written by `minidraw-deals`) |
+| The research map | `/research` | `web/research-studies/content-map.js`, written by `scripts/site/make_research_map.py` from the grade files under `figures/` |
+| The write-up, Learn, Play | `/mini-drawmaha`, `/learn`, `/play` | `web/rung3-viz`; the Play tab's deal pack under `web/rung3-viz/public/deals/` (written by `minidraw-deals`) |
 | Range explorer | `/solver` | per-decision-point exports under `web/solver-viz/public/mini*/` (written by `minidraw-ranges`) |
 | Kuhn and Leduc demos | `/rung1`, `/rung2` | the solves exported by `kuhn-analysis --json` and `leduc-analysis --json`; the Exploit tabs POST to a local exploit server |
 | Rock-paper-scissors demo | `/rung0` | runs the 63-line ledger in the browser, the one place a learner is ported |

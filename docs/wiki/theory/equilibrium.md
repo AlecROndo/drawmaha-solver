@@ -72,7 +72,7 @@ Equilibrium play still loses a little (the seat is worth −1/18 at equilibrium,
 | Quantity | Unit |
 | --- | --- |
 | Payoffs, game values, exploitability | chips per hand, ante = 1 (per round for rock-paper-scissors) |
-| The research page (`/research`) | chips per **hundred** hands (the per-hand files × 100, in one place) |
+| The write-up (`/mini-drawmaha`) | chips per **hundred** hands (the per-hand files × 100, in one place) |
 | Full Drawmaha (planned) | big blinds per hand, total across both halves of the pot |
 
 :::cards

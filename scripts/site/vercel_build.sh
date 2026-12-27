@@ -28,6 +28,12 @@ done
 # The hero studies: a static page and its clips, served at /hero.
 cp -r web/hero-studies public/hero
 
+# The research map: plain files with no build step. a.html is the site's
+# Research page, which vercel.json serves at /research; b.html is the study
+# kept beside it, with index.html at /research-studies. They link the theme,
+# the fonts and the chip copied below.
+cp -r web/research-studies public/research-studies
+
 # Every app bundles the same @fontsource files, so any copy serves the site;
 # rung 0's is the one that has always been here.
 #
@@ -58,10 +64,12 @@ copy_font instrument-serif 400
 # index.html at / with no rewrite and the others are rewritten to their files.
 # They share the apps' theme rather than inlining a copy: the same theme.css
 # the five apps carry is served at /theme.css, the @font-face rules for the
-# files above at /fonts.css, and the chip's script at /chip.js.
+# files above at /fonts.css, and the chip's script at /chip.js. The homepage
+# alone loads /kuhn-replay.js, which draws its hero.
 cp web/rung0-viz/src/theme.css public/theme.css
 cp web/cover/fonts.css public/fonts.css
 cp web/cover/chip.js public/chip.js
+cp web/cover/kuhn-replay.js public/kuhn-replay.js
 # The tab icon every page and app links as /favicon.svg: the chip, flat.
 cp web/cover/favicon.svg public/favicon.svg
 for page in index rules benchmarks releases wiki cover; do

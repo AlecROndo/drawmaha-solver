@@ -107,7 +107,7 @@ export function Footer() {
             <h4>Research</h4>
             <ul>
               <li>
-                <a href={`${HOME}/research`}>Mini-drawmaha, solved</a>
+                <a href={`${HOME}/mini-drawmaha`}>Mini-drawmaha, solved</a>
               </li>
               <li>
                 <a href={`${HOME}/learn`}>Learn</a>

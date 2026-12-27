@@ -16,7 +16,7 @@ import argparse
 import json
 import sys
 from functools import partial
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +39,20 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = REWRITES[path]
         super().do_GET()
 
+    def end_headers(self) -> None:
+        # This server exists to look at a change. Left to itself a browser
+        # keeps a script or a sheet for a share of its age, and a reload
+        # shows the old one after the file has changed; nothing served here
+        # may be kept.
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+
+# One thread per connection. A browser opens idle connections ahead of need
+# and sends nothing on them; a server that takes one connection at a time
+# waits on the first of those forever, and every page after it hangs.
+Server = ThreadingHTTPServer
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -49,7 +63,7 @@ def main() -> None:
         sys.exit("public/ is missing — run `bash scripts/site/vercel_build.sh` first.")
 
     handler = partial(Handler, directory=str(PUBLIC))
-    with HTTPServer(("127.0.0.1", args.port), handler) as httpd:
+    with Server(("127.0.0.1", args.port), handler) as httpd:
         print(f"serving the site on http://localhost:{args.port}", flush=True)
         httpd.serve_forever()
 

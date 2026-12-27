@@ -11,7 +11,7 @@ Nearly every change reaches `main` through a pull request, and its subject state
 
 - **The 2,000-iteration run was made, on a Mac.** The 4 × 256 net with regret targets ÷ pot was run on from 2M to 20M hands per seat — 100.7 hours of training — and graded at 5M, 10M and 20M hands (#86).
 - **The net has a floor and the table passes it.** The exact average went 0.071 → 0.068 → 0.068; the second 10M hands bought nothing (0.0679 → 0.0685). LCFR is 0.126 at 10M and 0.061 at 20M, so the table passes the net between the two.
-- The homepage, Benchmarks and `/research`'s Figures 8, 9 and 13 now draw this arm against LCFR. Its best object is graded but not released.
+- The homepage, Benchmarks and the write-up's Figures 8, 9 and 13 (then at `/research`, now at `/mini-drawmaha`) now draw this arm against LCFR. Its best object is graded but not released.
 
 ## November 2, 2026
 

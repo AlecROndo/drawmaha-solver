@@ -10,7 +10,8 @@ those numbers is read here from a file in the repository, never typed:
 * `figures/rung3/answer_sheet.json` — the frozen table's round-one mixes;
 * `figures/rung4/*.json` — the Deep CFR grades, the ÷ √pot arm among them;
 * `web/rung1-viz/src/data/solve.json`, `web/rung2-viz/src/data/solve.json` —
-  the Kuhn and Leduc solves the live demos draw;
+  the Kuhn and Leduc solves the live demos draw; the Kuhn one is also
+  embedded in the homepage, whose hero replays it;
 * `web/solver-viz/public/mini/` — the frozen table, cut at the opening spot
   (the range matrix on the homepage is rebuilt from its key table and chunk);
 * `web/rung3-viz/public/deals/pack-00.json` — the dealt hand on the homepage;
@@ -33,7 +34,12 @@ The chrome — the top bar, the footer — is the markup `site.tsx` renders in
 the apps, written out as HTML with the same classes so the linked
 `/theme.css` styles both the same way. Each page links `/fonts.css`,
 `/theme.css` and `/chip.js`, carries one inline `<style>` of page layout, and
-mounts the chip twice.
+mounts the chip twice. The homepage also loads `/kuhn-replay.js`
+(`web/cover/kuhn-replay.js`), the one script on these pages that draws a
+figure: it replays the embedded Kuhn solve on the hero's canvas, and the
+numbers in the caption under it are written here, not by the script. For a
+visitor with scripting off its head carries a second, one-rule sheet inside
+`<noscript>`, which takes that canvas out.
 """
 
 from __future__ import annotations
@@ -331,6 +337,32 @@ def opening_spot() -> dict[str, object]:
 
 
 SPOT = opening_spot()
+
+
+# ------------------------------------------------------- the hero's replay
+
+KUHN = load("web/rung1-viz/src/data/solve.json")
+
+
+def kuhn_trace() -> dict[str, object]:
+    """Rung 1's Kuhn solve as the homepage embeds it for `kuhn-replay.js`.
+
+    Out: `iterations` (the recorded marks, first iteration to last), the exploitability
+    of the average and of the current strategy at each mark in chips per
+    hand, `bet` (per infoset, the average strategy's probability of betting,
+    or of calling where it faces a bet, at each mark) and `closedForm` (the
+    equilibrium value of each). It is `solve.json` with its floats rounded,
+    six decimals for an exploitability and five for a probability, which is
+    finer than a pixel of the hero's chart and keeps the page small; the
+    game value, which the hero does not draw, is left out.
+    """
+    return {
+        "iterations": KUHN["iterations"],
+        "exploitabilityAverage": [round(v, 6) for v in KUHN["exploitabilityAverage"]],
+        "exploitabilityCurrent": [round(v, 6) for v in KUHN["exploitabilityCurrent"]],
+        "bet": {key: [round(p, 5) for p in marks] for key, marks in KUHN["bet"].items()},
+        "closedForm": {key: round(p, 5) for key, p in KUHN["closedForm"].items()},
+    }
 
 
 # ------------------------------------------------------------ a dealt hand
@@ -647,7 +679,7 @@ FOOTER = f"""<footer>
       <div>
         <h4>Research</h4>
         <ul>
-          <li><a href="/research">Mini-drawmaha, solved</a></li>
+          <li><a href="/mini-drawmaha">Mini-drawmaha, solved</a></li>
           <li><a href="/learn">Learn</a></li>
           <li><a href="/benchmarks">Benchmarks</a></li>
           <li><a href="{REPO}/blob/main/paper/drawmaha-ml-survey.pdf">ML survey (PDF)</a></li>
@@ -733,7 +765,7 @@ table.hair td.k a:hover { color: var(--accent); }
 """
 
 
-def page(*, title: str, description: str, here: str, css: str, body: str, sources: str, script: str = "") -> str:
+def page(*, title: str, description: str, here: str, css: str, body: str, sources: str, script: str = "", head: str = "") -> str:
     return f"""<!doctype html>
 <!-- Written by {ME} from {sources}.
      Do not edit by hand: change the generator and run `uv run python {ME}`. -->
@@ -747,7 +779,7 @@ def page(*, title: str, description: str, here: str, css: str, body: str, source
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
-<style>{BASE_CSS}{css}</style>
+<style>{BASE_CSS}{css}</style>{head}
 </head>
 <body>
 {top_bar(here)}
@@ -851,15 +883,27 @@ def home() -> str:
     pot_one_at_pot = at(DEEP, POT_HANDS)
     cfrplus, dcfr = RACE["CFR+"][-1][1], RACE["DCFR"][-1][1]
     best_col = max(range(5), key=lambda j: SPOT["cols"][j][1])
-    hero_fig = figure(
-        None,
-        "Net vs table at equal hands",
-        "Exploitability of the average strategy on mini-drawmaha, log scales",
-        equal_hands_chart(568, 330),
-        f"At {hands(LEAD_HANDS)} hands per seat the Deep CFR exact average grades {g3(net_lead)} chips per hand against "
-        f"tabular LCFR's {g3(lcfr_lead)}; at {hands(DEEP_HANDS)} the net is still at {g3(DEEP[-1][1])} and the table has "
-        f"reached {g3(LCFR[-1][1])}. One exact best-response walk grades both.",
+    kuhn_marks, kuhn_last, kuhn_grade = len(KUHN["iterations"]), KUHN["iterations"][-1], KUHN["exploitabilityAverage"][-1]
+    hero_fig = (
+        '<figure class="fig"><div class="fig-body"><canvas class="kuhn-replay" role="img" aria-label="Vanilla CFR on Kuhn poker, replayed: '
+        "the exploitability of the average and of the current strategy against the iteration, and the average strategy's bet probability "
+        'at each of the twelve infosets against its closed-form value." aria-describedby="kuhn-replay-caption"></canvas></div>'
+        f'<figcaption class="fig-cap" id="kuhn-replay-caption">A replay of the <a href="/benchmarks#kuhn">Kuhn poker benchmark</a>\'s vanilla CFR solve: '
+        f"{kuhn_marks} recorded marks from iteration 1 to {kuhn_last:,}, interpolated in log-iteration. The average strategy ends at an "
+        f"exploitability of <b>{kuhn_grade:.5f} chips per hand</b>; the current strategy never settles.</figcaption></figure>"
     )
+    replay = f"""
+<script type="application/json" id="kuhn-trace">{json.dumps(kuhn_trace(), separators=(",", ":"))}</script>
+<script src="/kuhn-replay.js"></script>
+<script>
+(function () {{
+  const canvas = document.querySelector('.kuhn-replay');
+  /* a hero that cannot be drawn (the script did not load, or refused the trace) is taken out of the page, so the
+     caption stands alone and not under a blank box; the error still reaches the console */
+  try {{ mountKuhnReplay(canvas, JSON.parse(document.getElementById('kuhn-trace').textContent)); }}
+  catch (error) {{ canvas.hidden = true; throw error; }}
+}})();
+</script>"""
     hole_face = " ".join(card_face(c) for c in DEALT["hole"])
     body = f"""
 <section class="hero">
@@ -910,9 +954,9 @@ def home() -> str:
   </div>
   <div class="split-main">
     <table class="hair index"><tbody>
-      <tr><td class="when num">{RESEARCH_DATES["write-up"]}</td><td><a class="title" href="/research">Mini-drawmaha, solved</a><span>Linear CFR grades {g3(LCFR[-1][1])} at {hands(LCFR[-1][0])} hands per seat, against {g3(cfrplus)} and {g3(dcfr)} for the two rules that drop negative regret; a Deep CFR run leads the table to {hands(LEAD_HANDS)} hands per seat.</span></td><td class="kind">Write-up</td></tr>
-      <tr><td class="when num">{RESEARCH_DATES["endpoint"]}</td><td><a class="title" href="/research#ch-05">The table passes the net</a><span>The ÷ pot network grades {g3(net_lead)} at {hands(LEAD_HANDS)} hands per seat and {g3(DEEP[-1][1])} at {hands(DEEP_HANDS)}; the table, at {g3(lcfr_lead)} and then {g3(LCFR[-1][1])}, passes it between the two marks. One seed.</span></td><td class="kind">Chapter</td></tr>
-      <tr><td class="when num">{RESEARCH_DATES["pot"]}</td><td><a class="title" href="/research#ch-06">√pot targets train a better net</a><span>{g3(SQRT[-1][1])} against {g3(raw_at_pot)} undivided at {hands(POT_HANDS)} hands per seat, same network, same steps; dividing by the whole pot gives {g3(pot_one_at_pot)}.</span></td><td class="kind">Chapter</td></tr>
+      <tr><td class="when num">{RESEARCH_DATES["write-up"]}</td><td><a class="title" href="/mini-drawmaha">Mini-drawmaha, solved</a><span>Linear CFR grades {g3(LCFR[-1][1])} at {hands(LCFR[-1][0])} hands per seat, against {g3(cfrplus)} and {g3(dcfr)} for the two rules that drop negative regret; a Deep CFR run leads the table to {hands(LEAD_HANDS)} hands per seat.</span></td><td class="kind">Write-up</td></tr>
+      <tr><td class="when num">{RESEARCH_DATES["endpoint"]}</td><td><a class="title" href="/mini-drawmaha#ch-05">The table passes the net</a><span>The ÷ pot network grades {g3(net_lead)} at {hands(LEAD_HANDS)} hands per seat and {g3(DEEP[-1][1])} at {hands(DEEP_HANDS)}; the table, at {g3(lcfr_lead)} and then {g3(LCFR[-1][1])}, passes it between the two marks. One seed.</span></td><td class="kind">Chapter</td></tr>
+      <tr><td class="when num">{RESEARCH_DATES["pot"]}</td><td><a class="title" href="/mini-drawmaha#ch-06">√pot targets train a better net</a><span>{g3(SQRT[-1][1])} against {g3(raw_at_pot)} undivided at {hands(POT_HANDS)} hands per seat, same network, same steps; dividing by the whole pot gives {g3(pot_one_at_pot)}.</span></td><td class="kind">Chapter</td></tr>
       <tr><td class="when num">{RESEARCH_DATES["survey"]}</td><td><a class="title" href="{REPO}/blob/main/paper/drawmaha-ml-survey.pdf">The ML survey</a><span>A survey: regret matching, CFR and its sampled and discounted variants, Deep CFR, and how each is graded.</span></td><td class="kind">PDF</td></tr>
       <tr><td class="when num">{RESEARCH_DATES["benchmarks"]}</td><td><a class="title" href="/benchmarks">Rock-paper-scissors, Kuhn and Leduc, graded</a><span>The three small games against a closed form and an OpenSpiel solve, each with a live demo.</span></td><td class="kind">Benchmarks</td></tr>
     </tbody></table>
@@ -957,13 +1001,21 @@ def home() -> str:
 </section>
 """
     css = """
-.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; padding-top: 72px; }
+.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; padding-top: 72px; }
 .hero-copy { grid-column: 1 / 7; padding-right: 24px; }
 .hero-fig { grid-column: 7 / 13; }
 .hero h1 { font-size: 64px; line-height: 1.02; letter-spacing: -0.015em; max-width: none; }
 .hero .lede { margin-top: 28px; max-width: 520px; }
 .cta { display: flex; gap: 24px; align-items: center; margin-top: 36px; }
 .hero .fig { border-top: 0; padding-top: 0; }
+/* the hero's figure, drawn by /kuhn-replay.js: the height is the drawing's own at this width (its layout(), which
+   resizes the canvas where the hero is narrower), reserved here so nothing jumps when the script runs */
+.kuhn-replay { display: block; width: 100%; height: 480px; }
+/* where nothing can draw it the canvas is taken out, and the caption, which states the result, stands alone: with
+   scripting off (the noscript sheet in the head) and when the page's mount hides it because the script failed
+   ([hidden] is restated because `display: block` above outranks the browser's own rule for it) */
+.kuhn-replay[hidden] { display: none; }
+.hero .fig-cap { margin-top: 16px; max-width: none; }
 table.results th:nth-child(1) { width: 22%; } table.results th:nth-child(2) { width: 20%; } table.results th:nth-child(4) { width: 30%; }
 .spot-mix { margin-bottom: 18px; }
 .spot-mix .mix { height: 10px; }
@@ -1020,7 +1072,9 @@ table.index td span { display: block; margin-top: 6px; max-width: 56ch; color: v
         here="home",
         css=css,
         body=body,
-        sources="README.md, figures/rung3/, figures/rung4/, web/solver-viz/public/mini/ and web/rung3-viz/public/deals/",
+        sources="README.md, figures/rung3/, figures/rung4/, web/rung1-viz/src/data/solve.json, web/solver-viz/public/mini/ and web/rung3-viz/public/deals/",
+        script=replay,
+        head="\n<noscript><style>.kuhn-replay { display: none; }</style></noscript>",
     )
 
 
@@ -1156,7 +1210,7 @@ def rules() -> str:
 
 def benchmarks() -> str:
     rps = readme_rps()
-    kuhn = load("web/rung1-viz/src/data/solve.json")
+    kuhn = KUHN
     leduc = load("web/rung2-viz/src/data/solve.json")
     kuhn_rows = readme_kuhn_table()
 
@@ -1280,14 +1334,14 @@ def benchmarks() -> str:
     <p class="eyebrow">Benchmark 4 · Mini-drawmaha</p>
     <h2>Mini-drawmaha: exploitable by {g3(LCFR[-1][1])}</h2>
     <p class="sub">6,220,050 information sets, sampled by lockstep MCCFR, four regret rules raced on one seed. The grader is an exact best-response walk; no outside engine plays this game.</p>
-    {figure(None, f"Linear CFR is four times less exploitable than CFR+ and DCFR at {hands(LCFR[-1][0])} hands per seat", "Exploitability of the linear average by hands per seat, seed 0, log scales", race_chart(896, 360), f"Vanilla ends at {g3(vanilla)}, CFR+ at {g3(cfrplus)} and DCFR at {g3(dcfr)}; uniform random play is {UNIFORM:.2f}. The full write-up is <a href=\"/research\">on the research page</a>.")}
+    {figure(None, f"Linear CFR is four times less exploitable than CFR+ and DCFR at {hands(LCFR[-1][0])} hands per seat", "Exploitability of the linear average by hands per seat, seed 0, log scales", race_chart(896, 360), f"Vanilla ends at {g3(vanilla)}, CFR+ at {g3(cfrplus)} and DCFR at {g3(dcfr)}; uniform random play is {UNIFORM:.2f}. The full write-up is <a href=\"/mini-drawmaha\">Mini-drawmaha, solved</a>.")}
   </section>
 
   <section class="b" id="deep">
     <p class="eyebrow">Benchmark 5 · Deep CFR</p>
     <h2>Deep CFR: exploitable by {g3(DEEP[-1][1])}</h2>
     <p class="sub">The same sampler and the same grader, with the regret table replaced by a 4 × 256 network per seat and its regret targets divided by the pot, run to the table's own endpoint. Graded at equal hands per seat against the table.</p>
-    {figure(None, "Net vs table at equal hands", "Exploitability at equal hands per seat, exact average against tabular LCFR, log scales", equal_hands_chart(896, 340), f"At {hands(LEAD_HANDS)} hands per seat the table grades {g3(lcfr_lead)} against the net's {g3(net_lead)}; at {hands(DEEP_HANDS)} it grades {g3(lcfr_at_deep)}, under the net for the first time, while the net's last ten million hands moved it from {g4(net_lead)} to {g4(DEEP[-1][1])}. The run's policy network grades {g3(pi_deep)} at the end; the chapter on the network is <a href=\"/research#ch-05\">on the research page</a>.")}
+    {figure(None, "Net vs table at equal hands", "Exploitability at equal hands per seat, exact average against tabular LCFR, log scales", equal_hands_chart(896, 340), f"At {hands(LEAD_HANDS)} hands per seat the table grades {g3(lcfr_lead)} against the net's {g3(net_lead)}; at {hands(DEEP_HANDS)} it grades {g3(lcfr_at_deep)}, under the net for the first time, while the net's last ten million hands moved it from {g4(net_lead)} to {g4(DEEP[-1][1])}. The run's policy network grades {g3(pi_deep)} at the end; the chapter on the network is <a href=\"/mini-drawmaha#ch-05\">in the write-up</a>.")}
   </section>
 
   <section class="b" id="full">
@@ -1386,7 +1440,7 @@ def releases_page() -> str:
   <table class="hair releases"><thead><tr><th>Release</th><th>Published</th><th>Tag</th><th>Exploitability</th><th>Shipped to</th><th>Exported by</th></tr></thead>
   <tbody>{"".join(rows)}</tbody></table>
   <p class="note">The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
-  <p class="note">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/research#ch-07">the research page</a> traces the gap to Π's fit.</p>
+  <p class="note">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/mini-drawmaha#ch-07">the write-up</a> traces the gap to Π's fit.</p>
 </section>
 """
     css = """

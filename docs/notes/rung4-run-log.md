@@ -160,7 +160,7 @@ half at 10M; at 20M the table, still on its ~1/√N line, is under it by 0.007. 
 finding 3 is real at this net size for the ÷ pot weighting too, lower than the raw arm's by
 37% (0.068 against 0.108) and not removed. Π at these marks does not track the exact average
 (0.098 at 5M, then 0.114 and 0.103): the squared-error Π fit of finding 4 and the Π sweep in
-`/research` chapter 07, which this run did not change. One seed, one net; the open questions
+`/mini-drawmaha` chapter 07, which this run did not change. One seed, one net; the open questions
 are in "Not yet run".
 
 **9. Distilling the table into the net splits the 0.068 plateau: at 4 × 256 at most about a
@@ -287,7 +287,7 @@ on this Mac (mps, 16 workers) and ran to t = 2,000, 100.7 hours of training cloc
 marks kept at 500, 1,000 and 2,000; each was graded by `modal_rung4.py::grade --local
 runs/pot1-256x4-s16000-lr5e-4 --marks <t> --grades …` as it landed, the last on 2026-11-02, and
 `figures/rung4/pot_1-256x4-s16000-lr5e-4.json` now holds all five marks. Finding 8 reads them;
-the homepage, the Benchmarks page and `/research`'s Figures 8, 9 and 13 draw this file against
+the homepage, the Benchmarks page and `/mini-drawmaha`'s Figures 8, 9 and 13 draw this file against
 LCFR. The t = 500 and 1,000 marks' frozen averages are in `runs/…/frozen/` and are not released:
 the best graded Deep CFR object is now this arm's exact average at t = 1,000 (0.0679), and
 releasing it for `/solver` and the Play tab is a catalogue edit, an asset upload and a re-export.

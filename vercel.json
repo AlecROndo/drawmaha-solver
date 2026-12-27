@@ -36,6 +36,10 @@
       "destination": "/hero/index.html"
     },
     {
+      "source": "/research-studies",
+      "destination": "/research-studies/index.html"
+    },
+    {
       "source": "/benchmarks",
       "destination": "/benchmarks.html"
     },
@@ -49,6 +53,10 @@
     },
     {
       "source": "/research",
+      "destination": "/research-studies/a.html"
+    },
+    {
+      "source": "/mini-drawmaha",
       "destination": "/rung3/index.html"
     },
     {

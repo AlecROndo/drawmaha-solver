@@ -1,11 +1,17 @@
-# `rung3-viz/` — `/research`, `/learn`, `/play`: the research publication, Learn, and the trainer
+# `rung3-viz/` — `/mini-drawmaha`, `/learn`, `/play`: the research publication, Learn, and the trainer
 
-- **One app, three tabs, picked by path or hash.** `/research`, `/learn`
-  and `/play` (and `/rung3`, which picks by hash) all serve this app;
-  `parseLocation` in `src/learn.ts` reads the tab from a hash that names
-  one, else from the path's first segment, and `addressOf` writes the
-  address back in the form the page was opened at. The top bar marks Play
-  on the Play tab and Research on the other two.
+- **One app, three tabs, picked by path or hash.** `/mini-drawmaha`,
+  `/learn` and `/play` (and `/rung3`, which picks by hash) all serve this
+  app; `parseLocation` in `src/learn.ts` reads the tab from a hash that
+  names one, else from the path's first segment, and `addressOf` writes the
+  address back in the form the page was opened at. The path each tab is
+  served at is `PATH_OF` there, and `tests/test_vercel_config.py` fails if
+  one of them has no rewrite to this app. The top bar marks Play on the
+  Play tab and Research on the other two.
+- **`/research` is not this app.** It opened the Research tab until
+  2026-12-23; it is the research map now (`web/research-studies/a.html`),
+  which links the write-up here by its title, as the footer does. Nothing
+  in this app writes or links `/research` meaning the write-up.
 - **The Research tab is a publication, not a dashboard.** One title block
   for the page (`ui/Masthead.tsx`: eyebrow, serif title stating the
   finding, dek, meta row, and a results strip of three numbers on a top
@@ -29,8 +35,12 @@
   `../solver-viz/src/ui/MiniRange.tsx`, and `src/App.tsx` imports
   `../solver-viz/src/index.css` beside this app's own stylesheet (the two
   share no selector but `:root`, and no token between them; the
-  solver sheet's one page-wide rule hangs off `body.wide`, which this page
-  sets only while Learn shows; `tests/test_ui_standard.py` pins both). `vite.config.ts`
+  solver sheet reaches the chrome only behind `body.wide`, which this page
+  sets only while Learn shows, and `body.rx-fit`, which locks `/solver`'s
+  window to the tool and which this page never sets;
+  `tests/test_ui_standard.py` pins both). Learn draws the tool as three
+  scrolling columns (`MiniRange` without `fit`); `/solver` draws the same
+  model in one window. `vite.config.ts`
   dedupes `react` so the build resolves it from this app's `node_modules`
   whether or not the sibling is installed — the Vercel build installs and
   builds the apps one after another, and this one builds before `solver-viz`,

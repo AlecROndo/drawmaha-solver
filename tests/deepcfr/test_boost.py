@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from drawmaha_solver.deepcfr.boost import Boost, Injected, boosted_weight, inject
+from drawmaha_solver.deepcfr.boost import Boost, Injected, boosted_weight, inject, inject_computed
 from drawmaha_solver.deepcfr.collect import Collector
 from drawmaha_solver.deepcfr.reservoir import TARGET_WIDTH, Reservoir
 from drawmaha_solver.deepcfr.targeting import TargetSet, TargetSpec, row_offsets
@@ -25,7 +25,8 @@ from drawmaha_solver.deepcfr.train import DeepConfig, OracleLearner, new_run, st
 from drawmaha_solver.minidrawmaha.rules.cards import parse_cards
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
 from drawmaha_solver.minidrawmaha.rules.game import MiniState
-from drawmaha_solver.minidrawmaha.solver.boost_target import EXACT, HOLES, BoostTargets, Sampling
+from drawmaha_solver.minidrawmaha.rules.game import InfoSet, canonical_picture
+from drawmaha_solver.minidrawmaha.solver.boost_target import EXACT, HOLES, BoostTargets, Sampling, spot_of_row, spots
 
 @pytest.fixture(autouse=True)
 def importable_tests(monkeypatch):
@@ -177,6 +178,19 @@ def test_fewer_drawn_rows_than_the_budget_are_simply_fewer():
     out = injected(a_fake(), drawn=(12,))
     assert out.boosted == 1 and out.rows.size == NATURAL_ROWS.size + 1
 
+def test_inject_computed_is_the_injection_with_the_targets_given():
+    fake = a_fake()
+    through_inject = injected(fake)
+    regret, arrival = fake.targets("σ", seat=0, rows=np.array([5, 12]), sampling=Sampling(), seed=7, t=3)
+    direct = inject_computed(NATURAL_ROWS, NATURAL_TARGETS, drawn=np.array([5, 12]), regret=regret, arrival=arrival, alpha=0.0, walks=100)
+    for field in ("rows", "targets", "weight"):
+        assert np.array_equal(getattr(direct, field), getattr(through_inject, field))
+    assert (direct.boosted, direct.skipped, direct.turned_down) == (through_inject.boosted, through_inject.skipped, through_inject.turned_down)
+    with pytest.raises(ValueError, match="one entry per drawn row"):
+        inject_computed(NATURAL_ROWS, NATURAL_TARGETS, drawn=np.array([5, 12]), regret=regret[:1], arrival=arrival, alpha=0.0, walks=100)
+    with pytest.raises(ValueError, match="alpha"):
+        inject_computed(NATURAL_ROWS, NATURAL_TARGETS, drawn=np.array([5, 12]), regret=regret, arrival=arrival, alpha=1.0, walks=100)
+
 def test_the_module_imports_no_grader():
     # Restates test_targeting's import check for this module alone: the boost
     # feeds what the grader certifies, so it never imports the meter.
@@ -279,6 +293,60 @@ def test_the_boost_builds_the_whole_games_oracle_only_when_first_asked():
     assert isinstance(boost.exact, BoostTargets) and boost.exact is BoostTargets.build()
 
 # ---------------------------------------------------------------------------
+# The pcs phase: spots drawn, every row of each offered through the same injection
+# ---------------------------------------------------------------------------
+
+class SpotFake:
+    """A stand-in for `BoostTargets` under pcs: σ a marker; `spot_targets` hands back the spot's real rows with made-up regret and arrival."""
+
+    def __init__(self, arrival_of_row) -> None:
+        self.arrival_of_row = arrival_of_row
+        self.calls: list[tuple] = []
+
+    def sigma(self, table):
+        return ("σ of", table)
+
+    def spot_targets(self, sigma, *, seat, spot, sampling, seed, t):
+        self.calls.append((sigma, seat, spot, sampling, seed, t))
+        rows = spots()[spot].rows
+        regret = np.zeros((rows.size, TARGET_WIDTH))
+        regret[:, 0] = rows % 3 - 1.0
+        return rows.copy(), regret, np.array([self.arrival_of_row(int(r)) for r in rows])
+
+    def targets(self, *args, **kwargs):
+        raise AssertionError("the pcs phase computes spots, never rows one at a time")
+
+def test_the_pcs_phase_draws_spots_and_offers_every_row_of_each_after_the_natural_rows():
+    points = public_decision_points()
+    seat0 = [s for s in spots() if points[s.point].player == 0 and points[s.point].board_cards == 2][:3]
+    pool = np.sort(np.concatenate([s.rows for s in seat0]))
+    weight = np.ones(pool.size)
+    weight[np.isin(pool, seat0[2].rows)] = 0.0  # the third spot has no arrival: never drawn
+    spec = TargetSpec(granularity="pcs", alpha=0.0, budget=2, refresh=25)
+    empty = np.zeros(0, dtype=np.int64)
+    targets = TargetSet(spec=spec, built_at=1, rows=(pool, empty), weight=(weight, np.zeros(0)), groups=(np.array([s.index for s in seat0]), empty))
+    # Under the phase's σ one row of the first spot is unreachable (arrival 0): skipped, its natural row kept at weight 1.
+    dead = int(seat0[0].rows[4])
+    fake = SpotFake(lambda row: 0.0 if row == dead else 0.001 * (1 + row % 5))
+    boost = Boost(RecordingRefresher(lambda t: targets), exact=fake)
+    natural = np.array([dead, int(seat0[0].rows[0]), int(seat0[1].rows[7]), int(seat0[2].rows[0])], dtype=np.int32)
+    offered = Offered(natural, np.ones((4, TARGET_WIDTH), dtype=np.float32))
+    injected = boost.phase(targets, offered, table="the table", seat=0, t=1, seed=0, sampling=Sampling(), alpha=0.0, walks=100)
+    drawn = targets.spots_for(1, 0, 0)
+    assert drawn.tolist() == sorted(s.index for s in seat0[:2])
+    assert [call[2] for call in fake.calls] == drawn.tolist() and all(call[0] == ("σ of", "the table") for call in fake.calls)
+    expected_rows = np.sort(np.concatenate([seat0[0].rows, seat0[1].rows]))
+    expected_rows = expected_rows[expected_rows != dead]
+    assert np.array_equal(injected.rows[:4], natural) and np.array_equal(injected.rows[4:], expected_rows)
+    assert injected.boosted == expected_rows.size and injected.skipped == 1
+    # Natural rows at treated infosets weigh α = 0; the dead row's and the undrawn spot's keep 1.
+    assert injected.weight[:4].tolist() == [1.0, 0.0, 0.0, 1.0] and injected.turned_down == 2
+    np.testing.assert_allclose(injected.weight[4:], np.float32(100 * 0.001) * (1 + expected_rows % 5), rtol=1e-6)
+    assert np.array_equal(injected.targets[4:, 0], (expected_rows % 3 - 1.0).astype(np.float32))
+    with pytest.raises(ValueError, match="EXACT"):
+        boost.phase(targets, offered, table="the table", seat=0, t=1, seed=0, sampling=EXACT, alpha=0.0, walks=100)
+
+# ---------------------------------------------------------------------------
 # The gate: the stage is unbiased end to end
 # ---------------------------------------------------------------------------
 #
@@ -299,15 +367,17 @@ def allowed_pairs(seat0, seat1) -> list[tuple[tuple, tuple]]:
     return [(tuple(sorted(a)), tuple(sorted(b))) for a in seat0 for b in seat1 if not set(a) & set(b)]
 
 class FixedRefresher:
-    """The same `infoset` set of seat-0 rows at every call."""
+    """The same set of seat-0 rows at every call: an `infoset` set of the rows, or a `pcs` set of their spots with the given weights."""
 
-    def __init__(self, spec: TargetSpec, rows: np.ndarray) -> None:
+    def __init__(self, spec: TargetSpec, rows: np.ndarray, weight: np.ndarray | None = None) -> None:
         self.spec, self.rows = spec, rows
+        self.weight = np.ones(rows.size) if weight is None else np.asarray(weight, dtype=np.float64)
 
     def __call__(self, *, t, table, memories):
         empty = np.zeros(0, dtype=np.int64)
+        groups = self.rows if self.spec.granularity == "infoset" else np.unique(spot_of_row()[self.rows])
         return TargetSet(
-            spec=self.spec, built_at=t, rows=(self.rows, empty), weight=(np.ones(self.rows.size), np.zeros(0)), groups=(self.rows, empty)
+            spec=self.spec, built_at=t, rows=(self.rows, empty), weight=(self.weight, np.zeros(0)), groups=(groups, empty)
         )
 
 def banked_at(memory: Reservoir, row: int) -> tuple[np.ndarray, float]:
@@ -317,15 +387,18 @@ def banked_at(memory: Reservoir, row: int) -> tuple[np.ndarray, float]:
     scale = t[at].astype(np.float64) * weight[at].astype(np.float64)
     return (targets[at].astype(np.float64) * scale[:, None]).sum(axis=0), float(scale.sum())
 
-def walked(seed: int, *, walks: int, spec: TargetSpec | None, rows: np.ndarray, exact: BoostTargets) -> Reservoir:
-    """Seat 0's advantage memory after one oracle iteration at `seed`, boosted at `rows` when `spec` is given."""
+def walked(
+    seed: int, *, walks: int, spec: TargetSpec | None, rows: np.ndarray, exact: BoostTargets, weight=None, boosted: int | None = None
+) -> Reservoir:
+    """Seat 0's advantage memory after one oracle iteration at `seed`, boosted at `rows` when `spec` is given (`boosted` of them when not all)."""
     config = DeepConfig(seed=seed, walks=walks, workers=0, capacity=100_000, target=spec)
     run = new_run(config)
-    boost = None if spec is None else Boost(FixedRefresher(spec, rows), exact=exact)
+    boost = None if spec is None else Boost(FixedRefresher(spec, rows, weight), exact=exact)
     with Collector(seed=seed, workers=0, deal=restricted_deal) as collector:
         stats = step(run, collector, OracleLearner(), boost=boost)
     if spec is not None:
-        assert stats.boosted == (rows.size, 0) and stats.skipped == (0, 0)
+        expected = rows.size if boosted is None else boosted
+        assert stats.boosted == (expected, 0) and stats.skipped == (rows.size - expected, 0)
     return run.advantage[0]
 
 SEEDS = 50 if os.environ.get("MINIDRAWMAHA_FULL_TARGET") == "1" else 24
@@ -392,3 +465,52 @@ def test_the_boost_leaves_expected_banked_regret_and_weight_unchanged_at_every_t
         assert (np.abs(z) < 4).all(), (row, samples.mean(axis=0), expected[:width], se)
         # Not vacuous: the boosted row is a sample, not the exact value, and differs from the walk's sum.
         assert (d != 0).any()
+
+def test_the_pcs_boost_leaves_expected_banked_regret_and_weight_unchanged_at_every_row_of_the_spot():
+    # The same paired expectation as above for the pcs arm: seat 0's opening spot whose board is
+    # the rank of 4c (three physical boards, 194 rows), of which the WIDE deal reaches the keys of
+    # hero's one hole on each board — three rows at arrival 1/12 — and leaves the other 191 at
+    # arrival 0, which the phase skips and counts. Over seeds, with the SAME walks in both runs,
+    # the banked weight at every reached row is K · arrival exactly, the paired difference of the
+    # banked regret averages zero, and the boosted rows alone average to EXACT.
+    _ALLOWED[:] = allowed_pairs(*WIDE)
+    exact = BoostTargets.build(holes=WIDE)
+    walks = 40
+    with Collector(seed=99, workers=0, deal=restricted_deal) as pilot:
+        sigma = exact.sigma(pilot.table)
+        widths_of = pilot.table.widths()
+        points = public_decision_points()
+        hole, _, board = canonical_picture(tuple(sorted(WIDE[0][0])), (), parse_cards("4c"))
+        key = InfoSet(player=0, hole=hole, discarded=(), board=board, draws=points[0].draws, betting=points[0].betting)
+        row_of_key = pilot.table.row_of(key)
+    spot = spots()[int(spot_of_row()[row_of_key])]
+    rows, arrival = exact.spot_arrivals(sigma, seat=0, spot=spot.index)
+    reached = arrival > 0.0
+    assert reached.sum() == 3 and np.allclose(arrival[reached], 1 / 12) and rows.size == 194
+    spec = TargetSpec(granularity="pcs", alpha=0.0, budget=1, refresh=100)
+    exact_regret, _ = exact.targets(sigma, seat=0, rows=rows[reached], sampling=EXACT)
+    width = int(widths_of[rows[0]])
+
+    plain = [walked(seed, walks=walks, spec=None, rows=rows, exact=exact) for seed in range(SEEDS)]
+    boosted = [
+        walked(seed, walks=walks, spec=spec, rows=rows, exact=exact, weight=arrival, boosted=int(reached.sum()))
+        for seed in range(SEEDS)
+    ]
+    for row, expected in zip(rows[reached].tolist(), exact_regret, strict=True):
+        weight_boost = np.array([banked_at(memory, row)[1] for memory in boosted])
+        np.testing.assert_allclose(weight_boost, np.float32(walks / 12), rtol=1e-6)
+        banked_plain = np.array([banked_at(memory, row)[0][:width] for memory in plain])
+        banked_boost = np.array([banked_at(memory, row)[0][:width] for memory in boosted])
+        d = banked_boost - banked_plain
+        se = d.std(axis=0, ddof=1) / np.sqrt(SEEDS)
+        live = se > 0
+        assert live.any(), row
+        assert (np.abs(d.mean(axis=0)[live] / se[live]) < 4).all(), (row, d.mean(axis=0), se)
+        samples = banked_boost / (walks / 12)
+        se = samples.std(axis=0, ddof=1) / np.sqrt(SEEDS)
+        live = se > 0
+        z = (samples.mean(axis=0) - expected[:width])[live] / se[live]
+        assert (np.abs(z) < 4).all(), (row, samples.mean(axis=0), expected[:width], se)
+    # The 191 unreached rows of the spot got no boosted row: nothing is banked there in either run.
+    for memory in boosted:
+        assert not np.isin(memory.contents()[0], rows[~reached]).any()

@@ -29,7 +29,7 @@ The build command lives in a script because Vercel caps `buildCommand` at 256 ch
 1. **Builds each app.** For `rung0 rung1 rung2 rung3 solver`, it runs `npm ci && npm run build` in `web/<app>-viz` and copies `dist/` to `public/<app>`. `rung3` builds before `solver` (`test_rung3_builds_before_solver_in_the_build_script`).
 2. **Copies the hero studies** to `public/hero`.
 3. **Copies the fonts.** Every app bundles the same `@fontsource` packages, so the script copies rung 0's woff2 files into the build's `fonts` folder: Newsreader 400, 500 and 400 italic; Geist 400, 500 and 600; IBM Plex Mono 400 and 600; and Instrument Serif, kept only for `/hero`.
-4. **Copies the shared assets**: rung 0's `theme.css` to `/theme.css`, plus `fonts.css`, `chip.js` and `favicon.svg` from `web/cover/`.
+4. **Copies the shared assets**: rung 0's `theme.css` to `/theme.css`, plus `fonts.css`, `chip.js`, `kuhn-replay.js` and `favicon.svg` from `web/cover/`.
 5. **Copies the static pages** from `web/cover/` to the root of `public/`. Vercel serves `index.html` at `/` without a rewrite, and the rewrites map `/rules`, `/benchmarks`, `/releases`, `/wiki` and `/cover` to their files.
 
 The static pages are not built here. They are generated ahead of time and committed ([The static pages](wiki:ops/static-pages)). So a deploy can never produce a page that differs from the one reviewed in the PR.
@@ -41,7 +41,8 @@ The static pages are not built here. They are generated ahead of time and commit
 | `test_framework_detection_is_pinned_off` | `"framework": null` |
 | `test_static_output_is_served_from_public` | the output folder is `public/` |
 | `test_the_cover_page_is_served_from_the_filesystem` | `/` needs no rewrite |
-| `test_the_product_paths_reach_their_pages` | `/research`, `/learn`, `/play` and the other product routes land on their files |
+| `test_the_product_paths_reach_their_pages` | `/research` opens the research map, `/mini-drawmaha`, `/learn` and `/play` the rung-3 app, and the other product routes land on their files |
+| `test_every_path_the_rung3_app_writes_is_rewritten_to_it` | every path the rung-3 app writes into the address bar for a tab has a rewrite back to the app |
 | `test_every_rung_the_build_script_emits_has_a_rewrite` | the `rungs=(…)` list and the rewrites move together |
 | `test_what_rung3_imports_from_solver_viz_imports_only_react` | a sibling-app import that would resolve on a laptop but not on Vercel |
 

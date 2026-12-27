@@ -23,23 +23,48 @@
  * the percentage in the corner is the number that carries over.
  *
  * The filters that keep whole rows or columns are `Filters.tsx`, in the
- * tool's left column; here a filtered-off row or column is dimmed. The
- * pinned cell is the one the ledger is open at. Columns are made-hand ×
+ * tool's left column; here a filtered-off row or column is dimmed. Where
+ * the page has no room for those two lists (the one-window page, `fit/`)
+ * the grid is handed a `filter` and its own headers become it: a press on a
+ * row or column header keeps that region, by the same rule as the checkbox
+ * (`toggled`), and the corner clears it. The headers already print each
+ * region's share, so the lists said nothing the grid did not. There the
+ * grid's rows also share whatever height the window leaves, and `dense` is
+ * the page telling the grid they came out short. The pinned
+ * cell is the one the ledger is open at. Columns are made-hand ×
  * draw composites on purpose: on most flops of the full game the made-hand
  * axis alone is four columns wide and the draws are where the decisions are.
  */
 
-import type { CSSProperties } from 'react'
+import { type CSSProperties, Fragment } from 'react'
 
 import type { Cell, GridView } from '../engine/aggregate'
 import type { Node } from '../engine/policy'
 import { MixBar, actionWord, pct, pct0 } from './bars'
+import { toggled } from './Filters'
 import type { GameUI } from './game'
 
 export interface Pin {
   row: number
   col: number
 }
+
+/** The regions of one axis the filter keeps, or null for all of them. */
+type Keep = ReadonlySet<number> | null
+
+/**
+ * The two setters that make the headers the filter. They come as one object
+ * because half a filter is not a state the grid can draw: the corner clears
+ * both axes, so a grid given one setter would have headers that filter and
+ * nothing that clears them.
+ */
+export interface GridFilter {
+  onRows: (k: Keep) => void
+  onCols: (k: Keep) => void
+}
+
+/** The height in px of the mix bar along a cell's foot; `fit/Shell.tsx` counts it in what a cell's three lines need. */
+export const CELL_MIX_PX = 3
 
 /** The action most of a cell takes, for the small label in its corner. */
 export const dominant = (c: Cell): 'f' | 'c' | 'p' => (c.p > c.c && c.p > c.f ? 'p' : c.f > c.c ? 'f' : 'c')
@@ -84,6 +109,20 @@ export const depthOf = (share: number, maxShare: number): number => sideOf(share
 /** The tint a cell takes: its dominant action's colour mixed into the paper, 6% at the floor to 30% at the deepest. */
 export const tintOf = (dom: 'f' | 'c' | 'p', depth: number): string => `color-mix(in srgb, var(--rx-${dom}) ${(6 + 24 * depth).toFixed(1)}%, var(--paper))`
 
+/**
+ * `game`: the two axes; `view`: every cell, row and column of the range
+ * under the mask, each with its share and its mix; `node`: whether the
+ * decision opens the betting or faces a bet; `rows`, `cols`: the regions
+ * the filter keeps on each axis (the rest are dimmed), null for all;
+ * `pin`: the pinned cell and `onPin` the press that moves it; `filter`:
+ * given where the headers are the filter, absent where they are labels;
+ * `dense`: the rows are too short for a cell's three lines, so the sheet
+ * drops the action's word (the tint and the bar still say it).
+ * Returns the matrix with its one-sentence legend. It calls no hook and
+ * declares no component of its own: each row is built by a plain function,
+ * so a press that re-renders the grid keeps every button it drew, and the
+ * keyboard's focus stays on the one that was pressed.
+ */
 export function Grid({
   game,
   view,
@@ -92,16 +131,18 @@ export function Grid({
   cols,
   pin,
   onPin,
+  filter,
+  dense,
 }: {
   game: GameUI
   view: GridView
   node: Node
-  /** the inner rows the filter keeps, or null for all; the rest are dimmed */
-  rows: ReadonlySet<number> | null
-  /** the outer columns the filter keeps, or null for all */
-  cols: ReadonlySet<number> | null
+  rows: Keep
+  cols: Keep
   pin: Pin | null
   onPin: (p: Pin | null) => void
+  filter?: GridFilter
+  dense?: boolean
 }) {
   const INNER_ROWS = game.rows
   const OUTER_COLS = game.cols
@@ -112,18 +153,44 @@ export function Grid({
 
   return (
     <div className="gridblock">
-      <div className="grid2" style={{ gridTemplateColumns: `144px repeat(${OUTER_COLS.length}, minmax(0, 1fr))` }}>
-        <div className="corner">inner ↓ · outer →</div>
-        {OUTER_COLS.map((c, j) => (
-          <div key={c.label} className={`ch ${cols && !cols.has(j) ? 'off' : ''}`} title={c.long}>
-            <b>{c.label}</b>
-            <span className="sh">{pct(view.cols[j].share)}</span>
-            <MixBar mix={view.cols[j]} h={3} />
-          </div>
-        ))}
-        {INNER_ROWS.map((r, i) => (
-          <RowOf key={r.label} i={i} />
-        ))}
+      <div className={dense ? 'grid2 dense' : 'grid2'} style={{ gridTemplateColumns: `144px repeat(${OUTER_COLS.length}, minmax(0, 1fr))` }}>
+        {filter && (rows || cols) ? (
+          <button
+            type="button"
+            className="corner axbtn"
+            aria-label="clear the filter"
+            onClick={() => {
+              filter.onRows(null)
+              filter.onCols(null)
+            }}
+          >
+            clear the filter ×
+          </button>
+        ) : (
+          <div className="corner">inner ↓ · outer →</div>
+        )}
+        {OUTER_COLS.map((c, j) => {
+          const cls = `ch ${cols && !cols.has(j) ? 'off' : ''}`
+          const share = pct(view.cols[j].share)
+          const body = (
+            <>
+              <b>{c.label}</b>
+              <span className="sh">{share}</span>
+              <MixBar mix={view.cols[j]} h={3} />
+            </>
+          )
+          return filter ? (
+            // The label replaces the button's content for a screen reader, so it says what the content does: the region and its share.
+            <button key={c.label} type="button" className={`${cls} axbtn`} title={c.long} aria-pressed={cols?.has(j) ?? false} aria-label={`keep the column ${c.long}: ${share} of the range`} onClick={() => filter.onCols(toggled(cols, j, OUTER_COLS.length))}>
+              {body}
+            </button>
+          ) : (
+            <div key={c.label} className={cls} title={c.long}>
+              {body}
+            </div>
+          )
+        })}
+        {INNER_ROWS.map((_, i) => rowOf(i))}
       </div>
       <p className="legend-line">
         Rows: what the {inHand} in hand make. Columns: what two of them make with the board. A cell’s tint is the action most of its region takes,
@@ -132,19 +199,32 @@ export function Grid({
     </div>
   )
 
-  function RowOf({ i }: { i: number }) {
+  /** `i`: a class of the inner hand. Returns its header (a button where the headers filter) and its cells, keyed for the list. */
+  function rowOf(i: number) {
     const r = INNER_ROWS[i]
     const off = rows && !rows.has(i)
-    return (
+    const share = pct(view.rows[i].share)
+    const head = (
       <>
-        <div className={`rh ${off ? 'off' : ''}`} title={r.long}>
-          <span className="rh-top">
-            <b>{r.label}</b>
-            <span className="sh">{pct(view.rows[i].share)}</span>
-          </span>
-          <MixBar mix={view.rows[i]} h={4} />
-          <span className="rh-nums">{view.rows[i].n > 0 ? nums(view.rows[i]) : 'none in view'}</span>
-        </div>
+        <span className="rh-top">
+          <b>{r.label}</b>
+          <span className="sh">{share}</span>
+        </span>
+        <MixBar mix={view.rows[i]} h={4} />
+        <span className="rh-nums">{view.rows[i].n > 0 ? nums(view.rows[i]) : 'none in view'}</span>
+      </>
+    )
+    return (
+      <Fragment key={r.label}>
+        {filter ? (
+          <button type="button" className={`rh axbtn ${off ? 'off' : ''}`} title={r.long} aria-pressed={rows?.has(i) ?? false} aria-label={`keep the row ${r.long}: ${share} of the range`} onClick={() => filter.onRows(toggled(rows, i, INNER_ROWS.length))}>
+            {head}
+          </button>
+        ) : (
+          <div className={`rh ${off ? 'off' : ''}`} title={r.long}>
+            {head}
+          </div>
+        )}
         {OUTER_COLS.map((c, j) => {
           const cell = view.cells[i][j]
           const pinned = pin?.row === i && pin?.col === j
@@ -163,11 +243,11 @@ export function Grid({
             >
               <span className="pct">{cell.share >= 0.001 ? pct(cell.share) : '<0.1%'}</span>
               <span className={`dom ${dom}`}>{actionWord(dom, node)}</span>
-              <MixBar mix={cell} h={3} className="cellmix" />
+              <MixBar mix={cell} h={CELL_MIX_PX} className="cellmix" />
             </button>
           )
         })}
-      </>
+      </Fragment>
     )
   }
 }

@@ -6,7 +6,7 @@ fifth is the old front page, kept as an archive:
 
 | File | Route | What it is |
 |---|---|---|
-| `index.html` | `/` | the homepage: the current result as a chart, the results table, the opening spot's range matrix, the research index, a dealt hand, the method |
+| `index.html` | `/` | the homepage: the Kuhn benchmark's solve replayed as its hero, the results table, the opening spot's range matrix, the research index, a dealt hand, the method |
 | `rules.html` | `/rules` | the rules of Drawmaha: the streets as a ruler, one hand read two ways, why the game is unsolved |
 | `benchmarks.html` | `/benchmarks` | the four graded games on one page: the results table, then each game's chart, grade and link to its live demo |
 | `releases.html` | `/releases` | every released strategy with its tag, grade, the pages that ship it and the command that exports it |
@@ -26,7 +26,8 @@ uv run python scripts/site/make_static_pages.py
 The generator needs only the standard library. Every number on the pages is
 read from a committed file: the README's results and Kuhn tables, the grades
 under `figures/rung3/` and `figures/rung4/`, the Kuhn and Leduc solves the
-live demos draw, the frozen table's export under
+live demos draw (the Kuhn one is also embedded in the homepage, whose hero
+replays it), the frozen table's export under
 `web/solver-viz/public/mini/` (the homepage matrix is rebuilt from it and
 checked against the answer sheet), the first chunk of the Play tab's deal
 pack, and the release catalogue in
@@ -58,18 +59,42 @@ hold the archive to it.
   `mountChip(canvas, { font, speed, mark, ink })`: in the top bar and where the
   footer closes the page.
 
+- `/kuhn-replay.js` — `kuhn-replay.js` in this directory, loaded by the
+  homepage alone. It draws the hero: the Kuhn solve the generator embeds in
+  the page (a `<script type="application/json" id="kuhn-trace">` block, rung
+  1's `solve.json` with its floats rounded), replayed on a canvas with
+  `mountKuhnReplay(canvas, trace)`. It solves nothing, the caption's numbers
+  are the generator's, and `web/DESIGN.md` says how it is allowed to move.
+  It is written by hand, like `chip.js`.
+
 The top bar and the footer are the markup `site.tsx` renders in the apps,
 written out as HTML with the same classes, with `aria-current="page"` on the
 current nav item. Nothing is fetched from another host; the only outside
 links are to the repository on GitHub.
 
+Two addresses are both called research, and a link picks one. `/research`
+is the Research section: the research map, the page the top bar's Research
+item opens (`web/research-studies/a.html`). `/mini-drawmaha` is one
+document, the write-up "Mini-drawmaha, solved" in the rung-3 app, which had
+`/research` until 2026-12-23. A link named for the write-up, or into one of
+its chapters (`#ch-05`), goes to `/mini-drawmaha`; "Read the research" on
+the homepage and the Rules page goes to `/research`, and a fragment on
+that link names a research area or an experiment of the map.
+
 ## What the tests hold
 
 `tests/test_cover_page.py`: every link reaches a route `vercel.json` serves
-(or the repository), every anchor into a page lands on an id it has, nothing
+(or the repository), every anchor into a page lands on an id it has, a link
+named for the write-up or into one of its chapters goes to `/mini-drawmaha`
+and a fragment on `/research` names an area or an experiment of the map, nothing
 loads from another host, `fonts.css` declares exactly what the build copies,
 each page loads the theme, the fonts and the chip and mounts it twice, every
-inline script parses, no page says "rung", "ladder" or "climb" in its copy
+inline script parses, the homepage's hero replays the trace `solve.json`
+holds (read back mark for mark under Node, run to its last mark, refused
+where a value is off the chart's axis, held still under reduced motion
+whenever it is switched on, in a hidden tab and off screen, on a canvas as
+tall as the page reserves whatever face the type is measured in, and taken
+out of the page where it cannot be drawn), no page says "rung", "ladder" or "climb" in its copy
 (the method's words stay in the README), and the four pages are byte for byte
 what the generator writes. `tests/test_ui_standard.py` reads each page's
 inline style together with the linked theme and holds it to `web/DESIGN.md`.
@@ -83,7 +108,7 @@ it runs five `npm ci` builds first. To look at just these pages, mimic
 
 ```bash
 tmp=$(mktemp -d); mkdir "$tmp/fonts"
-cp web/cover/{index,rules,benchmarks,releases,cover}.html web/cover/fonts.css web/cover/chip.js web/cover/favicon.svg "$tmp/"
+cp web/cover/{index,rules,benchmarks,releases,cover}.html web/cover/fonts.css web/cover/chip.js web/cover/kuhn-replay.js web/cover/favicon.svg "$tmp/"
 cp web/rung0-viz/src/theme.css "$tmp/theme.css"
 f=web/rung0-viz/node_modules/@fontsource   # after `npm install` in web/rung0-viz
 for w in 400 500; do cp $f/newsreader/files/newsreader-latin-$w-normal.woff2 "$tmp/fonts/"; done

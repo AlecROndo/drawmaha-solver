@@ -50,16 +50,41 @@ def test_the_cover_page_is_served_from_the_filesystem():
 
 def test_the_product_paths_reach_their_pages():
     # The nav speaks the product's names (Research, Solver, Benchmarks, Play,
-    # Rules) over apps that kept their build paths. Benchmarks and Releases are
-    # static pages like Rules; Research, Learn and Play are the three tabs of
-    # the rung-3 app, which reads location.pathname to open the right one. A
-    # missing rewrite here is a nav item that 404s while every app still builds.
+    # Rules) over files that kept their build paths. Benchmarks and Releases are
+    # static pages like Rules. Research is the research map, a static page
+    # under web/research-studies/ (the page that was study A); the tab used to
+    # open the rung-3 app's write-up, and a merge that brings that rewrite back
+    # puts the old page behind the Research tab again with every build green.
+    # A missing rewrite here is a nav item that 404s while every app still builds.
     rewrites = {r["source"]: r["destination"] for r in _vercel_config()["rewrites"]}
     assert rewrites.get("/benchmarks") == "/benchmarks.html"
     assert rewrites.get("/releases") == "/releases.html"
     assert rewrites.get("/wiki") == "/wiki.html"
-    for path in ("/research", "/learn", "/play"):
+    assert rewrites.get("/research") == "/research-studies/a.html", "/research must open the research map"
+    assert (REPO_ROOT / "web" / "research-studies" / "a.html").is_file(), "the research map's page is gone"
+    # The write-up, Learn and Play are the three tabs of the rung-3 app, which
+    # reads location.pathname to open the right one.
+    for path in ("/mini-drawmaha", "/learn", "/play"):
         assert rewrites.get(path) == "/rung3/index.html", f"{path} must open the rung-3 app"
+
+
+def test_every_path_the_rung3_app_writes_is_rewritten_to_it():
+    # The rung-3 app moves between its tabs with history.replaceState, writing
+    # the product path of the tab it shows (`PATH_OF` in src/learn.ts). A path
+    # it writes that vercel.json does not rewrite to the app works until the
+    # reader reloads or shares the address, and then opens another page or a
+    # 404. `/research` is the case this guards: it was the write-up's path and
+    # is the research map's now.
+    source = (HOST_SRC / "learn.ts").read_text()
+    table = re.search(r"const PATH_OF: Record<TabId, string> = \{([^}]*)\}", source)
+    assert table, "src/learn.ts no longer declares PATH_OF, the path each tab is served at"
+    paths = dict(re.findall(r"(\w+):\s*'([^']+)'", table.group(1)))
+    assert set(paths) == {"research", "learn", "play"}, f"PATH_OF names {sorted(paths)}, not the three tabs"
+    rewrites = {r["source"]: r["destination"] for r in _vercel_config()["rewrites"]}
+    for tab, path in paths.items():
+        assert rewrites.get(f"/{path}") == "/rung3/index.html", (
+            f"the {tab} tab writes /{path} into the address bar, and vercel.json does not send /{path} to the rung-3 app"
+        )
 
 
 def test_static_output_is_served_from_public():
