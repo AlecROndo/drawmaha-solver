@@ -707,6 +707,44 @@ def test_a_late_font_cannot_change_the_height_of_the_canvas(width: int, pages: d
     assert len(set(heights)) == 1, f"at {width} px the canvas's height follows the measured type: {heights}"
 
 
+# Each group head's width in CSS px as Chrome sets it on a canvas in Geist Sans 400 at 11.5 px (`measureText`
+# with the page's fonts loaded), which is how the hero sets them, rounded up to a tenth. The face is the one the
+# build serves, `geist-sans-latin-400-normal.woff2` of `@fontsource/geist-sans` 5.3.0, the version rung 0's
+# lockfile installs; a bump of that package is a reason to measure again. The suite cannot take this measurement
+# itself: the widths depend on Geist's kerning (the plain sum of its advance widths gives 225.8 for the widest
+# head, the browser 222.2), so it takes a text shaper or a browser, and the suite has neither. The table is
+# exactly the heads the script sets: one that is not here has not been measured (measure it the same way and
+# add it), and one that is no longer set is taken out, so no width outlives its head.
+HEAD_WIDTHS = {
+    "first player, to open · bet": 128.7,
+    "first player, passed then facing a bet · call": 222.2,
+    "second player, after a pass · bet": 170.0,
+    "second player, facing a bet · call": 170.5,
+}
+
+
+def test_two_columns_start_where_the_widest_head_fits_in_one(pages: dict[str, str]) -> None:
+    """`TWO_COLUMNS` is a fixed measure standing in for a measurement of type, so it is held to the heads it
+    was taken from: the widths on record are those of exactly the heads the script sets, on the narrowest
+    two-column canvas a column is just wide enough for the widest of them (under 2 px to spare), and one pixel
+    narrower the tracks stand in one column. A head that is reworded or added fails here until it is measured,
+    and so does a width left on record for a head that is gone."""
+    got = _replay(
+        pages["index.html"],
+        "({ heads: R.GROUPS.map((g) => g.head), at: R.layout(R.TWO_COLUMNS), under: R.layout(R.TWO_COLUMNS - 1) })",
+    )
+    unmeasured = [head for head in got["heads"] if head not in HEAD_WIDTHS]
+    assert not unmeasured, f"no measured width on record for {unmeasured}; TWO_COLUMNS may no longer fit them"
+    stale = [head for head in HEAD_WIDTHS if head not in got["heads"]]
+    assert not stale, f"HEAD_WIDTHS still records {stale}, which the script no longer sets; take them out"
+    widest = max(HEAD_WIDTHS[head] for head in got["heads"])
+    assert got["at"]["columns"] == 2 and got["under"]["columns"] == 1
+    assert widest <= got["at"]["columnWidth"] < widest + 2, (
+        f"at TWO_COLUMNS a column is {got['at']['columnWidth']} px for a widest head of {widest} px: "
+        "two columns start where the heads collide, or later than they need to"
+    )
+
+
 def test_an_exploitability_off_the_charts_axis_is_refused(pages: dict[str, str]) -> None:
     """The chart's axis is fixed, 0.0004 to 0.6 chips per hand, and nothing clips a line to it. The committed
     solve fits (every other test here prepares it); a re-exported one that dips under the axis or starts above
