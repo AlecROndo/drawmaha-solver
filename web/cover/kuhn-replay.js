@@ -51,8 +51,9 @@ const GROUP = 3 * ROW + 28;    /* one group of three, head to head */
 /* The narrowest canvas on which the tracks stand in two columns: two of the widest group head, which sets 223 px
    in the page's sans at its 11.5 px, and the gutter. It is a fixed measure and not a measurement taken at each
    draw because the first draw comes before that face has loaded: measured in the stand-in face the columns could
-   come out one way, and the other once the face arrived, and the canvas's height with them. A longer head needs
-   this measured again. */
+   come out one way, and the other once the face arrived, and the canvas's height with them. The heads' widths
+   as a browser sets them are on record in tests/test_cover_page.py, which holds this measure to them: a head
+   that is changed fails there until it has been measured again. */
 const TWO_COLUMNS = 2 * 223 + GUTTER;
 /* the exploitability axis, top and bottom, in chips per hand; prepare() refuses a trace that leaves it */
 const AXIS = { top: 0.6, bottom: 0.0004 };
@@ -372,6 +373,6 @@ function mountKuhnReplay(canvas, trace) {
   };
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { CLOCK, mountKuhnReplay, prepare, sample, readout, phase, layout, inks, state, draw };
+if (typeof module !== 'undefined' && module.exports) module.exports = { CLOCK, GROUPS, TWO_COLUMNS, mountKuhnReplay, prepare, sample, readout, phase, layout, inks, state, draw };
 else window.mountKuhnReplay = mountKuhnReplay;
 })();
