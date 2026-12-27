@@ -96,8 +96,9 @@ PRESSABLES = {
     "rung3-viz": (),
     # the range interface: the score's chips, the header's controls, the filter
     # chips, the grid's cells, the ledger's rows, the ribbon's keys, the deck,
-    # and the hand so far's steps, options, board cards and picker cards
-    "solver-viz": (".score .act", ".hbtn", ".cell", ".lrow", ".key", ".dcard", ".sofar .tok", ".sofar .opt", ".sofar .bp", ".sofar .pk"),
+    # the grid's headers where they filter (the one-window layouts), and the
+    # hand so far's steps, options, board cards and picker cards
+    "solver-viz": (".score .act", ".hbtn", ".cell", ".lrow", ".key", ".dcard", ".axbtn", ".sofar .tok", ".sofar .opt", ".sofar .bp", ".sofar .pk"),
     # the pages read their chrome from the linked theme; the Cover, kept as an
     # archive, still inlines the old chrome and its Rungs menu
     "index.html": (".btn", ".navbtn"),
@@ -745,13 +746,20 @@ def test_every_pulse_and_travel_is_quieted_under_reduced_motion(name: str) -> No
 # than remembered: a rule added to either that names a selector the other
 # also names would restyle the research and play tabs silently, the later
 # sheet winning. The guest may agree with what /rung3 already loads only on
-# `:root`, declaring tokens of its own; and it reaches the shared chrome — the wrap, the hero copy — only
-# under `body.wide`, which /rung3 sets while Learn shows and never otherwise.
+# `:root`, declaring tokens of its own; and it reaches the shared chrome — the
+# top bar, the wrap, `main`, the footer, the root — only under a class a page
+# sets on `body` on purpose: `body.wide`, which /solver sets and /rung3 sets
+# while Learn shows and never otherwise, and `body.rx-fit`, which /solver
+# alone sets, to lock its window to the tool. /rung3 never sets the second,
+# so nothing behind it can reach that page.
 
 GUEST = "solver-viz"
 LOADED_BY_RUNG3 = ("rung3-viz", "theme")
 SHARED_SELECTORS = {":root"}
-WIDE = "body.wide "
+GATES = ("body.wide ", "body.rx-fit ")
+# The chrome, as a selector can name it: the theme's wrap and top bar, the
+# page's `main` and `footer` tags, and the app's root.
+CHROME = re.compile(r"(?<![\w-])\.(?:wrap|top)(?![\w-])|(?<![\w.#-])(?:main|footer)(?![\w-])|#root(?![\w-])")
 
 
 def _by_selector(name: str) -> dict[str, list[Rule]]:
@@ -778,17 +786,24 @@ def test_the_solver_sheet_shares_only_root_with_what_rung3_loads(host: str) -> N
     assert not _tokens(guest[":root"]) & _tokens(other[":root"]), "the two :root blocks redefine a token"
 
 
-def test_the_solver_sheet_reaches_the_chrome_only_under_body_wide() -> None:
-    """The gated rules exist, and each one restyles something the theme owns.
+def test_the_solver_sheet_reaches_the_chrome_only_behind_a_body_class() -> None:
+    """Every rule that names the chrome is gated, and every gated rule names the chrome.
 
-    The overlap test above already proves the guest names no theme selector
-    ungated; this is the other half — that what sits behind `body.wide` is
-    the chrome (`.wrap`, `.hero-copy`), not a rule of the guest's own that
-    would merely be dead code off /solver.
+    The overlap test above proves the guest shares no selector with what
+    /rung3 loads; it would not notice `.rx footer`, a selector of the guest's
+    own that still restyles the footer of every tab of /rung3. So: a guest
+    selector that names the chrome (`CHROME`) starts with one of `GATES`.
+    The other half is that what sits behind a gate is the chrome and not a
+    rule of the guest's own, which would merely be dead code off /solver:
+    each class a gated selector names is one the theme declares.
     """
     theme_classes = {c for s in _by_selector("theme") for c in re.findall(r"\.[\w-]+", s)}
-    gated = {s for s in _by_selector(GUEST) if s.startswith(WIDE)}
-    assert gated, "the widening rules have gone; the page-wide layout now leaks into /rung3's other tabs"
-    for selector in gated:
-        for cls in re.findall(r"\.[\w-]+", selector[len(WIDE) :]):
-            assert cls in theme_classes, f"{selector!r} gates {cls}, which the theme does not declare"
+    selectors = _by_selector(GUEST)
+    ungated = sorted(s for s in selectors if CHROME.search(s) and not s.startswith(GATES) and s != "body.rx-fit")
+    assert not ungated, f"{GUEST}/src/index.css styles the chrome outside {GATES}: {ungated}"
+    for gate in GATES:
+        gated = {s for s in selectors if s.startswith(gate)}
+        assert gated, f"no rule sits behind {gate!r}; the page-wide layout now leaks into /rung3's other tabs or is gone"
+        for selector in gated:
+            for cls in re.findall(r"\.[\w-]+", selector[len(gate) :]):
+                assert cls in theme_classes, f"{selector!r} gates {cls}, which the theme does not declare"

@@ -1,19 +1,20 @@
 /**
- * The full game's range explorer, in the same three columns as
- * mini-drawmaha's: at left the hand so far (the flop, what seat 0 did, your
- * two decisions), the grid's filters and the deck; in the centre the spot's
- * head over the two-half grid, or the draw board at the draw; at right the
- * selected region, this spot's figures, the strength ribbon, the equity
- * plane and the ledger. The second tab puts the other seat's range beside
- * yours with the filmstrip at its foot.
+ * The full game's range explorer, in the same one-window shell as
+ * mini-drawmaha's (`fit/Shell.tsx`): at left the hand so far (the flop,
+ * what seat 0 did, your two decisions) over the deck; in the centre the
+ * spot's head over the two-half grid, whose headers filter it, or the draw
+ * board at the draw; at right this spot's figures or the selected region,
+ * the strength ribbon beside the equity plane, and the ledger. The second
+ * tab puts the other seat's range beside yours with the filmstrip at its
+ * foot.
  *
  * Everything here is an aggregate over one sampled range: N holdings drawn
  * from the cards unseen on the flop and classified twice. The composition
  * is real to sampling error; the action mix is an illustrative function of
  * each hand's two equities, because the network that will replace it is
- * not trained yet. The status line under the spot's head says so and
- * nothing pretends otherwise. Mini-drawmaha, the solved game, is
- * `MiniRange.tsx`.
+ * not trained yet. The status line under the spot's head says so, "This
+ * spot" says so, the page's About says so, and nothing pretends otherwise.
+ * Mini-drawmaha, the solved game, is `MiniRange.tsx`.
  */
 
 import { useCallback, useMemo, useState } from 'react'
@@ -36,15 +37,16 @@ import { Sheet } from './Sheet'
 import { SpotHead, type Opened, type SortKey } from './SpotHead'
 import { Versus } from './Versus'
 import { MixBar, MixKey, actionWord, count, pct } from './bars'
-import { Filters } from './Filters'
-import { HeldSlots, Section, Selected, Stats } from './Tool'
+import { Shell, Stage, Tile } from './fit/Shell'
+import { FULL_SAMPLE } from './Notes'
+import { HeldSlots, Selected, Stats } from './Tool'
 import type { TabId } from '../App'
 import { tableOf } from '../engine/table'
 import { FULL_GAME } from './game'
 import { equitiesOfHand as handEquities } from '../engine/policy'
 
-/** Holdings sampled per seat. Enough that a 0.2% cell holds ~100 hands; cheap enough to resample on a board change. */
-const N = 50_000
+/** Holdings sampled per seat (`Notes.tsx` holds the number, which the page's About also quotes). */
+const N = FULL_SAMPLE
 const RIBBON_BINS = 120
 const PLANE_BINS = 18
 const DEFAULT_BOARD = 'Ks 9s 4d'
@@ -160,146 +162,164 @@ export function FullRange({ tab }: { tab: TabId }) {
   const sub = line.cursor === 'draw' ? 'the flop is settled; how many to throw, and which' : facing ? 'pot 4, 2 to call, a raise is 8' : 'pot 2, check or bet 2'
   const inView = range !== sample ? `${count(Math.round(view.all.share * range.n))} of ${count(range.n)}, exact` : `${count(Math.round(view.all.share * 1906884))} of ${count(1906884)}`
 
-  return (
-    <>
-      <div className={`rx ${tab === 'versus' ? 'rx-vs' : ''}`} data-node={line.cursor === 'draw' ? 'open' : node}>
-        <aside className="rx-left">
-          <Section title="Hand so far">
-            <Score
-              line={line}
-              boardText={boardText}
-              boardError={boardError}
-              onBoard={onBoard}
-              onToggleVillain={() => setLine((l) => ({ ...l, villainAct: l.villainAct === 'pot' ? 'check' : 'pot' }))}
-              onCursor={onCursor}
-            />
-          </Section>
-          {tab === 'range' && line.cursor === 'you' && (
-            <Filters game={FULL_GAME} whole={whole} rows={filter.rows} cols={filter.cols} onRows={(rows) => setFilter((f) => ({ ...f, rows }))} onCols={(cols) => setFilter((f) => ({ ...f, cols }))} />
-          )}
-          <Section title="Deck · build a hand">
-            <div className="rx-held">
-              <HeldSlots game={FULL_GAME} held={held} onUnhold={toggleHeld} />
-              <span className="rx-held-n">
-                <b>{pct(view.all.share)}</b> of {range === sample ? 'the range' : 'the holdings with your cards'}
-              </span>
-            </div>
-            <Deck game={FULL_GAME} board={line.board} held={held} potLift={deck.potLift} onToggle={toggleHeld} />
-          </Section>
-        </aside>
+  const versus = tab === 'versus'
+  const onYou = line.cursor === 'you'
+  const pinned = !versus && onYou && pin && pin.row >= 0 && pin.col >= 0 ? pin : null
+  const board = !versus && onYou
 
-        {tab === 'range' ? (
-          <>
-            <div className="rx-centre">
-              <SpotHead title={title} sub={sub} node={node} all={line.cursor === 'you' ? whole.all : null} opened={opened} onOpen={setOpened} sort={sort} onSort={setSort}>
-                <MixKey mix={whole.all} node={node} />
-              </SpotHead>
-              <p className="rx-status">
-                <b>The action mix is illustrative</b>, a stand-in for the network that has not been trained; the composition is exact to sampling.
-              </p>
-              {opened === 'panes' && (
-                <Sheet title="One map per action" onClose={() => setOpened(null)}>
-                  <Panes game={FULL_GAME} view={view} node={node} />
-                </Sheet>
-              )}
-              {handMix && line.cursor === 'you' && (
-                <div className="handanswer">
-                  <span className="lbl">Your hand</span>
-                  <MixBar mix={handMix} h={8} />
-                  <span className="nums">
-                    {facing && (
-                      <>
-                        fold <b>{Math.round(handMix.f * 100)}%</b> ·{' '}
-                      </>
-                    )}
-                    {facing ? 'call' : 'check'} <b>{Math.round(handMix.c * 100)}%</b> · pot <b>{Math.round(handMix.p * 100)}%</b> · equity <b>{Math.round(handMix.eq * 100)}%</b>
-                  </span>
-                </div>
-              )}
-              {line.cursor === 'you' ? (
-                <Grid game={FULL_GAME} view={view} node={node} rows={filter.rows} cols={filter.cols} pin={pin && pin.row >= 0 ? pin : null} onPin={setPin} />
-              ) : (
-                <DrawBoard game={FULL_GAME} options={THROW_OPTIONS} table={draws} hand={handThrow && full ? { cards: held, ...handThrow } : null} fullHint="Place five cards from the deck to see which of them are thrown." />
-              )}
-            </div>
+  const hand = (
+    <Tile name="hand" title="Hand so far" aside={`pot ${facing ? (onYou ? 4 : 6) : 2}`} scroll>
+      <Score
+        line={line}
+        boardText={boardText}
+        boardError={boardError}
+        onBoard={onBoard}
+        onToggleVillain={() => setLine((l) => ({ ...l, villainAct: l.villainAct === 'pot' ? 'check' : 'pot' }))}
+        onCursor={onCursor}
+      />
+    </Tile>
+  )
 
-            <aside className="rx-right">
-              {line.cursor === 'you' && pin && pin.row >= 0 && pin.col >= 0 && (
-                <Selected
-                  name={
-                    <>
-                      {FULL_GAME.rows[pin.row].label} <span>×</span> {FULL_GAME.cols[pin.col].label}
-                    </>
-                  }
-                  cell={view.cells[pin.row][pin.col]}
-                  node={node}
-                  noun={range === sample ? 'Sampled holdings' : 'Holdings, exact'}
-                  onClear={() => setPin(null)}
-                />
-              )}
-              <Section title="This spot">
-                <Stats
-                  rows={[
-                    ['Holdings sampled', count(N)],
-                    ['Of the range in view', pct(view.all.share)],
-                    ['Holdings in view', inView],
-                    ['Pot', facing ? (line.cursor === 'you' ? '4' : '6') : '2'],
-                    ['Policy', 'illustrative'],
-                  ]}
-                />
-                <p className="legend-line">
-                  {range !== sample
-                    ? `${count(range.n)} holdings contain the ${held.length === 1 ? 'card' : 'cards'} you placed, enumerated exactly, not sampled.`
-                    : 'The composition is real to sampling; the mix is a smooth function of each hand’s two equities, not a solver’s.'}
-                </p>
-              </Section>
-              {line.cursor === 'you' && (
-                <>
-                  <Section title="Strength ribbon">
-                    <Ribbon
-                      bins={ribbonBins}
-                      classes={FULL_GAME.rows.map((r, i) => ({ label: r.label, cell: (full ? whole : view).rows[i] }))}
-                      rview={rview}
-                      onView={setRview}
-                      percentile={rview === 'class' ? null : handPct}
-                    />
-                  </Section>
-                  <Section title="The two equities">
-                    <Plane cells={plane} bins={PLANE_BINS} hand={handPoint} />
-                  </Section>
-                  <Section title="Ledger · by class" aside={sort ? `sorted by ${actionWord(sort, node)}` : undefined}>
-                    <Ledger game={FULL_GAME} view={view} node={node} sort={sort} pin={pin && pin.row >= 0 ? pin : null} onPin={setPin} examplesFor={examplesFor} />
-                  </Section>
-                </>
-              )}
-            </aside>
-          </>
-        ) : (
-          <div className="rx-wide">
-            <SpotHead title={title} sub={sub} node={node} all={null} opened={null} onOpen={() => undefined} sort={null} onSort={() => undefined} />
-            <p className="rx-status">
-              <b>The action mix is illustrative</b>, a stand-in for the network that has not been trained.
-            </p>
-            <Versus
-              game={FULL_GAME}
-              mine={whole}
-              theirs={theirs}
-              node={node}
-              villainAct={line.villainAct}
-              equityOf={equityOf}
-              throwsMine={throwMix(drawTable(wholeTable, throws, 6, null))}
-              throwsTheirs={throwMix(drawTable(tableOf(other, theirOpen), theirThrows, 6, null))}
-            />
-          </div>
-        )}
-      </div>
-
-      <p className="foot rx-foot">
-        Every number on this page is computed in the browser from {count(N)} sampled holdings per seat on the flop you typed: each is scored as the
-        five cards alone and as the best two with the board, and its two equities are its percentile in the sample. The action mix is not a
-        solver’s. It is an illustrative rule, so the interface could be built and used before the network exists; when it does, the policy module
-        is the one file that changes.
+  const main = (
+    <div className="fit-main" data-panel="main">
+      <SpotHead title={title} sub={sub} node={node} all={board ? whole.all : null} opened={versus ? null : opened} onOpen={setOpened} sort={versus ? null : sort} onSort={setSort}>
+        {!versus && <MixKey mix={whole.all} node={node} />}
+      </SpotHead>
+      <p className="rx-status">
+        <b>The action mix is illustrative</b>, a stand-in for the network that has not been trained; the composition is exact to sampling.
       </p>
-    </>
+      {handMix && board && (
+        <div className="handanswer">
+          <span className="lbl">Your hand</span>
+          <MixBar mix={handMix} h={8} />
+          <span className="nums">
+            {facing && (
+              <>
+                fold <b>{Math.round(handMix.f * 100)}%</b> ·{' '}
+              </>
+            )}
+            {facing ? 'call' : 'check'} <b>{Math.round(handMix.c * 100)}%</b> · pot <b>{Math.round(handMix.p * 100)}%</b> · equity <b>{Math.round(handMix.eq * 100)}%</b>
+          </span>
+        </div>
+      )}
+      <Stage>
+        {(dense) => (
+          <>
+            {versus ? (
+              <Versus
+                game={FULL_GAME}
+                mine={whole}
+                theirs={theirs}
+                node={node}
+                villainAct={line.villainAct}
+                equityOf={equityOf}
+                throwsMine={throwMix(drawTable(wholeTable, throws, 6, null))}
+                throwsTheirs={throwMix(drawTable(tableOf(other, theirOpen), theirThrows, 6, null))}
+              />
+            ) : onYou ? (
+              <Grid
+                game={FULL_GAME}
+                view={view}
+                node={node}
+                rows={filter.rows}
+                cols={filter.cols}
+                pin={pinned}
+                onPin={setPin}
+                filter={{ onRows: (rows) => setFilter((f) => ({ ...f, rows })), onCols: (cols) => setFilter((f) => ({ ...f, cols })) }}
+                dense={dense}
+              />
+            ) : (
+              <DrawBoard game={FULL_GAME} options={THROW_OPTIONS} table={draws} hand={handThrow && full ? { cards: held, ...handThrow } : null} fullHint="Place five cards from the deck to see which of them are thrown." />
+            )}
+            {board && opened === 'panes' && (
+              <Sheet title="One map per action" onClose={() => setOpened(null)}>
+                <Panes game={FULL_GAME} view={view} node={node} />
+              </Sheet>
+            )}
+          </>
+        )}
+      </Stage>
+    </div>
+  )
+
+  const spot = pinned ? (
+    <section className="fit-tile fit-spot" data-panel="spot">
+      <Selected
+        name={
+          <>
+            {FULL_GAME.rows[pinned.row].label} <span>×</span> {FULL_GAME.cols[pinned.col].label}
+          </>
+        }
+        cell={view.cells[pinned.row][pinned.col]}
+        node={node}
+        noun={range === sample ? 'Sampled holdings' : 'Holdings, exact'}
+        onClear={() => setPin(null)}
+      />
+    </section>
+  ) : (
+    <Tile name="spot" title="This spot">
+      <Stats
+        rows={[
+          ['Holdings sampled', count(FULL_SAMPLE)],
+          ['In view', pct(view.all.share)],
+          ['Pot', facing ? (onYou ? '4' : '6') : '2'],
+          ['Policy', 'illustrative'],
+          // The longest figure, so it is the row the sheet sets across both columns.
+          ['Holdings in view', inView],
+        ]}
+      />
+    </Tile>
+  )
+
+  const deckTile = (
+    <Tile
+      name="deck"
+      title="Deck"
+      aside={
+        <>
+          <b>{pct(view.all.share)}</b> of {range === sample ? 'the range in view' : 'the holdings with your cards'}
+        </>
+      }
+    >
+      <div className="rx-held">
+        <HeldSlots game={FULL_GAME} held={held} onUnhold={toggleHeld} />
+        <span className="rx-held-n">build a hand: {held.length} of 5 placed</span>
+      </div>
+      <Deck game={FULL_GAME} board={line.board} held={held} potLift={deck.potLift} onToggle={toggleHeld} />
+    </Tile>
+  )
+
+  return (
+    <Shell
+      node={onYou ? node : 'open'}
+      versus={versus}
+      handKey={line.cursor}
+      hand={hand}
+      deck={deckTile}
+      main={main}
+      spot={spot}
+      ribbon={
+        board && (
+          <Tile name="ribbon" title="Strength ribbon">
+            <Ribbon bins={ribbonBins} classes={FULL_GAME.rows.map((r, i) => ({ label: r.label, cell: (full ? whole : view).rows[i] }))} rview={rview} onView={setRview} percentile={rview === 'class' ? null : handPct} fill />
+          </Tile>
+        )
+      }
+      plane={
+        board && (
+          <Tile name="plane" title="The two equities">
+            <Plane cells={plane} bins={PLANE_BINS} hand={handPoint} fill />
+          </Tile>
+        )
+      }
+      ledger={
+        board && (
+          <Tile name="ledger" title="Ledger · by class" aside={sort ? `sorted by ${actionWord(sort, node)}` : undefined} scroll>
+            <Ledger game={FULL_GAME} view={view} node={node} sort={sort} pin={pinned} onPin={setPin} examplesFor={examplesFor} />
+          </Tile>
+        )
+      }
+      note="A draw has no fold, call or pot mix to chart; the board at left is the whole answer."
+    />
   )
 }

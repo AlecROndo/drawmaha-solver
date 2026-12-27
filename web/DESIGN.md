@@ -44,6 +44,13 @@ declares.
 - **The grid.** 1160 px of content (`--max`) inside 40 px of page padding
   (`--gutter`), 12 columns on a 24 px gap; a home section is a 4 + 8
   `.split`.
+- **One page is an application.** The range explorer at `/solver` is a tool
+  a reader works in, not a page they read down, so it alone leaves the
+  grid: from 1180 × 680 px up it takes the window's full width and exactly
+  its height, the page head is one bar of controls, the footer is its last
+  line, and nothing is reached by scrolling the page
+  (`web/solver-viz/AGENTS.md`). It keeps everything else on this list: paper
+  and ink, hairlines for containers, the action triplet, the two voices.
 - **The hairline rule.** Every container is a top or bottom hairline, never
   a box with a shadow: a figure (`figure.fig`) sits on a top rule, anything
   tabular is `table.hair` or `.rows`. The only radii are 6 px on buttons
@@ -125,7 +132,7 @@ Chrome never does.
 
 | Rule | Before (on this site) | After | Why |
 | --- | --- | --- | --- |
-| Everything pressable shrinks to `scale(0.97)` for 160 ms on `:active` | `.btn`, `.navbtn`, `.view`, the mode tabs, the timeline stations and the lock buttons had hover colour and nothing on press | one `:active` rule per pressable, `transform var(--t-press) var(--ease-out)` in its transition: the theme's six (`.btn`, `.navbtn`, `.view`, `.seg button`, `.radios label`, `.rail a`), rung 2's timeline stations (`.tl button.stn`), the solver's cells, ledger rows, keys, deck cards and hand-so-far steps (`.cell`, `.lrow`, `.key`, `.dcard`, `.sofar .tok` and the rest of `PRESSABLES`) | the page confirms it heard the press before anything else happens; one value everywhere so the whole site presses alike |
+| Everything pressable shrinks to `scale(0.97)` for 160 ms on `:active` | `.btn`, `.navbtn`, `.view`, the mode tabs, the timeline stations and the lock buttons had hover colour and nothing on press | one `:active` rule per pressable, `transform var(--t-press) var(--ease-out)` in its transition: the theme's six (`.btn`, `.navbtn`, `.view`, `.seg button`, `.radios label`, `.rail a`), rung 2's timeline stations (`.tl button.stn`), the solver's cells, grid headers, ledger rows, keys, deck cards and hand-so-far steps (`.cell`, `.axbtn`, `.lrow`, `.key`, `.dcard`, `.sofar .tok` and the rest of `PRESSABLES`) | the page confirms it heard the press before anything else happens; one value everywhere so the whole site presses alike |
 | A disabled control does not answer a press | — | `.btn:active:not(:disabled)`, `.seg button:active:not(:disabled)`, the solver's `.dcard:active:not(:disabled)` | feedback on a dead button is a lie |
 | Entrances use `--ease-out`, never `ease-in` | rung 2's chips (and rung 3's) swept to the pot with `0.55s ease-in` | `.sweep`: `0.4s var(--ease-out)` | a chip pushed across felt leaves fast and settles; ease-in made it hesitate then lurch |
 | Chrome motion stays under 300 ms per declaration | — | the presses at 160 ms, hover colour at 150 ms, the solver's panes sheet (`.sheet`) arriving over 200 ms | a 180 ms dropdown feels more responsive than a 400 ms one, at the same frame rate |
@@ -135,7 +142,7 @@ Chrome never does.
 | Reduced motion means fewer and gentler, not none | `* { animation: none !important; transition: none !important }` in the theme | the presses, the sweep and the sheet are quieted by name; colour transitions stay; the chip is drawn once (`mark.ts` and `chip.js` read the same query) | a state change still has to be legible to someone who turned motion off |
 | Reduced motion names the state's own selector, not just the base one | — | the theme quiets `.btn:active:not(:disabled)`, not `.btn:active` | `:not(:disabled)` adds specificity, so quieting the bare `:active` would leave the press in place |
 | A one-shot that the code waits on still ends under reduced motion | — | rung 2's and rung 3's chips switch to `sweep-fade`, a fade-only keyframe of the same length | the token unmounts on `animationend`; `animation: none` would strand it on the felt |
-| Popovers come from their trigger; modals stay centred | — | the solver's panes sheet (`sheet-in`) drops 4 px into place under the mix bar that opens it, with `--ease-out` | spatial consistency: the thing came from where you were pointing |
+| Popovers come from their trigger; modals stay centred | — | the solver's panes sheet (`sheet-in`) drops 4 px into place under the mix bar that opens it, over the matrix, with `--ease-out` | spatial consistency: the thing came from where you were pointing |
 | Nothing appears from `scale(0)` | — | no element on the site scales from zero | things in the world have a shape before they arrive |
 | Transitions for interruptible UI, keyframes only for one-shot tokens | — | the presses and the colour changes on `.views`, `.seg` and `.rail` are transitions; the swept chips and the panes sheet are keyframes, each played once | keyframes restart from zero when interrupted |
 | Only `transform` and `opacity` animate in the chrome | the old top bar's menu animated `width` | nothing on the live site animates a layout property; the archived Cover's menu still does, allowlisted | a layout animation repaints the page around it every frame |
