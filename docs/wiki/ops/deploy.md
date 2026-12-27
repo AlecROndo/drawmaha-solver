@@ -29,7 +29,7 @@ The build command lives in a script because Vercel caps `buildCommand` at 256 ch
 1. **Builds each app.** For `rung0 rung1 rung2 rung3 solver`, it runs `npm ci && npm run build` in `web/<app>-viz` and copies `dist/` to `public/<app>`. `rung3` builds before `solver` (`test_rung3_builds_before_solver_in_the_build_script`).
 2. **Copies the hero studies** to `public/hero`.
 3. **Copies the fonts.** Every app bundles the same `@fontsource` packages, so the script copies rung 0's woff2 files into the build's `fonts` folder: Newsreader 400, 500 and 400 italic; Geist 400, 500 and 600; IBM Plex Mono 400 and 600; and Instrument Serif, kept only for `/hero`.
-4. **Copies the shared assets**: rung 0's `theme.css` to `/theme.css`, plus `fonts.css`, `chip.js` and `favicon.svg` from `web/cover/`.
+4. **Copies the shared assets**: rung 0's `theme.css` to `/theme.css`, plus `fonts.css`, `chip.js`, `kuhn-replay.js` and `favicon.svg` from `web/cover/`.
 5. **Copies the static pages** from `web/cover/` to the root of `public/`. Vercel serves `index.html` at `/` without a rewrite, and the rewrites map `/rules`, `/benchmarks`, `/releases`, `/wiki` and `/cover` to their files.
 
 The static pages are not built here. They are generated ahead of time and committed ([The static pages](wiki:ops/static-pages)). So a deploy can never produce a page that differs from the one reviewed in the PR.

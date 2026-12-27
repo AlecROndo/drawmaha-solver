@@ -130,7 +130,7 @@ Chrome never does.
 | Entrances use `--ease-out`, never `ease-in` | rung 2's chips (and rung 3's) swept to the pot with `0.55s ease-in` | `.sweep`: `0.4s var(--ease-out)` | a chip pushed across felt leaves fast and settles; ease-in made it hesitate then lurch |
 | Chrome motion stays under 300 ms per declaration | — | the presses at 160 ms, hover colour at 150 ms, the solver's panes sheet (`.sheet`) arriving over 200 ms | a 180 ms dropdown feels more responsive than a 400 ms one, at the same frame rate |
 | Exits are faster than entrances; a cascade staggers 30–80 ms and never blocks | — | nothing on the site exits or staggers today; the first one added follows this | the user has decided; the page just answers |
-| Nothing moves on load; the page fades in once | the homepage's sections rose in on scroll (`.reveal`, 700 ms) | `main` and `footer` fade in from the paper under the top bar, opacity only, 700 ms on `--ease-out` (`arrive`), once per page and never again inside it; the chip turning is the one thing that moves without being asked | a page that performs on arrival reads as a demo; a page that is simply there, a beat after the chrome, reads as a page turning |
+| Nothing in the chrome moves on load; the page fades in once | the homepage's sections rose in on scroll (`.reveal`, 700 ms) | `main` and `footer` fade in from the paper under the top bar, opacity only, 700 ms on `--ease-out` (`arrive`), once per page and never again inside it; the chip turning is the one part of the chrome that moves without being asked. A figure may move as its own subject, and two do: the homepage's hero (below) and the research map's turn at rest | a page that performs on arrival reads as a demo; a page that is simply there, a beat after the chrome, reads as a page turning. A figure that moves is showing the method at work, which is the page's content, not its arrival |
 | Hover transforms only where a pointer can hover | an arrow on the old front page nudged 4 px on `:hover`, which a tap leaves stuck out | no hover on the site moves anything; one that does goes inside `@media (hover: hover) and (pointer: fine)` | touch fires hover on tap and never un-fires it |
 | Reduced motion means fewer and gentler, not none | `* { animation: none !important; transition: none !important }` in the theme | the presses, the sweep and the sheet are quieted by name; colour transitions stay; the chip is drawn once (`mark.ts` and `chip.js` read the same query) | a state change still has to be legible to someone who turned motion off |
 | Reduced motion names the state's own selector, not just the base one | — | the theme quiets `.btn:active:not(:disabled)`, not `.btn:active` | `:not(:disabled)` adds specificity, so quieting the bare `:active` would leave the press in place |
@@ -165,6 +165,50 @@ sheet on the live site animates `width`: a bar that updates while the user
 acts is drawn with `transform: scaleX()` from `transform-origin: left`, or
 not animated at all (rung 0's `.bar-fill`).
 New UI does not get the width exception.
+
+## The homepage's hero: a figure drawn by a script
+
+The homepage opens on the one figure of the static pages that moves without
+being asked: `web/cover/kuhn-replay.js` replays the Kuhn benchmark's
+committed vanilla-CFR solve on a canvas. The two exploitability lines draw
+from iteration 1 to 100,000 over 14 s while the twelve infosets' dots settle
+onto their closed-form ticks, the finished solve is held for 4 s, fades, and
+the cycle starts over. It is not chrome and it has no stylesheet rule that
+moves, so `tests/test_ui_standard.py` does not see it; what holds it is
+below, and `tests/test_cover_page.py` checks the parts a test can:
+
+- It replays a recorded solve and solves nothing: the trace is `solve.json`,
+  embedded by the generator, and the caption's numbers are the generator's.
+- It is calm. One slow cycle, constant pace along the log axis, no easing
+  that calls attention to itself; each line's name and value ride its pen,
+  to the right of it, where nothing has been drawn yet.
+- It holds still when moving is waste or unwelcome: no frames in a hidden
+  tab or once the hero is scrolled out of view, and under reduced motion the
+  finished solve drawn once (the same media query `chip.js` reads). The
+  setting is listened to, not read once: switched on with the page open it
+  stops the replay on the finished solve, switched off it starts it over.
+- It moves pixels inside its canvas and nothing else. The canvas's height
+  is reserved in the page's sheet, so the page does not shift when the
+  script runs. On a screen too narrow for the tracks' two columns the
+  script sets the taller one-column height as it mounts, which moves what
+  is under the hero once. The height follows the canvas's width alone and
+  never the type's measure, because the first frame is drawn before the
+  page's sans has loaded: a height measured in the stand-in face moved the
+  page a second time when the real one arrived.
+- Where it cannot be drawn it is not there. With scripting off a
+  `<noscript>` sheet in the page's head takes the canvas out, and when the
+  script is missing or refuses the trace the page's mount hides it, so the
+  caption, which states the result, stands alone and not under a blank box.
+  The script refuses a trace it would draw wrongly, an exploitability off
+  the chart's fixed axis among them, with an error in the console.
+- Its label says what is drawn and its caption how the solve ends, so the
+  canvas names the caption as its description (`aria-describedby`).
+- It carries no `.fig-head`. The axis title, the counter and the tracks'
+  heading are set on the canvas, and the caption under it says what is
+  replayed; a bold title above would state the same thing twice.
+
+A second moving figure is a design decision, not a default: one per page at
+most, and only where the motion is the content.
 
 ## Adding motion to the site
 

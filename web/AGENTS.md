@@ -13,8 +13,10 @@ afterwards run
   `docs/wiki/`, through `scripts/site/wiki.py`): regenerated, never hand-edited.
   `cover.html` is the archived old front page, the one exception, edited by
   hand if at all. Beside them, `cover/fonts.css` (the `@font-face` rules
-  for the files under `/fonts/`) and `cover/chip.js` (the plain-JS twin of
-  `mark.ts`). `cover/README.md` says what each page reads and what the tests
+  for the files under `/fonts/`), `cover/chip.js` (the plain-JS twin of
+  `mark.ts`) and `cover/kuhn-replay.js` (the homepage's hero: rung 1's
+  committed solve replayed on a canvas, hand-written, loaded by the homepage
+  alone). `cover/README.md` says what each page reads and what the tests
   hold.
 - `rung0-viz/`, `rung1-viz/`, `rung2-viz/`, `rung3-viz/`, `solver-viz/` —
   Vite + React + TypeScript apps. In each: `npm install`, `npm test`
@@ -71,7 +73,9 @@ from there.
   (`kuhn-analysis --json`, `leduc-analysis --json`, `minidraw-deals`,
   `minidraw-ranges`) or POST locked rows to a local Python exploit server.
   Only rules arithmetic is transcribed, and each app's `*.test.ts` pins it
-  against the same tables the Python suite pins.
+  against the same tables the Python suite pins. The homepage's hero is no
+  exception: `cover/kuhn-replay.js` replays the trace `kuhn-analysis --json`
+  exported and solves nothing.
 - **Adding a surface** touches `vercel.json` (a rewrite),
   `scripts/site/vercel_build.sh` (the `rungs` list for an app, the page loop
   for a static page), the `APPS` tuples in `tests/test_shared_chrome.py` and

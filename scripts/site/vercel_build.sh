@@ -64,10 +64,12 @@ copy_font instrument-serif 400
 # index.html at / with no rewrite and the others are rewritten to their files.
 # They share the apps' theme rather than inlining a copy: the same theme.css
 # the five apps carry is served at /theme.css, the @font-face rules for the
-# files above at /fonts.css, and the chip's script at /chip.js.
+# files above at /fonts.css, and the chip's script at /chip.js. The homepage
+# alone loads /kuhn-replay.js, which draws its hero.
 cp web/rung0-viz/src/theme.css public/theme.css
 cp web/cover/fonts.css public/fonts.css
 cp web/cover/chip.js public/chip.js
+cp web/cover/kuhn-replay.js public/kuhn-replay.js
 # The tab icon every page and app links as /favicon.svg: the chip, flat.
 cp web/cover/favicon.svg public/favicon.svg
 for page in index rules benchmarks releases wiki cover; do
