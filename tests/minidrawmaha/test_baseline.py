@@ -140,15 +140,20 @@ def test_the_hero_scheme_keys_every_sampled_node_by_the_traversers_exact_hand_an
     assert replacement.shape == (len(at["replacement"].chance_outcomes()),)
     assert (replacement < baseline.values.size).all() and (replacement >= 0).all()
 
-def test_row_class_and_both_key_without_the_traverser_so_a_class_chance_position_pools_both_seats(table):
-    """A known property of the graded store, not a design guarantee: see the `class` bullet of the module docstring.
+def test_row_class_and_both_key_without_the_traverser_so_both_seats_share_a_class_chance_position(table):
+    """The key leaves the traverser out, so a `class` chance position is one position for both seats.
 
     At a decision the acting seat is fixed by the signature, so one
     traverser writes the position. At a chance node under `class` (and so
-    `both`) the two seats' walks share the position and write values of
-    opposite sign in expectation; the store holds their pooled mean.
-    Whether to key the chance half by the traverser is an open decision;
-    this test pins what the code does today and fails loudly once it changes.
+    `both`) seat 0's walk and seat 1's walk locate the same position. The
+    store itself only averages what it is handed: given a deal's value as
+    +3 (chips to seat 0) and −3 (chips to seat 1) it holds 0, which is why
+    the walk folds the sign before it records (`mccfr._corrected`: a shared
+    position holds chips to seat 0, and seat 1's samples go in negated).
+    The fold is held by
+    `test_vr_walk.py::test_a_pooled_store_records_seat_ones_samples_negated_so_both_seats_agree_in_sign`,
+    which reads the sign recorded at a shared chance position; this test
+    holds the sharing that makes the fold necessary.
     """
     at = nodes(TRIPS_VS_TRIPS)
     for scheme in ("row", "class", "both"):
@@ -159,7 +164,7 @@ def test_row_class_and_both_key_without_the_traverser_so_a_class_chance_position
     root0, root1 = baseline.locate(at["root"], traverser=0), baseline.locate(at["root"], traverser=1)
     np.testing.assert_array_equal(root0, root1)
     position = int(root0[0])
-    baseline.update([(position, 3.0), (position, -3.0)])  # seat 0's sample, then seat 1's of the same deal
+    baseline.update([(position, 3.0), (position, -3.0)])  # one deal's value in each seat's own chips, unfolded
     assert baseline.values[position] == 0.0 and baseline.counts[position] == 2
 
 def test_the_public_node_count_and_the_store_sizes_the_docstring_quotes(table):

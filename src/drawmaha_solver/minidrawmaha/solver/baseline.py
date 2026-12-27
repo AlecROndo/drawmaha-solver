@@ -40,11 +40,12 @@ update that moves a position toward a sampled value.
   it records, and the two seats' samples agree in sign and share the
   warm-up. Before the fold (the store the Stage 1 race of 2026-12-20 was
   graded with) a chance position held the pooled mean of opposite-sign
-  samples, pulled toward zero: under a random σ, over 1,371 chance
-  positions both seats sampled five or more times, the per-seat means
-  correlated at −0.57 and the pooled mean was about half either seat's;
-  in the trained store at t = 50 the chance positions read 2.5 chips
-  against 4.9 at the decisions. The correction was unbiased either way,
+  samples, pulled toward zero. Two single measurements, neither repeated
+  over seeds: under one random σ (2,000 deals walked by each seat), over
+  the 1,371 chance positions both seats sampled five or more times, the
+  per-seat means correlated at −0.57 and the pooled mean was about half
+  either seat's; and in one trained store at t = 50 the chance positions
+  read 2.5 chips against 4.9 at the decisions. The correction was unbiased either way,
   since any b fixed before the draw is; the fold only changes how much
   it removes. A decision position is the acting seat's alone, fixed by
   the betting signature, so the fold is a constant sign there.
@@ -310,9 +311,9 @@ class Baseline:
         self.scheme: Scheme = scheme
         self.alpha: float | None = None if alpha is None else float(alpha)
         # Whether a position is shared by both seats (then it holds chips to
-        # seat 0 and the walk folds the sign); an index without the flag is
-        # taken as pooled, the safe reading for a traverser-free key.
-        self.pooled: bool = bool(getattr(index, "pooled", True))
+        # seat 0 and the walk folds the sign). Every `Index` declares it; one
+        # without the flag is refused here rather than guessed at.
+        self.pooled: bool = bool(index.pooled)
         self.values = values
         # How many samples each position has folded in; the running mean's
         # denominator. Under a decay the update never reads it: it is kept,
