@@ -588,7 +588,7 @@ def test_the_hero_replays_the_solve_the_kuhn_benchmark_ships(pages: dict[str, st
 def test_the_hero_caption_quotes_the_trace_and_the_readme(pages: dict[str, str]) -> None:
     """The caption's three numbers are the solve's own, and its grade is the one the README's table prints."""
     solve = json.loads(KUHN_SOLVE.read_text())
-    captions = re.findall(r'<section class="hero">.*?<figcaption class="fig-cap">(.*?)</figcaption>', pages["index.html"], re.DOTALL)
+    captions = re.findall(r'<section class="hero">.*?<figcaption class="fig-cap"[^>]*>(.*?)</figcaption>', pages["index.html"], re.DOTALL)
     assert len(captions) == 1, "the hero should carry exactly one caption"
     caption = _squash(re.sub(r"<[^>]+>", "", captions[0]))
     grade = f"{solve['exploitabilityAverage'][-1]:.5f}"
@@ -597,6 +597,20 @@ def test_the_hero_caption_quotes_the_trace_and_the_readme(pages: dict[str, str])
     assert f"{grade} chips per hand" in caption
     kuhn_row = next(line for line in (ROOT / "README.md").read_text().splitlines() if line.startswith("| 1 |"))
     assert f"{grade} chips/hand" in kuhn_row, f"the README's Kuhn row no longer says {grade}; the caption and it should agree"
+
+
+def test_the_heros_canvas_is_described_by_its_caption(pages: dict[str, str]) -> None:
+    """The canvas's label says what is drawn, not how the solve ends. The caption does, so the canvas names
+    it as its description, and a reader who lands on the image itself hears the result with it."""
+    home = pages["index.html"]
+    canvases = re.findall(r'<canvas class="kuhn-replay"([^>]*)>', home)
+    assert len(canvases) == 1
+    described = re.search(r'aria-describedby="([^"]+)"', canvases[0])
+    assert described, "the hero's canvas names no description"
+    captions = re.findall(rf'<figcaption class="fig-cap" id="{re.escape(described.group(1))}">(.*?)</figcaption>', home, re.DOTALL)
+    assert len(captions) == 1, f"the canvas is described by #{described.group(1)}, which is not one caption on the page"
+    grade = f"{json.loads(KUHN_SOLVE.read_text())['exploitabilityAverage'][-1]:.5f}"
+    assert f"{grade} chips per hand" in captions[0]
 
 
 def test_only_the_homepage_loads_the_replay_and_the_build_serves_it(pages: dict[str, str]) -> None:
@@ -764,15 +778,35 @@ def test_the_teardown_leaves_nothing_running_and_nothing_attached(pages: dict[st
     assert got["after"] == [0, 0] and got["then"] == 0
 
 
-def test_a_hero_that_cannot_be_drawn_is_taken_out_not_left_blank(pages: dict[str, str]) -> None:
-    """With scripting off the page's sheet removes the canvas, and when the replay script is missing or throws
-    on the trace the page's own mount hides it (and lets the error through to the console), so the caption,
-    which states the result, stands alone and not under a blank box the height of the figure."""
-    home = pages["index.html"]
-    sheet = " ".join(re.findall(r"<style>(.*?)</style>", home, re.DOTALL))
-    assert re.search(r"@media \(scripting: none\) \{\s*\.kuhn-replay \{ display: none; \}\s*\}", sheet), (
-        "with scripting off nothing draws the hero's canvas, and the sheet does not take it out"
+@pytest.mark.parametrize(
+    "broken, says",
+    [("page.canvas.getContext = () => null", "2D context"), ("trace.iterations = [...trace.iterations].reverse()", "not increasing")],
+)
+def test_a_mount_that_refuses_has_attached_nothing(broken: str, says: str, pages: dict[str, str]) -> None:
+    """Whatever makes `mountKuhnReplay` throw (a canvas that gives no context to draw on, a trace `prepare`
+    refuses) does so before a listener or an observer is put on, so a failed mount leaves nothing behind for
+    a teardown that the caller never received."""
+    got = _replay(
+        pages["index.html"],
+        f"(() => {{ {broken}; let said = null; try {{ R.mountKuhnReplay(page.canvas, trace); }} catch (error) {{ said = error.message; }}"
+        " return { said, attached: page.attached(), waiting: page.waiting() }; })()",
+        on_a_page=True,
     )
+    assert got["said"] and says in got["said"], got["said"]
+    assert got["attached"] == 0 and got["waiting"] == 0
+
+
+def test_a_hero_that_cannot_be_drawn_is_taken_out_not_left_blank(pages: dict[str, str]) -> None:
+    """With scripting off a `<noscript>` sheet in the head removes the canvas (every browser honours one; the
+    `scripting` media feature is too new to rely on), and when the replay script is missing or throws on the
+    trace the page's own mount hides it (and lets the error through to the console), so the caption, which
+    states the result, stands alone and not under a blank box the height of the figure."""
+    home = pages["index.html"]
+    head = home[: home.index("</head>")]
+    assert re.search(r"<noscript><style>\s*\.kuhn-replay \{ display: none; \}\s*</style></noscript>", head), (
+        "with scripting off nothing draws the hero's canvas, and no <noscript> sheet in the head takes it out"
+    )
+    sheet = " ".join(re.findall(r"<style>(.*?)</style>", home, re.DOTALL))
     assert re.search(r"\.kuhn-replay\[hidden\] \{ display: none; \}", sheet), (
         "`.kuhn-replay { display: block }` outranks the browser's own rule for [hidden], so the sheet has to restate it"
     )

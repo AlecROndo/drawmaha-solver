@@ -307,9 +307,12 @@ function draw(ctx, width, run, seconds, dt, ink, st) {
    tab is visible and the canvas is on screen. Under reduced motion it draws the finished solve once and redraws
    only on a resize; the setting is listened to, so a visitor who switches it on mid-replay gets the finished
    solve, held, and one who switches it off gets the replay from its first iteration.
-   The returned function stops the frames and removes every listener and observer it added. */
+   The returned function stops the frames and removes every listener and observer it added. Throws on a trace
+   prepare() refuses and on a canvas that gives no 2D context, in both cases before anything is attached, so a
+   mount that fails leaves nothing behind for the teardown its caller never got. */
 function mountKuhnReplay(canvas, trace) {
   const run = prepare(trace), ctx = canvas.getContext('2d'), st = state();
+  if (!ctx) throw new Error('kuhn-replay: the canvas gave no 2D context to draw on');
   const styles = getComputedStyle(document.documentElement);
   const ink = inks((name) => styles.getPropertyValue(name).trim());
   const motion = matchMedia('(prefers-reduced-motion: reduce)');

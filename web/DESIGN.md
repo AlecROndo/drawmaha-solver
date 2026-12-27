@@ -195,12 +195,14 @@ below, and `tests/test_cover_page.py` checks the parts a test can:
   never the type's measure, because the first frame is drawn before the
   page's sans has loaded: a height measured in the stand-in face moved the
   page a second time when the real one arrived.
-- Where it cannot be drawn it is not there. With scripting off the page's
-  sheet takes the canvas out (`@media (scripting: none)`), and when the
+- Where it cannot be drawn it is not there. With scripting off a
+  `<noscript>` sheet in the page's head takes the canvas out, and when the
   script is missing or refuses the trace the page's mount hides it, so the
   caption, which states the result, stands alone and not under a blank box.
   The script refuses a trace it would draw wrongly, an exploitability off
   the chart's fixed axis among them, with an error in the console.
+- Its label says what is drawn and its caption how the solve ends, so the
+  canvas names the caption as its description (`aria-describedby`).
 - It carries no `.fig-head`. The axis title, the counter and the tracks'
   heading are set on the canvas, and the caption under it says what is
   replayed; a bold title above would state the same thing twice.

@@ -37,7 +37,9 @@ the apps, written out as HTML with the same classes so the linked
 mounts the chip twice. The homepage also loads `/kuhn-replay.js`
 (`web/cover/kuhn-replay.js`), the one script on these pages that draws a
 figure: it replays the embedded Kuhn solve on the hero's canvas, and the
-numbers in the caption under it are written here, not by the script.
+numbers in the caption under it are written here, not by the script. For a
+visitor with scripting off its head carries a second, one-rule sheet inside
+`<noscript>`, which takes that canvas out.
 """
 
 from __future__ import annotations
@@ -763,7 +765,7 @@ table.hair td.k a:hover { color: var(--accent); }
 """
 
 
-def page(*, title: str, description: str, here: str, css: str, body: str, sources: str, script: str = "") -> str:
+def page(*, title: str, description: str, here: str, css: str, body: str, sources: str, script: str = "", head: str = "") -> str:
     return f"""<!doctype html>
 <!-- Written by {ME} from {sources}.
      Do not edit by hand: change the generator and run `uv run python {ME}`. -->
@@ -777,7 +779,7 @@ def page(*, title: str, description: str, here: str, css: str, body: str, source
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
-<style>{BASE_CSS}{css}</style>
+<style>{BASE_CSS}{css}</style>{head}
 </head>
 <body>
 {top_bar(here)}
@@ -885,8 +887,8 @@ def home() -> str:
     hero_fig = (
         '<figure class="fig"><div class="fig-body"><canvas class="kuhn-replay" role="img" aria-label="Vanilla CFR on Kuhn poker, replayed: '
         "the exploitability of the average and of the current strategy against the iteration, and the average strategy's bet probability "
-        'at each of the twelve infosets against its closed-form value."></canvas></div>'
-        f'<figcaption class="fig-cap">A replay of the <a href="/benchmarks#kuhn">Kuhn poker benchmark</a>\'s vanilla CFR solve: '
+        'at each of the twelve infosets against its closed-form value." aria-describedby="kuhn-replay-caption"></canvas></div>'
+        f'<figcaption class="fig-cap" id="kuhn-replay-caption">A replay of the <a href="/benchmarks#kuhn">Kuhn poker benchmark</a>\'s vanilla CFR solve: '
         f"{kuhn_marks} recorded marks from iteration 1 to {kuhn_last:,}, interpolated in log-iteration. The average strategy ends at an "
         f"exploitability of <b>{kuhn_grade:.5f} chips per hand</b>; the current strategy never settles.</figcaption></figure>"
     )
@@ -1010,10 +1012,9 @@ def home() -> str:
    resizes the canvas where the hero is narrower), reserved here so nothing jumps when the script runs */
 .kuhn-replay { display: block; width: 100%; height: 480px; }
 /* where nothing can draw it the canvas is taken out, and the caption, which states the result, stands alone: with
-   scripting off, and when the page's mount hides it because the script failed ([hidden] is restated because
-   `display: block` above outranks the browser's own rule for it) */
+   scripting off (the noscript sheet in the head) and when the page's mount hides it because the script failed
+   ([hidden] is restated because `display: block` above outranks the browser's own rule for it) */
 .kuhn-replay[hidden] { display: none; }
-@media (scripting: none) { .kuhn-replay { display: none; } }
 .hero .fig-cap { margin-top: 16px; max-width: none; }
 table.results th:nth-child(1) { width: 22%; } table.results th:nth-child(2) { width: 20%; } table.results th:nth-child(4) { width: 30%; }
 .spot-mix { margin-bottom: 18px; }
@@ -1073,6 +1074,7 @@ table.index td span { display: block; margin-top: 6px; max-width: 56ch; color: v
         body=body,
         sources="README.md, figures/rung3/, figures/rung4/, web/rung1-viz/src/data/solve.json, web/solver-viz/public/mini/ and web/rung3-viz/public/deals/",
         script=replay,
+        head="\n<noscript><style>.kuhn-replay { display: none; }</style></noscript>",
     )
 
 

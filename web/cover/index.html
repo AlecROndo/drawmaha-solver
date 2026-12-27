@@ -72,10 +72,9 @@ table.hair td.k a:hover { color: var(--accent); }
    resizes the canvas where the hero is narrower), reserved here so nothing jumps when the script runs */
 .kuhn-replay { display: block; width: 100%; height: 480px; }
 /* where nothing can draw it the canvas is taken out, and the caption, which states the result, stands alone: with
-   scripting off, and when the page's mount hides it because the script failed ([hidden] is restated because
-   `display: block` above outranks the browser's own rule for it) */
+   scripting off (the noscript sheet in the head) and when the page's mount hides it because the script failed
+   ([hidden] is restated because `display: block` above outranks the browser's own rule for it) */
 .kuhn-replay[hidden] { display: none; }
-@media (scripting: none) { .kuhn-replay { display: none; } }
 .hero .fig-cap { margin-top: 16px; max-width: none; }
 table.results th:nth-child(1) { width: 22%; } table.results th:nth-child(2) { width: 20%; } table.results th:nth-child(4) { width: 30%; }
 .spot-mix { margin-bottom: 18px; }
@@ -127,6 +126,7 @@ table.index td span { display: block; margin-top: 6px; max-width: 56ch; color: v
   .deal-body { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
+<noscript><style>.kuhn-replay { display: none; }</style></noscript>
 </head>
 <body>
 <header class="top">
@@ -152,7 +152,7 @@ table.index td span { display: block; margin-top: 6px; max-width: 56ch; color: v
     <p class="lede">Drawmaha is a split-pot draw and Omaha hybrid. This solver is built one game at a time: four smaller games, each solved and graded against a known answer before the next is started.</p>
     <div class="cta"><a class="btn primary" href="/solver">Open the range explorer</a><a class="more" href="/research">Read the research →</a></div>
   </div>
-  <div class="hero-fig"><figure class="fig"><div class="fig-body"><canvas class="kuhn-replay" role="img" aria-label="Vanilla CFR on Kuhn poker, replayed: the exploitability of the average and of the current strategy against the iteration, and the average strategy's bet probability at each of the twelve infosets against its closed-form value."></canvas></div><figcaption class="fig-cap">A replay of the <a href="/benchmarks#kuhn">Kuhn poker benchmark</a>'s vanilla CFR solve: 55 recorded marks from iteration 1 to 100,000, interpolated in log-iteration. The average strategy ends at an exploitability of <b>0.00063 chips per hand</b>; the current strategy never settles.</figcaption></figure></div>
+  <div class="hero-fig"><figure class="fig"><div class="fig-body"><canvas class="kuhn-replay" role="img" aria-label="Vanilla CFR on Kuhn poker, replayed: the exploitability of the average and of the current strategy against the iteration, and the average strategy's bet probability at each of the twelve infosets against its closed-form value." aria-describedby="kuhn-replay-caption"></canvas></div><figcaption class="fig-cap" id="kuhn-replay-caption">A replay of the <a href="/benchmarks#kuhn">Kuhn poker benchmark</a>'s vanilla CFR solve: 55 recorded marks from iteration 1 to 100,000, interpolated in log-iteration. The average strategy ends at an exploitability of <b>0.00063 chips per hand</b>; the current strategy never settles.</figcaption></figure></div>
 </section>
 
 <section class="band split" id="results">
