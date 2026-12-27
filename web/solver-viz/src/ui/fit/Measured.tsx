@@ -12,10 +12,10 @@ import { useLayoutEffect, useRef, useState } from 'react'
  * `ref`: the element to watch.
  * Returns its content box in whole px, null until it has been laid out, and
  * again whenever the window changes it.
- * `Measured` reads it for the drawings, and the shell's stage for the matrix
- * (`Shell.tsx`), which needs only to know whether its rows came out short.
+ * `Measured` reads it for the two drawings. (The matrix is told about its
+ * rows another way, by `Stage` in `Shell.tsx`, which reads a row's own box.)
  */
-export function useBox(ref: React.RefObject<HTMLElement | null>): { w: number; h: number } | null {
+function useBox(ref: React.RefObject<HTMLElement | null>): { w: number; h: number } | null {
   const [box, setBox] = useState<{ w: number; h: number } | null>(null)
   useLayoutEffect(() => {
     const el = ref.current

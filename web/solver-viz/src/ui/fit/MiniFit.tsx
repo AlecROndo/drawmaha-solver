@@ -105,7 +105,7 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
           </span>
         </div>
       )}
-      <Stage rows={game.rows.length}>
+      <Stage>
         {(dense) => (
           <>
             {versus ? (
@@ -118,7 +118,7 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
               isDraw ? (
                 <DrawBoard game={game} options={THROW_OPTIONS} table={m.draws ?? []} hand={m.handThrow} fullHint="Place three cards from the deck to see which of them is thrown." />
               ) : (
-                <Grid game={game} view={view} node={node} rows={m.rows} cols={m.cols} pin={pinned} onPin={m.setPin} onRows={m.setRows} onCols={m.setCols} dense={dense} />
+                <Grid game={game} view={view} node={node} rows={m.rows} cols={m.cols} pin={pinned} onPin={m.setPin} filter={{ onRows: m.setRows, onCols: m.setCols }} dense={dense} />
               )
             ) : (
               <p className="fit-wait">{m.waiting}</p>

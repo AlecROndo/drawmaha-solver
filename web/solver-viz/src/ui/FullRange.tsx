@@ -202,7 +202,7 @@ export function FullRange({ tab }: { tab: TabId }) {
           </span>
         </div>
       )}
-      <Stage rows={FULL_GAME.rows.length}>
+      <Stage>
         {(dense) => (
           <>
             {versus ? (
@@ -225,8 +225,7 @@ export function FullRange({ tab }: { tab: TabId }) {
                 cols={filter.cols}
                 pin={pinned}
                 onPin={setPin}
-                onRows={(rows) => setFilter((f) => ({ ...f, rows }))}
-                onCols={(cols) => setFilter((f) => ({ ...f, cols }))}
+                filter={{ onRows: (rows) => setFilter((f) => ({ ...f, rows })), onCols: (cols) => setFilter((f) => ({ ...f, cols })) }}
                 dense={dense}
               />
             ) : (

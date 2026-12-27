@@ -55,7 +55,10 @@ and the rules behind it in `src/index.css` are what lock the window, from
 
 - **Nothing in a tile has a fixed height.** The grid divides the window
   between tiles, the matrix's rows share its tile and are drawn `dense` when
-  that comes out short (`Stage` measures), and the ribbon and the plane are
+  a row comes out shorter than a cell's three lines need (`Stage` reads the
+  row's own height; the need is `CELL_NEEDS_PX`, which a test holds to what
+  `src/index.css` declares a cell to be, so a change to a cell's padding or
+  type is a change to that number), and the ribbon and the plane are
   told their tile's size and draw at it (`src/ui/fit/Measured.tsx`), so a
   label is the same size in any window. Only the ledger and the hand so far
   scroll, each inside its own tile.
@@ -71,6 +74,9 @@ and the rules behind it in `src/index.css` are what lock the window, from
 - **A layout change is checked in a browser.** No unit test can hold "it
   fits": build and serve the site, then run
   `node scripts/site/solver_fit_check.mjs`, which opens both games at four
-  window sizes and nine states and fails if the page scrolls, a panel is
-  missing or leaves the window, or a panel cuts off its own content. Every
-  tile carries `data-panel`, the name that check finds it by.
+  window sizes and eleven states (the two sheets open among them) and fails
+  if the page scrolls, a panel or an open sheet is missing or leaves the
+  window, a panel cuts off its own content, or the matrix switches between
+  dense and not while nothing is pressed. `--sizes` checks other windows,
+  for the heights in between. Every tile carries `data-panel`, the name that
+  check finds it by.

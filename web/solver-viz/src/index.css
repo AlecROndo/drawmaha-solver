@@ -506,6 +506,10 @@ body.wide footer .wrap {
   transform: scale(0.97);
 }
 
+/* a cell's border, padding, share, action word, and the gap and bar under
+   them add up to what a cell's three lines need (`CELL_NEEDS_PX` in
+   fit/Shell.tsx, under which the one-window page draws the matrix dense);
+   fit/Shell.test.tsx reads these rules and fails if they outgrow it */
 .grid2 .cell {
   display: flex;
   flex-direction: column;

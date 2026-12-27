@@ -7,9 +7,11 @@
  * the comparison. Rendered to static markup, no DOM.
  */
 
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { denseRows, Shell, Tile } from './Shell'
+import { CELL_MIX_PX } from '../Grid'
+import { CELL_NEEDS_PX, denseRows, Shell, Tile } from './Shell'
 
 const tile = (name: string) => (
   <Tile name={name} title={name}>
@@ -82,16 +84,40 @@ describe('Tile', () => {
 })
 
 describe('denseRows: the matrix drops a cell\'s second line when its rows are short', () => {
-  it('is not dense before the stage has been measured', () => {
-    expect(denseRows(null, 9)).toBe(false)
+  it('is not dense before a row has been measured', () => {
+    expect(denseRows(null)).toBe(false)
   })
 
-  it('compares the room each class row gets against what two lines and a bar need', () => {
-    // 70 px of column headers, then the rows share the rest.
-    expect(denseRows(70 + 9 * 50, 9)).toBe(false)
-    expect(denseRows(70 + 9 * 49, 9)).toBe(true)
-    // The same stage is roomy for six classes and tight for nine.
-    expect(denseRows(440, 6)).toBe(false)
-    expect(denseRows(440, 9)).toBe(true)
+  it('is dense exactly when a row is shorter than a cell\'s three lines need', () => {
+    expect(denseRows(CELL_NEEDS_PX)).toBe(false)
+    expect(denseRows(CELL_NEEDS_PX - 1)).toBe(true)
+    // the scrolling page's fixed 72 px cell
+    expect(denseRows(72)).toBe(false)
+  })
+
+  // The need is a fact about the sheet, so it is read from the sheet: a cell's border and padding,
+  // its share, its action word, and the gap and the bar under them. A change to any of those in
+  // index.css that this constant does not follow would clip cells in windows the browser check
+  // does not happen to open.
+  it('holds the need to what index.css declares a cell to be', () => {
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
+    const body = (selector: string): string => {
+      const at = css.indexOf(`\n${selector} {`)
+      expect(at, `index.css has no rule for ${selector}`).toBeGreaterThanOrEqual(0)
+      return css.slice(at, css.indexOf('}', at))
+    }
+    const px = (text: string, pattern: RegExp): number[] => {
+      const found = text.match(pattern)
+      expect(found, `${pattern} not found`).not.toBeNull()
+      return found!.slice(1).map(Number)
+    }
+    const [top, , bottom] = px(body('.grid2 .cell'), /padding: (\d+)px (\d+)px (\d+)px;/)
+    const [border] = px(body('.grid2 .cell'), /border: (\d+)px solid/)
+    const [share] = px(body('.cell .pct'), /font: 500 ([\d.]+)px\/1 /)
+    const [word] = px(body('.cell .dom'), /font: 600 ([\d.]+)px\/1 /)
+    const [gap] = px(body('.cell .cellmix'), /margin-top: (\d+)px;/)
+    const declared = 2 * border + top + bottom + share + word + gap + CELL_MIX_PX
+    expect(CELL_NEEDS_PX).toBeGreaterThanOrEqual(declared)
+    expect(CELL_NEEDS_PX - declared).toBeLessThan(1)
   })
 })

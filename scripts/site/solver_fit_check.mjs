@@ -10,23 +10,33 @@
  * that: it is a fact about layout, in a browser, at a window size. This
  * opens the page in headless Chrome at each size in `SIZES`, drives it to
  * each state in `STATES` (both games; a betting decision, a draw, a pinned
- * region with a hand built, range vs range), and fails if
+ * region with a hand built, range vs range, each of the two sheets open),
+ * and fails if
  *
+ * - a press that should reach the state finds nothing to press (a button
+ *   that was relabelled fails the case by name; it is never skipped), or
  * - the document is taller than the window (the page scrolls), or
- * - a panel the state should draw is missing (a panel that is not there
+ * - a panel or a sheet the state should draw is missing (what is not there
  *   cannot leave the window, so absence must fail on its own), or
- * - a panel's box leaves the window, or
+ * - the matrix switches between dense and not while nothing is pressed (the
+ *   page measures a row to decide `dense`; the two must not chase each
+ *   other), or
+ * - a panel's box, or an open sheet's, leaves the window, or
  * - something inside a panel is cut off: it reaches past its panel's box, or
- *   past an ancestor that clips. The two bodies that scroll by design (the
- *   ledger, the hand so far) and a card's pip, cropped by its card on
- *   purpose, are skipped.
+ *   past an ancestor that clips. What scrolls inside its own box by design
+ *   (the ledger, the hand so far, an open sheet) is held to its box and not
+ *   to its content, and a card's pip, cropped by its card on purpose, is
+ *   skipped.
  *
  * It speaks the Chrome DevTools Protocol over Node's own WebSocket, so it
  * needs Node 22 or later, a Chrome or Chromium, and no package: CI runs no
  * tests and the default suites install no browser, so this is run by hand
  * after a change to the page's layout. `--url` names another origin's
  * `/solver/`, `--chrome` another binary (or set `CHROME`), `--shots <dir>`
- * also saves a PNG per case. Exits 1 if any case fails.
+ * also saves a PNG per case, and `--sizes 1440x700,1440x760` checks those
+ * windows instead of `SIZES`, for the heights in between (what decides
+ * whether the matrix is drawn dense is a row's height, which moves with
+ * every px of the window's). Exits 1 if any case fails.
  */
 
 import { spawn } from 'node:child_process'
@@ -53,8 +63,9 @@ const NO_FIGURES = ['hand', 'deck', 'main', 'spot']
 
 /**
  * One state of the page: the hash it opens at, the presses that reach it (a
- * button's aria-label prefix or its exact text, or `css:<selector>`), and
- * the panels it must draw.
+ * button's aria-label prefix or its exact text, or `css:<selector>`), the
+ * panels it must draw, and the sheets it must have open (`panes`, the one
+ * map per action the mix bar opens over the matrix; `about`, the bar's).
  */
 const STATES = [
   { name: 'mini · round 1', hash: '#mini/range/tabular', press: [], panels: FIGURES },
@@ -67,7 +78,9 @@ const STATES = [
     panels: FIGURES,
   },
   { name: 'mini · range vs range', hash: '#mini/versus/tabular', press: TO_ROUND_2, panels: NO_FIGURES },
+  { name: 'mini · one map per action open', hash: '#mini/range/tabular', press: [...TO_ROUND_2, 'the whole range'], panels: FIGURES, sheets: ['panes'] },
   { name: 'full · flop', hash: '#full/range', press: [], panels: FIGURES },
+  { name: 'full · About open', hash: '#full/range', press: ['About'], panels: FIGURES, sheets: ['about'] },
   { name: 'full · pinned, filtered, a card held', hash: '#full/range', press: ['css:.grid2 .cell:not(.empty)', 'css:.grid2 .ch.axbtn', "css:.dcard[aria-label='A♠']"], panels: FIGURES },
   { name: 'full · draw', hash: '#full/range', press: ['css:.score-steps li:nth-child(3) .act'], panels: NO_FIGURES },
   { name: 'full · range vs range', hash: '#full/versus', press: [], panels: NO_FIGURES },
@@ -95,12 +108,48 @@ function readyInPage() {
 }
 
 /**
+ * Runs in the page. Watches the matrix for 400 ms while nothing is pressed
+ * and returns how many times its class changed, which is how many times it
+ * switched between dense and not. The page decides `dense` from a row's
+ * measured height; if drawing dense ever changed that height, the two would
+ * chase each other on every frame, and this is where it would show. 0 with
+ * no matrix on screen.
+ */
+function flickerInPage() {
+  const grid = document.querySelector('.fit-stage .grid2')
+  if (!grid) return 0
+  return new Promise((resolve) => {
+    let flips = 0
+    const seen = new MutationObserver(() => {
+      flips += 1
+    })
+    seen.observe(grid, { attributes: true, attributeFilter: ['class'] })
+    setTimeout(() => {
+      seen.disconnect()
+      resolve(flips)
+    }, 400)
+  })
+}
+
+/**
  * Runs in the page. Returns what the checks read: whether the document
- * scrolls, and per panel whether its box leaves the window and by how many
- * px its content is cut off (with the worst offender's class and text).
+ * scrolls; per panel whether its box leaves the window and by how many px
+ * its content is cut off (with the worst offender's class and text); and
+ * per open sheet whether its box leaves the window, or, for the panes,
+ * the stage it opens over.
  */
 function measureInPage() {
   const root = document.documentElement
+  const outside = (box, frame) => box.top < frame.top - 1 || box.left < frame.left - 1 || box.bottom > frame.bottom + 1 || box.right > frame.right + 1
+  const page = { top: 0, left: 0, bottom: innerHeight, right: innerWidth }
+  const sheets = []
+  const panes = document.querySelector('.fit-stage .sheet')
+  if (panes) {
+    const box = panes.getBoundingClientRect()
+    sheets.push({ name: 'panes', off: outside(box, page) || outside(box, panes.closest('.fit-stage').getBoundingClientRect()) })
+  }
+  const about = document.querySelector('.fit-about')
+  if (about) sheets.push({ name: 'about', off: outside(about.getBoundingClientRect(), page) })
   const panels = [...document.querySelectorAll('[data-panel]')].map((panel) => {
     const box = panel.getBoundingClientRect()
     let cut = 0
@@ -124,7 +173,7 @@ function measureInPage() {
     }
     return { name: panel.getAttribute('data-panel'), off: box.bottom > innerHeight + 1 || box.right > innerWidth + 1, cut, worst }
   })
-  return { scrolls: root.scrollHeight > innerHeight + 1 || root.scrollWidth > innerWidth + 1, panels }
+  return { scrolls: root.scrollHeight > innerHeight + 1 || root.scrollWidth > innerWidth + 1, panels, sheets }
 }
 
 // ------------------------------------------------------------- the browser
@@ -210,10 +259,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 /**
  * `send`, `session`: the connection and the page's session; `fn`: a function
  * defined in this file; `args`: its JSON-able arguments. Runs it in the
- * page and returns what it returned.
+ * page and returns what it returned, or what its promise resolved to.
  */
 async function inPage(send, session, fn, ...args) {
-  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true }, session)
+  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true }, session)
   if (exceptionDetails) throw new Error(`${fn.name} threw in the page: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`)
   return result.value
 }
@@ -249,7 +298,8 @@ async function check(send, session, base, [width, height], state, shots) {
   }
   // A press that owes a board card leaves no decision on screen until the next press, so settle only at the end.
   await settle(send, session, what)
-  await sleep(300)
+  // Doubles as the wait for the last press's layout: the measurement below is taken after 400 quiet ms.
+  const flips = await inPage(send, session, flickerInPage)
 
   const seen = await inPage(send, session, measureInPage)
   if (shots) {
@@ -258,6 +308,7 @@ async function check(send, session, base, [width, height], state, shots) {
   }
 
   const failures = []
+  if (flips) failures.push(`the matrix switched between dense and not ${flips} times while nothing was pressed`)
   if (seen.scrolls) failures.push('the page scrolls')
   const drawn = new Set(seen.panels.map((p) => p.name))
   for (const name of state.panels) if (!drawn.has(name)) failures.push(`the ${name} panel is missing`)
@@ -265,12 +316,29 @@ async function check(send, session, base, [width, height], state, shots) {
     if (p.off) failures.push(`the ${p.name} panel leaves the window`)
     if (p.cut) failures.push(`the ${p.name} panel cuts off ${p.cut} px of ${p.worst}`)
   }
+  const open = new Map(seen.sheets.map((s) => [s.name, s]))
+  for (const name of state.sheets ?? []) {
+    if (!open.has(name)) failures.push(`the ${name} sheet is not open`)
+    else if (open.get(name).off) failures.push(`the ${name} sheet leaves ${name === 'panes' ? 'the stage it opens over' : 'the window'}`)
+  }
   return failures
 }
 
-const { values: args } = parseArgs({ options: { url: { type: 'string', default: 'http://localhost:4321/solver/' }, chrome: { type: 'string' }, shots: { type: 'string' } } })
+/** `text`: `--sizes`' value, `1440x700,1440x760`. Returns the windows it names, and throws on anything that is not two whole numbers. */
+function parseSizes(text) {
+  return text.split(',').map((one) => {
+    const m = one.trim().match(/^(\d+)x(\d+)$/)
+    if (!m) throw new Error(`--sizes takes WIDTHxHEIGHT, comma-separated; "${one}" is not one`)
+    return [Number(m[1]), Number(m[2])]
+  })
+}
+
+const { values: args } = parseArgs({
+  options: { url: { type: 'string', default: 'http://localhost:4321/solver/' }, chrome: { type: 'string' }, shots: { type: 'string' }, sizes: { type: 'string' } },
+})
 if (typeof WebSocket === 'undefined') throw new Error('this needs Node 22 or later (a global WebSocket)')
 if (args.shots) mkdirSync(args.shots, { recursive: true })
+const sizes = args.sizes ? parseSizes(args.sizes) : SIZES
 
 const browser = await launch(chromePath(args.chrome))
 let failed = 0
@@ -280,7 +348,7 @@ try {
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   await send('Page.enable', {}, sessionId)
   for (const state of STATES) {
-    for (const size of SIZES) {
+    for (const size of sizes) {
       const failures = await check(send, sessionId, args.url, size, state, args.shots).catch((e) => [e.message])
       if (failures.length) failed += 1
       console.log(`${failures.length ? 'FAIL' : 'ok  '}  ${state.name} · ${size[0]}×${size[1]}${failures.length ? `\n        ${failures.join('\n        ')}` : ''}`)
@@ -289,5 +357,5 @@ try {
 } finally {
   await browser.close()
 }
-console.log(failed ? `\n${failed} of ${STATES.length * SIZES.length} cases do not fit.` : `\nAll ${STATES.length * SIZES.length} cases fit the window.`)
+console.log(failed ? `\n${failed} of ${STATES.length * sizes.length} cases do not fit.` : `\nAll ${STATES.length * sizes.length} cases fit the window.`)
 process.exit(failed ? 1 : 0)

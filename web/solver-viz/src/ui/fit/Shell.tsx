@@ -14,24 +14,67 @@
  * the failure this arrangement exists to prevent.
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Node } from '../../engine/policy'
-import { useBox } from './Measured'
-
-/** The px the matrix's column headers take, and the least a class row needs: a cell's share, action word and bar are 50 px with its padding, and so is a row header whose name wraps to two lines over its bar. */
-const GRID = { head: 70, row: 50 } as const
 
 /**
- * `stage`: the height in px of the box the matrix is drawn in, or null
- * before it is measured; `rows`: how many classes the matrix has.
- * Returns whether each row gets less than a cell's three lines need, in
- * which case the grid is drawn `dense`. Six classes of mini-drawmaha fit a
- * laptop window; nine of the full game do not, and a short window squeezes
- * either.
+ * The height in px a cell's three lines need: its border and padding, its
+ * share, its action's word, and the gap and the bar under them, as
+ * `index.css` declares them (1 + 8 + 16 + 10.5 + 6 + 3 + 7 + 1 = 52.5).
+ * `Shell.test.tsx` reads those declarations and fails if this number stops
+ * covering them. A row header fits the same height: a name that wraps to
+ * two lines over its bar is 50 px.
  */
-export function denseRows(stage: number | null, rows: number): boolean {
-  return stage !== null && (stage - GRID.head) / rows < GRID.row
+export const CELL_NEEDS_PX = 53
+
+/**
+ * `row`: the height in px of one class row of the matrix as the browser
+ * laid it out, or null before one has been measured.
+ * Returns whether that is less than a cell's three lines need, in which
+ * case the grid is drawn `dense`. At 1440 × 900 the six classes of
+ * mini-drawmaha get about 90 px a row and the nine of the full game about
+ * 56; at 1180 × 680 the nine get about 31 and are dense.
+ */
+export function denseRows(row: number | null): boolean {
+  return row !== null && row < CELL_NEEDS_PX
+}
+
+/**
+ * `stage`: the box the matrix is drawn in.
+ * Returns the height in px of the matrix's first class row, null while no
+ * matrix is drawn there (a draw, range vs range, the export still loading).
+ * It is the row's own box that is read, not a share worked out from the
+ * stage's, so the column headers' height (one line for five columns, three
+ * for the full game's eight) is whatever it is. Under the window's lock a
+ * row's height is its equal share of what the headers leave and does not
+ * depend on what its cells hold, so drawing the grid dense cannot change
+ * the number that decided it; on the stacked page a cell is 72 px either
+ * way. `Stage` reads it after every render, because the matrix is mounted
+ * and unmounted by the game's state, and watches the row for the window
+ * changing under it.
+ */
+function useRowHeight(stage: React.RefObject<HTMLElement | null>): number | null {
+  const [height, setHeight] = useState<number | null>(null)
+  const watched = useRef<{ row: Element; seen: ResizeObserver } | null>(null)
+  useLayoutEffect(() => {
+    const row = stage.current?.querySelector('.grid2 .rh') ?? null
+    if (row === (watched.current?.row ?? null)) return
+    watched.current?.seen.disconnect()
+    watched.current = null
+    if (!row) {
+      setHeight(null)
+      return
+    }
+    // Tenths of a px: finer than the comparison needs, coarse enough that sub-pixel jitter is not a render.
+    const read = () => setHeight(Math.round(row.getBoundingClientRect().height * 10) / 10)
+    const seen = new ResizeObserver(read)
+    seen.observe(row)
+    watched.current = { row, seen }
+    read()
+  })
+  useEffect(() => () => watched.current?.seen.disconnect(), [])
+  return height
 }
 
 /**
@@ -56,20 +99,20 @@ export function Tile({ name, title, aside, scroll, children }: { name: string; t
 }
 
 /**
- * `rows`: how many classes the matrix has; `children`: what is drawn in the
- * centre under the spot's head — the grid, the draw board or the
- * comparison — as a function of whether the grid must be dense.
+ * `children`: what is drawn in the centre under the spot's head — the grid,
+ * the draw board or the comparison — as a function of whether the grid
+ * must be dense.
  * Returns the stage: the box that takes whatever height the head leaves,
- * measured so the matrix can be told when its rows came out short. A sheet
- * the caller renders inside it (the panes) opens over the matrix, not above
- * it, so nothing below moves.
+ * with the matrix's row measured so the grid can be told when its rows came
+ * out short. A sheet the caller renders inside it (the panes) opens over
+ * the matrix, not above it, so nothing below moves.
  */
-export function Stage({ rows, children }: { rows: number; children: (dense: boolean) => React.ReactNode }) {
+export function Stage({ children }: { children: (dense: boolean) => React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const box = useBox(ref)
+  const row = useRowHeight(ref)
   return (
     <div className="fit-stage" ref={ref}>
-      {children(denseRows(box ? box.h : null, rows))}
+      {children(denseRows(row))}
     </div>
   )
 }

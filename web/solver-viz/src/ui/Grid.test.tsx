@@ -71,23 +71,56 @@ describe('the headers as the filter, where the page has no room for the two list
   const s = sampleRange(parseBoard('Ks 9s 4d'), 2000, 11)
   const view = gridView(tableOf(s, policyFor(s, 'facing')), null)
   const base = { game: FULL_GAME, view, node: 'facing' as const, pin: null, onPin: () => undefined }
+  const filter = { onRows: () => undefined, onCols: () => undefined }
 
-  it('are plain labels unless the grid is handed the two setters', () => {
+  it('are plain labels unless the grid is handed a filter', () => {
     const html = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} />)
     expect(html).not.toContain('axbtn')
     expect(html).toContain('inner ↓ · outer →')
   })
 
   it('are one button per row and per column, pressed where the filter keeps it, with the corner clearing a filter', () => {
-    const none = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} onRows={() => undefined} onCols={() => undefined} />)
+    const none = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} filter={filter} />)
     expect([...none.matchAll(/<button[^>]*class="rh axbtn[^"]*"/g)]).toHaveLength(FULL_GAME.rows.length)
     expect([...none.matchAll(/<button[^>]*class="ch [^"]*axbtn"/g)]).toHaveLength(FULL_GAME.cols.length)
     expect(none).not.toContain('aria-pressed="true"')
     expect(none).not.toContain('clear the filter')
 
-    const kept = renderToStaticMarkup(<Grid {...base} rows={new Set([1])} cols={null} onRows={() => undefined} onCols={() => undefined} />)
+    const kept = renderToStaticMarkup(<Grid {...base} rows={new Set([1])} cols={null} filter={filter} />)
     expect([...kept.matchAll(/class="rh axbtn[^"]*"[^>]*aria-pressed="true"/g)]).toHaveLength(1)
-    expect(kept).toContain('clear the filter')
+    expect(kept).toContain('aria-label="clear the filter"')
+  })
+
+  // A header button's label replaces its content for a screen reader, so the label has to carry
+  // what the content says: the region and its share of the range.
+  it('name the region and its share in each header button\'s label', () => {
+    const html = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} filter={filter} />)
+    const labels = [...html.matchAll(/<button[^>]*class="(?:rh axbtn[^"]*|ch [^"]*axbtn)"[^>]*aria-label="([^"]+)"/g)].map((m) => m[1])
+    expect(labels).toHaveLength(FULL_GAME.rows.length + FULL_GAME.cols.length)
+    for (const label of labels) expect(label).toMatch(/^keep the (row|column) .+: \d+(\.\d)?% of the range$/)
+  })
+
+  // A component declared inside `Grid` is a new type on every render, and React unmounts and
+  // remounts everything under a type it has not seen: a press that re-renders the grid (a pin, a
+  // header's filter) would then throw away the very button that was pressed, and the keyboard's
+  // focus with it. `Grid` calls no hook, so it can be called as a plain function and its tree read.
+  it('creates no component type per render, so a press does not remount the button that was pressed', () => {
+    const typesOf = (node: unknown, out: unknown[] = []): unknown[] => {
+      if (node === null || node === undefined || typeof node !== 'object') return out
+      if (Array.isArray(node)) {
+        for (const n of node) typesOf(n, out)
+        return out
+      }
+      const el = node as { type?: unknown; props?: { children?: unknown } }
+      if (typeof el.type === 'function') out.push(el.type)
+      return typesOf(el.props?.children, out)
+    }
+    const props = { ...base, rows: null, cols: null, filter }
+    const first = typesOf(Grid(props))
+    const second = typesOf(Grid(props))
+    expect(first.length).toBeGreaterThan(0)
+    expect(second).toHaveLength(first.length)
+    first.forEach((type, k) => expect(second[k], `the component at ${k} is redeclared on every render`).toBe(type))
   })
 
   it('a header press follows the checkbox rule: keep one, then two, and keeping all is keeping none', () => {
