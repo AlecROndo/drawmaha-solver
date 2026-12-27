@@ -3239,7 +3239,7 @@
      "venue": "AAAI 2019",
      "arxiv": "1809.03057",
      "url": "",
-     "cited_in": ""
+     "cited_in": "src/drawmaha_solver/minidrawmaha/solver/baseline.py"
     }
    ],
    "headline": "Keyed by hand class, 51% of round 2's removable variance is left; keyed by exact hand, 184% of round 1's",
@@ -3828,7 +3828,7 @@
      "venue": "AAAI 2019",
      "arxiv": "1809.03057",
      "url": "",
-     "cited_in": ""
+     "cited_in": "src/drawmaha_solver/minidrawmaha/solver/baseline.py"
     }
    ],
    "headline": "Lower exploitability at equal hands, no gain at equal training time",
@@ -4026,7 +4026,7 @@
      "venue": "AAAI 2019",
      "arxiv": "1809.03057",
      "url": "",
-     "cited_in": ""
+     "cited_in": "src/drawmaha_solver/minidrawmaha/solver/baseline.py"
     },
     {
      "authors": "Brown, N., Lerer, A., Gross, S. & Sandholm, T.",

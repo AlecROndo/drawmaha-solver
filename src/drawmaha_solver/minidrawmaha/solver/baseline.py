@@ -2,8 +2,8 @@
 
 `mccfr.traverse` samples at two places — a chance node picks one card, the
 opponent's node picks one action — and returns the branch it followed. With
-a baseline b over the node's outcomes (Schmid, Burch, Lanctot, Lisý,
-Morrill & Bowling, AAAI 2019, arXiv 1809.03057) the return becomes
+a baseline b over the node's outcomes (Schmid, Burch, Lanctot, Moravčík,
+Kadlec & Bowling, AAAI 2019, arXiv 1809.03057) the return becomes
 
     Σₒ qₒ · bₒ  +  (û_picked − b_picked),
 

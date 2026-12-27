@@ -5,9 +5,7 @@ title and identifier on the arXiv abstract page, the venue on that page's
 journal reference or, where arXiv gives none, on Crossref or the proceedings'
 own PDF. `cited_in` names a source file whose docstring makes the same
 citation; an area module that leans on another file's citation swaps it with
-`dataclasses.replace`. VR-MCCFR's is empty: the module that cites it,
-`minidrawmaha/solver/baseline.py`, arrives with the VR-MCCFR change and is
-not in this tree yet.
+`dataclasses.replace`.
 """
 
 from __future__ import annotations
@@ -67,4 +65,5 @@ VR_MCCFR = Citation(
     title="Variance Reduction in Monte Carlo Counterfactual Regret Minimization (VR-MCCFR) for Extensive Form Games using Baselines",
     venue="AAAI 2019",
     arxiv="1809.03057",
+    cited_in="src/drawmaha_solver/minidrawmaha/solver/baseline.py",
 )
