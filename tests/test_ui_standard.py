@@ -70,7 +70,9 @@ EXPLANATORY = {
 }
 
 # The arrival: the one entrance every page plays. Opacity only, so the chip
-# stays the one thing that moves on load; one-shot; the ease-out token; and
+# stays the one part of the chrome that moves on load (the homepage's hero is
+# a figure drawn by a script, held by test_cover_page.py); one-shot; the
+# ease-out token; and
 # the same fade under reduced motion, because a fade is the gentler variant,
 # not the thing to remove.
 ARRIVAL = ("main", "footer")

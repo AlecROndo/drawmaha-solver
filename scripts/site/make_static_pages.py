@@ -10,7 +10,8 @@ those numbers is read here from a file in the repository, never typed:
 * `figures/rung3/answer_sheet.json` — the frozen table's round-one mixes;
 * `figures/rung4/*.json` — the Deep CFR grades, the ÷ √pot arm among them;
 * `web/rung1-viz/src/data/solve.json`, `web/rung2-viz/src/data/solve.json` —
-  the Kuhn and Leduc solves the live demos draw;
+  the Kuhn and Leduc solves the live demos draw; the Kuhn one is also
+  embedded in the homepage, whose hero replays it;
 * `web/solver-viz/public/mini/` — the frozen table, cut at the opening spot
   (the range matrix on the homepage is rebuilt from its key table and chunk);
 * `web/rung3-viz/public/deals/pack-00.json` — the dealt hand on the homepage;
@@ -33,7 +34,10 @@ The chrome — the top bar, the footer — is the markup `site.tsx` renders in
 the apps, written out as HTML with the same classes so the linked
 `/theme.css` styles both the same way. Each page links `/fonts.css`,
 `/theme.css` and `/chip.js`, carries one inline `<style>` of page layout, and
-mounts the chip twice.
+mounts the chip twice. The homepage also loads `/kuhn-replay.js`
+(`web/cover/kuhn-replay.js`), the one script on these pages that draws a
+figure: it replays the embedded Kuhn solve on the hero's canvas, and the
+numbers in the caption under it are written here, not by the script.
 """
 
 from __future__ import annotations
@@ -331,6 +335,32 @@ def opening_spot() -> dict[str, object]:
 
 
 SPOT = opening_spot()
+
+
+# ------------------------------------------------------- the hero's replay
+
+KUHN = load("web/rung1-viz/src/data/solve.json")
+
+
+def kuhn_trace() -> dict[str, object]:
+    """Rung 1's Kuhn solve as the homepage embeds it for `kuhn-replay.js`.
+
+    Out: `iterations` (the recorded marks, first iteration to last), the exploitability
+    of the average and of the current strategy at each mark in chips per
+    hand, `bet` (per infoset, the average strategy's probability of betting,
+    or of calling where it faces a bet, at each mark) and `closedForm` (the
+    equilibrium value of each). It is `solve.json` with its floats rounded,
+    six decimals for an exploitability and five for a probability, which is
+    finer than a pixel of the hero's chart and keeps the page small; the
+    game value, which the hero does not draw, is left out.
+    """
+    return {
+        "iterations": KUHN["iterations"],
+        "exploitabilityAverage": [round(v, 6) for v in KUHN["exploitabilityAverage"]],
+        "exploitabilityCurrent": [round(v, 6) for v in KUHN["exploitabilityCurrent"]],
+        "bet": {key: [round(p, 5) for p in marks] for key, marks in KUHN["bet"].items()},
+        "closedForm": {key: round(p, 5) for key, p in KUHN["closedForm"].items()},
+    }
 
 
 # ------------------------------------------------------------ a dealt hand
@@ -851,15 +881,21 @@ def home() -> str:
     pot_one_at_pot = at(DEEP, POT_HANDS)
     cfrplus, dcfr = RACE["CFR+"][-1][1], RACE["DCFR"][-1][1]
     best_col = max(range(5), key=lambda j: SPOT["cols"][j][1])
-    hero_fig = figure(
-        None,
-        "Net vs table at equal hands",
-        "Exploitability of the average strategy on mini-drawmaha, log scales",
-        equal_hands_chart(568, 330),
-        f"At {hands(LEAD_HANDS)} hands per seat the Deep CFR exact average grades {g3(net_lead)} chips per hand against "
-        f"tabular LCFR's {g3(lcfr_lead)}; at {hands(DEEP_HANDS)} the net is still at {g3(DEEP[-1][1])} and the table has "
-        f"reached {g3(LCFR[-1][1])}. One exact best-response walk grades both.",
+    kuhn_marks, kuhn_last, kuhn_grade = len(KUHN["iterations"]), KUHN["iterations"][-1], KUHN["exploitabilityAverage"][-1]
+    hero_fig = (
+        '<figure class="fig"><div class="fig-body"><canvas class="kuhn-replay" role="img" aria-label="Vanilla CFR on Kuhn poker, replayed: '
+        "the exploitability of the average and of the current strategy against the iteration, and the average strategy's bet probability "
+        'at each of the twelve infosets against its closed-form value."></canvas></div>'
+        f'<figcaption class="fig-cap">A replay of the <a href="/benchmarks#kuhn">Kuhn poker benchmark</a>\'s vanilla CFR solve: '
+        f"{kuhn_marks} recorded marks from iteration 1 to {kuhn_last:,}, interpolated in log-iteration. The average strategy ends at an "
+        f"exploitability of <b>{kuhn_grade:.5f} chips per hand</b>; the current strategy never settles.</figcaption></figure>"
     )
+    replay = f"""
+<script type="application/json" id="kuhn-trace">{json.dumps(kuhn_trace(), separators=(",", ":"))}</script>
+<script src="/kuhn-replay.js"></script>
+<script>
+mountKuhnReplay(document.querySelector('.kuhn-replay'), JSON.parse(document.getElementById('kuhn-trace').textContent));
+</script>"""
     hole_face = " ".join(card_face(c) for c in DEALT["hole"])
     body = f"""
 <section class="hero">
@@ -957,13 +993,17 @@ def home() -> str:
 </section>
 """
     css = """
-.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; padding-top: 72px; }
+.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; padding-top: 72px; }
 .hero-copy { grid-column: 1 / 7; padding-right: 24px; }
 .hero-fig { grid-column: 7 / 13; }
 .hero h1 { font-size: 64px; line-height: 1.02; letter-spacing: -0.015em; max-width: none; }
 .hero .lede { margin-top: 28px; max-width: 520px; }
 .cta { display: flex; gap: 24px; align-items: center; margin-top: 36px; }
 .hero .fig { border-top: 0; padding-top: 0; }
+/* the hero's figure, drawn by /kuhn-replay.js: the height is the drawing's own at this width (its layout(), which
+   resizes the canvas where the hero is narrower), reserved here so nothing jumps when the script runs */
+.kuhn-replay { display: block; width: 100%; height: 480px; }
+.hero .fig-cap { margin-top: 16px; max-width: none; }
 table.results th:nth-child(1) { width: 22%; } table.results th:nth-child(2) { width: 20%; } table.results th:nth-child(4) { width: 30%; }
 .spot-mix { margin-bottom: 18px; }
 .spot-mix .mix { height: 10px; }
@@ -1020,7 +1060,8 @@ table.index td span { display: block; margin-top: 6px; max-width: 56ch; color: v
         here="home",
         css=css,
         body=body,
-        sources="README.md, figures/rung3/, figures/rung4/, web/solver-viz/public/mini/ and web/rung3-viz/public/deals/",
+        sources="README.md, figures/rung3/, figures/rung4/, web/rung1-viz/src/data/solve.json, web/solver-viz/public/mini/ and web/rung3-viz/public/deals/",
+        script=replay,
     )
 
 
@@ -1156,7 +1197,7 @@ def rules() -> str:
 
 def benchmarks() -> str:
     rps = readme_rps()
-    kuhn = load("web/rung1-viz/src/data/solve.json")
+    kuhn = KUHN
     leduc = load("web/rung2-viz/src/data/solve.json")
     kuhn_rows = readme_kuhn_table()
 

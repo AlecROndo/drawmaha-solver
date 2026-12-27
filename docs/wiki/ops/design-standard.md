@@ -53,7 +53,7 @@ Before animating anything, decide in this order:
 | a disabled control does not answer a press | `.btn:active:not(:disabled)` |
 | no `transition: all`, no `ease-in`, no hard-coded curve in the chrome | `.sweep` uses `0.4s var(--ease-out)`; it used to be `0.55s ease-in` |
 | only `transform` and `opacity` animate in the chrome | a bar that moves uses `transform: scaleX()`, never `width` |
-| nothing moves on load | the turning chip is the one thing that moves without being asked |
+| nothing in the chrome moves on load | the turning chip is the one part of the chrome that moves without being asked; the homepage's hero, a canvas replaying the Kuhn solve, is a figure drawn by a script and is held by `tests/test_cover_page.py` instead |
 | a hover that moves something is gated on a real pointer | inside `@media (hover: hover) and (pointer: fine)`, because touch fires hover on tap and never un-fires it |
 | reduced motion means fewer and gentler, not none, named by selector | the theme quiets `.btn:active:not(:disabled)`, not bare `.btn:active`, because `:not()` adds specificity |
 | a one-shot that code waits on still ends under reduced motion | the swept chips switch to a fade-only keyframe, so `animationend` still fires and unmounts them |

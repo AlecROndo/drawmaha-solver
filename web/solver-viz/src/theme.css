@@ -15,8 +15,10 @@
  *      commands; it is never a prose or UI voice.
  *   3. The chip is the mark: the ASCII chip turning in the top bar, a red
  *      chip with black indents, and again where the footer closes
- *      the page. Nothing else moves on load: the page's content fades in
- *      once under the still top bar, opacity only, and that is all.
+ *      the page. Nothing else in the chrome moves on load: the page's
+ *      content fades in once under the still top bar, opacity only. A
+ *      figure may move as its own subject (the homepage's hero replays a
+ *      solve, the research map turns); web/DESIGN.md says when.
  *   4. Figures are titled blocks, not windows: a number, a bold title that
  *      states the finding, a one-line sub-title naming the measure and the
  *      run, the figure, a caption of at most two sentences, on a top hairline.
@@ -307,8 +309,8 @@ main {
 /* ---------- the arrival -------------------------------------------------- */
 
 /* The page's content and its footer fade in once, from the paper, under a top
-   bar that is already there: opacity only, so the chip stays the one thing
-   that moves on load, 700 ms on the ease-out curve, which brings the words up
+   bar that is already there: opacity only, so the chip stays the one part of
+   the chrome that moves on load, 700 ms on the ease-out curve, which brings the words up
    fast and lets the last of the fade settle slowly. Every surface renders one
    `main` and one `footer` (the generator's shell, the five apps' App.tsx), so
    this one rule is the whole site's arrival; in an app it plays when React

@@ -20,7 +20,11 @@ reviewer catches by reading:
 - a page that drifted from what its generator writes, i.e. a hand edit to a
   file that is regenerated;
 - the method's words ("rung", "ladder", "climb") in the product's copy (the
-  wiki, which explains the method, is exempt).
+  wiki, which explains the method, is exempt);
+- the homepage's hero, the one figure on these pages that is drawn by a
+  script: `kuhn-replay.js` replaying a trace that is not the Kuhn solve the
+  benchmark ships, reading a value off it wrongly, never reaching its last
+  mark, or drawing a canvas taller than the page reserves for it.
 
 The set of real destinations is read out of `vercel.json`, so adding a route
 there is what unlocks linking to it.
@@ -456,3 +460,178 @@ def test_the_pages_chrome_says_what_site_tsx_says(name: str, pages: dict[str, st
     assert got_links == want["links"], f"{name}: footer links {got_links} != site.tsx {want['links']}"
     got_headings = [_squash(h) for h in re.findall(r"<h4>(.*?)</h4>", body, re.DOTALL)]
     assert got_headings == want["headings"], f"{name}: footer headings {got_headings} != {want['headings']}"
+
+
+# ------------------------------------------------------- the hero's replay
+#
+# The homepage's hero is a canvas drawn by `web/cover/kuhn-replay.js`: rung
+# 1's committed vanilla-CFR solve of Kuhn poker, replayed. The generator
+# embeds the trace in the page as JSON and writes the caption's numbers; the
+# script only draws. Its arithmetic is run here under Node on the page's own
+# trace, and every expected value is recomputed in Python from `solve.json`.
+
+REPLAY = COVER / "kuhn-replay.js"
+KUHN_SOLVE = ROOT / "web" / "rung1-viz" / "src" / "data" / "solve.json"
+INFOSETS = ("J", "Q", "K", "Jp", "Qp", "Kp", "Jb", "Qb", "Kb", "Jpb", "Qpb", "Kpb")
+
+
+def _trace(page: str) -> dict:
+    """The Kuhn trace the homepage embeds for its hero.
+
+    In: the homepage's HTML. Out: the object inside its
+    `<script type="application/json" id="kuhn-trace">` block: `iterations`,
+    the two exploitability lists, `bet` per infoset and `closedForm`. Every
+    replay test reads the trace through this, so they test what is served.
+    """
+    blocks = re.findall(r'<script type="application/json" id="kuhn-trace">(.*?)</script>', page, re.DOTALL)
+    assert len(blocks) == 1, f"the homepage embeds {len(blocks)} Kuhn traces; the hero needs exactly one"
+    return json.loads(blocks[0])
+
+
+def _replay(page: str, expression: str):
+    """Evaluate one JavaScript expression against the replay script and the page's trace, under Node.
+
+    In: the homepage's HTML and an expression over `R` (what
+    `kuhn-replay.js` exports), `trace` (the embedded trace) and `run`
+    (`R.prepare(trace)`). Out: its value, through JSON. Skips the calling
+    test where Node is not installed; fails with Node's stderr otherwise.
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not on PATH, so the replay script cannot be run")
+    with tempfile.TemporaryDirectory() as tmp:
+        trace = Path(tmp) / "trace.json"
+        trace.write_text(json.dumps(_trace(page)))
+        script = (
+            f"const R = require({json.dumps(str(REPLAY))});"
+            f"const trace = JSON.parse(require('fs').readFileSync({json.dumps(str(trace))}, 'utf8'));"
+            "const run = R.prepare(trace);"
+            f"console.log(JSON.stringify({expression}));"
+        )
+        result = subprocess.run([node, "-e", script], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, f"the replay script failed on `{expression}`:\n{result.stderr}"
+    return json.loads(result.stdout)
+
+
+def test_the_hero_replays_the_solve_the_kuhn_benchmark_ships(pages: dict[str, str]) -> None:
+    """The embedded trace is `solve.json`, rounded and nothing else: same marks, same twelve infosets."""
+    trace, solve = _trace(pages["index.html"]), json.loads(KUHN_SOLVE.read_text())
+    assert trace["iterations"] == solve["iterations"]
+    # The generator keeps six decimals of an exploitability and five of a probability; each bound is one unit
+    # of the last kept decimal, which a rounding (at most half a unit, a tie included) cannot reach.
+    for curve in ("exploitabilityAverage", "exploitabilityCurrent"):
+        assert trace[curve] == pytest.approx(solve[curve], abs=1e-6), f"{curve} is not the benchmark's"
+    assert tuple(trace["bet"]) == INFOSETS == tuple(solve["bet"])
+    for key in INFOSETS:
+        assert trace["bet"][key] == pytest.approx(solve["bet"][key], abs=1e-5), f"the bet trace at {key} drifted"
+        assert trace["closedForm"][key] == pytest.approx(solve["closedForm"][key], abs=1e-5)
+
+
+def test_the_hero_caption_quotes_the_trace_and_the_readme(pages: dict[str, str]) -> None:
+    """The caption's three numbers are the solve's own, and its grade is the one the README's table prints."""
+    solve = json.loads(KUHN_SOLVE.read_text())
+    captions = re.findall(r'<section class="hero">.*?<figcaption class="fig-cap">(.*?)</figcaption>', pages["index.html"], re.DOTALL)
+    assert len(captions) == 1, "the hero should carry exactly one caption"
+    caption = _squash(re.sub(r"<[^>]+>", "", captions[0]))
+    grade = f"{solve['exploitabilityAverage'][-1]:.5f}"
+    assert f"{len(solve['iterations'])} recorded marks" in caption
+    assert f"iteration 1 to {solve['iterations'][-1]:,}" in caption
+    assert f"{grade} chips per hand" in caption
+    kuhn_row = next(line for line in (ROOT / "README.md").read_text().splitlines() if line.startswith("| 1 |"))
+    assert f"{grade} chips/hand" in kuhn_row, f"the README's Kuhn row no longer says {grade}; the caption and it should agree"
+
+
+def test_only_the_homepage_loads_the_replay_and_the_build_serves_it(pages: dict[str, str]) -> None:
+    """`/kuhn-replay.js` is copied to the site's root by the build, loaded by the homepage alone and mounted once."""
+    build = (ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
+    assert re.search(r"^cp web/cover/kuhn-replay\.js public/kuhn-replay\.js$", build, re.MULTILINE), (
+        "vercel_build.sh does not copy kuhn-replay.js to public/, so the homepage's hero would be a blank canvas"
+    )
+    for name in GENERATED:
+        loads = 'src="/kuhn-replay.js"' in pages[name]
+        assert loads == (name == "index.html"), f"{name}: loads the replay script = {loads}"
+    home = pages["index.html"]
+    assert home.count("mountKuhnReplay(") == 1 and home.count('<canvas class="kuhn-replay"') == 1
+
+
+def test_the_replay_script_parses_and_knows_when_to_hold_still() -> None:
+    """It parses, and it reads the same reduced-motion query as the chip and stops drawing when nobody can see it."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not on PATH, so the replay script cannot be syntax-checked")
+    result = subprocess.run([node, "--check", str(REPLAY)], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, f"kuhn-replay.js does not parse:\n{result.stderr}"
+    js, chip = REPLAY.read_text(), (COVER / "chip.js").read_text()
+    query = "(prefers-reduced-motion: reduce)"
+    assert query in chip and query in js, "the replay and the chip should read one reduced-motion query"
+    assert "visibilitychange" in js and "IntersectionObserver" in js, (
+        "the replay should stop its frames in a hidden tab and once the hero is scrolled away"
+    )
+
+
+@pytest.mark.parametrize("mark", [0, 1, 20, 41, -1])
+def test_the_replay_reads_a_recorded_mark_back_as_recorded(mark: int, pages: dict[str, str]) -> None:
+    """At a recorded iteration the replay shows that mark's numbers, not a neighbour's and not a blend."""
+    home = pages["index.html"]
+    trace = _trace(home)
+    index = mark % len(trace["iterations"])
+    got = _replay(home, f"R.sample(run, Math.log10(trace.iterations[{index}]))")
+    assert got["average"] == pytest.approx(trace["exploitabilityAverage"][index], rel=1e-9)
+    assert got["current"] == pytest.approx(trace["exploitabilityCurrent"][index], rel=1e-9)
+    for key in INFOSETS:
+        assert got["bet"][key] == pytest.approx(trace["bet"][key][index], abs=1e-9)
+
+
+def test_between_two_marks_the_replay_interpolates_on_the_charts_own_axes(pages: dict[str, str]) -> None:
+    """Halfway between two marks in log-iteration: the exploitability is their geometric mean (a straight
+    segment on log-log axes) and a bet probability their plain mean (a straight glide along its track)."""
+    home = pages["index.html"]
+    trace = _trace(home)
+    k = 30
+    got = _replay(home, f"R.sample(run, (Math.log10(trace.iterations[{k}]) + Math.log10(trace.iterations[{k + 1}])) / 2)")
+    for curve, name in (("exploitabilityAverage", "average"), ("exploitabilityCurrent", "current")):
+        a, b = trace[curve][k], trace[curve][k + 1]
+        assert got[name] == pytest.approx((a * b) ** 0.5, rel=1e-9)
+    for key in INFOSETS:
+        assert got["bet"][key] == pytest.approx((trace["bet"][key][k] + trace["bet"][key][k + 1]) / 2, abs=1e-9)
+
+
+def test_the_replay_runs_to_the_last_mark_holds_it_and_starts_over(pages: dict[str, str]) -> None:
+    """One cycle: the pen reaches the last iteration exactly as the drawing time ends, the finished solve is
+    held at full strength, it has faded to nothing by the end of the fade, and the next cycle starts at mark one."""
+    home = pages["index.html"]
+    solve = json.loads(KUHN_SOLVE.read_text())
+    clock = _replay(home, "R.CLOCK")
+    draw, hold, fade, rest = (clock[k] for k in ("draw", "hold", "fade", "rest"))
+    cycle = draw + hold + fade + rest
+    at = lambda seconds: _replay(home, f"R.phase({seconds})")  # noqa: E731
+    assert at(draw)["progress"] == 1 and at(draw + hold / 2) == {"progress": 1, "live": 1}
+    assert at(draw + hold + fade)["live"] == pytest.approx(0, abs=1e-9)
+    assert at(cycle)["progress"] == 0 and 0 < at(draw / 2)["progress"] < 1 and at(draw / 2)["live"] == 1
+    end = _replay(home, "R.readout(run, run.last)")
+    assert end["iteration"] == f"{solve['iterations'][-1]:,}"
+    assert end["average"] == f"{solve['exploitabilityAverage'][-1]:.5f}"
+
+
+def test_the_page_reserves_the_height_the_replay_draws(pages: dict[str, str]) -> None:
+    """The canvas's CSS height is the two-column drawing's height, so the hero does not jump when the script
+    runs; where the infoset heads no longer fit side by side the drawing goes to one column and grows."""
+    home = pages["index.html"]
+    heights = re.findall(r"\.kuhn-replay \{[^}]*\bheight: (\d+)px", home)
+    assert len(heights) == 1, "the homepage's sheet should size .kuhn-replay once"
+    wide, narrow = _replay(home, "R.layout(568, 252)"), _replay(home, "R.layout(360, 252)")
+    assert wide["columns"] == 2 and wide["height"] == int(heights[0])
+    assert narrow["columns"] == 1 and narrow["height"] > wide["height"]
+
+
+@pytest.mark.parametrize("width", [568, 468, 340])
+def test_a_whole_cycle_draws_on_a_canvas_of_any_width(width: int, pages: dict[str, str]) -> None:
+    """Every phase of the cycle draws without throwing at the desktop column, a narrow laptop's and a phone's,
+    against a context that records nothing: the check is that no frame reads a mark past either end."""
+    drawn = _replay(
+        pages["index.html"],
+        "(() => { const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? ((s) => ({ width: 6 * String(s).length })) : (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });"
+        f" const state = R.state(); let n = 0; for (let s = 0; s <= 2 * (R.CLOCK.draw + R.CLOCK.hold + R.CLOCK.fade + R.CLOCK.rest); s += 0.25) {{ R.draw(ctx, {width}, run, s, 0.25, R.inks(() => '#000'), state); n++; }} return n; }})()",
+    )
+    assert drawn > 150
+
