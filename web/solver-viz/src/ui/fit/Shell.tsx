@@ -32,9 +32,10 @@ export const CELL_NEEDS_PX = 53
  * `row`: the height in px of one class row of the matrix as the browser
  * laid it out, or null before one has been measured.
  * Returns whether that is less than a cell's three lines need, in which
- * case the grid is drawn `dense`. At 1440 × 900 the six classes of
- * mini-drawmaha get about 90 px a row and the nine of the full game about
- * 56; at 1180 × 680 the nine get about 31 and are dense.
+ * case the grid is drawn `dense`. Measured in Chrome at each game's opening
+ * spot: in a 1440 × 900 window a row is 95 px for mini-drawmaha's six
+ * classes and 55 px for the full game's nine, neither dense; in a
+ * 1180 × 680 window they are 58 px and 31 px, and the full game's is dense.
  */
 export function denseRows(row: number | null): boolean {
   return row !== null && row < CELL_NEEDS_PX
