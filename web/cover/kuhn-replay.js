@@ -15,10 +15,12 @@
    One cycle is CLOCK: the pens run from the first iteration to the last, the finished solve is held, what was
    drawn fades, and it starts over. It is the one figure on the static pages that moves without being asked
    (web/DESIGN.md), so it holds still whenever moving would be waste or unwelcome: in a hidden tab, once the hero
-   is scrolled out of view, and under reduced motion, where it draws the finished solve once and stops.
+   is scrolled out of view, and under reduced motion, where it draws the finished solve once and stops (the
+   setting is listened to, so switching it with the page open stops the replay or starts it over).
 
    One way in: mountKuhnReplay(canvas, trace) returns a teardown. Under Node the same functions are exported, and
-   tests/test_cover_page.py runs the arithmetic (prepare, sample, readout, phase, layout) against solve.json. */
+   tests/test_cover_page.py runs the arithmetic (prepare, sample, readout, phase, layout) against solve.json and
+   mounts the replay on a stand-in page to act as a visitor who hides the tab, scrolls away or reduces motion. */
 (function () {
 'use strict';
 
@@ -46,7 +48,15 @@ const LABEL_ROOM = 112;        /* kept clear to the right of the plot for the pe
 const GUTTER = 28;             /* between the two columns of tracks */
 const ROW = 16;                /* one infoset's track to the next */
 const GROUP = 3 * ROW + 28;    /* one group of three, head to head */
-const Y_TOP = Math.log10(0.6), Y_BOTTOM = Math.log10(0.0004); /* the exploitability axis, in log10 chips per hand */
+/* The narrowest canvas on which the tracks stand in two columns: two of the widest group head, which sets 223 px
+   in the page's sans at its 11.5 px, and the gutter. It is a fixed measure and not a measurement taken at each
+   draw because the first draw comes before that face has loaded: measured in the stand-in face the columns could
+   come out one way, and the other once the face arrived, and the canvas's height with them. A longer head needs
+   this measured again. */
+const TWO_COLUMNS = 2 * 223 + GUTTER;
+/* the exploitability axis, top and bottom, in chips per hand; prepare() refuses a trace that leaves it */
+const AXIS = { top: 0.6, bottom: 0.0004 };
+const Y_TOP = Math.log10(AXIS.top), Y_BOTTOM = Math.log10(AXIS.bottom);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -57,13 +67,15 @@ const lerp = (a, b, u) => a + (b - a) * u;
    bet: { infoset: [...] }, closedForm: { infoset: p } }, every list one entry per recorded mark. Out: the same
    solve with its three axes in log10 (lx the iterations, la and lc the two exploitabilities) and `last`, the
    log10 of the final iteration. Throws on a trace the drawing could not read honestly (ragged lists, a missing
-   infoset, iterations that do not increase), so a bad embed is an error in the console and not a wrong curve. */
+   infoset, iterations that do not increase, an exploitability off the chart's fixed axis, which nothing clips
+   a line to), so a bad embed is an error in the console and not a wrong curve. */
 function prepare(trace) {
   const n = trace.iterations.length;
   if (n < 2) throw new Error('kuhn-replay: the trace needs at least two recorded marks, got ' + n);
   for (const name of ['exploitabilityAverage', 'exploitabilityCurrent']) {
     if (trace[name].length !== n) throw new Error('kuhn-replay: ' + name + ' has ' + trace[name].length + ' entries for ' + n + ' marks');
-    if (!trace[name].every((v) => v > 0)) throw new Error('kuhn-replay: ' + name + ' has a value that is not positive, which a log axis cannot place');
+    const off = trace[name].find((v) => !(v >= AXIS.bottom && v <= AXIS.top));
+    if (off !== undefined) throw new Error('kuhn-replay: ' + name + ' has the value ' + off + ', off the chart\'s axis of ' + AXIS.bottom + ' to ' + AXIS.top + ' chips per hand');
   }
   for (let i = 0; i < n; i++) {
     if (!(trace.iterations[i] >= 1) || (i > 0 && trace.iterations[i] <= trace.iterations[i - 1])) throw new Error('kuhn-replay: the iterations are not increasing from 1 at mark ' + i);
@@ -116,15 +128,16 @@ function phase(seconds) {
   return { progress: clamp(ph / CLOCK.draw, 0, 1), live: Math.min(clamp(ph / ARRIVE, 0, 1), clamp(1 - (ph - CLOCK.draw - CLOCK.hold) / CLOCK.fade, 0, 1)) };
 }
 
-/* layout(width, headWidth) -> where everything goes on a canvas `width` CSS px wide. `headWidth` is the widest
-   group head as measured in the canvas's own type. The tracks stand in two columns while a head fits in half
-   the width, and in one otherwise; on a canvas too narrow to set the axis title and the counter on one line the
-   counter drops to its own. `height` is what the drawing then needs, and the page's canvas is sized to it. */
-function layout(width, headWidth) {
+/* layout(width) -> where everything goes on a canvas `width` CSS px wide. The tracks stand in two columns from
+   TWO_COLUMNS up, where a group head fits in half the width, and in one below it; on a canvas too narrow to set
+   the axis title and the counter on one line the counter drops to its own. `height` is what the drawing then
+   needs, and the page's canvas is sized to it. Nothing here is measured in type, so the same width always gives
+   the same height, whichever face the browser has to draw with at the time. */
+function layout(width) {
   const counterBelow = width < 460;
   const top = counterBelow ? 74 : 46;
   const chart = { l: 46, r: width - LABEL_ROOM, t: top, b: top + CHART_H };
-  const columns = (width - GUTTER) / 2 >= headWidth ? 2 : 1;
+  const columns = width >= TWO_COLUMNS ? 2 : 1;
   const headY = chart.b + 50, firstY = headY + 26;
   return { width, chart, counterY: counterBelow ? 52 : 24, columns, columnWidth: columns === 2 ? (width - GUTTER) / 2 : width, headY, firstY, height: firstY + (GROUPS.length / columns) * GROUP };
 }
@@ -161,8 +174,7 @@ function tabular(ctx, text, x, y, paint) {
    palette and the mount's state. Paints the whole canvas: axes and tracks at full strength always, and the
    solve (curves, pens, counter, dots) as far as the clock has got and as strongly as the phase says. */
 function draw(ctx, width, run, seconds, dt, ink, st) {
-  ctx.font = '11.5px ' + ink.sans;
-  const L = layout(width, Math.max(...GROUPS.map((g) => ctx.measureText(g.head).width)));
+  const L = layout(width);
   const { progress, live } = phase(seconds);
   const lx = run.lx[0] + progress * (run.last - run.lx[0]);
   const [i, f] = locate(run, lx);
@@ -290,25 +302,26 @@ function draw(ctx, width, run, seconds, dt, ink, st) {
 /* ---------- the mount ---------- */
 
 /* mountKuhnReplay(canvas, trace) -> teardown. In: the hero's canvas and the embedded trace. Sizes the canvas to
-   the drawing at the device's pixel ratio (and again on every resize and once the page's fonts have loaded,
-   since the layout is measured in them), then draws a frame per animation frame while the tab is visible and
-   the canvas is on screen. Under reduced motion it draws the finished solve once and redraws only on a resize.
+   the drawing at the device's pixel ratio (and again on every resize, and once the page's fonts have loaded,
+   since what was drawn before then is set in a stand-in face), then draws a frame per animation frame while the
+   tab is visible and the canvas is on screen. Under reduced motion it draws the finished solve once and redraws
+   only on a resize; the setting is listened to, so a visitor who switches it on mid-replay gets the finished
+   solve, held, and one who switches it off gets the replay from its first iteration.
    The returned function stops the frames and removes every listener and observer it added. */
 function mountKuhnReplay(canvas, trace) {
   const run = prepare(trace), ctx = canvas.getContext('2d'), st = state();
   const styles = getComputedStyle(document.documentElement);
   const ink = inks((name) => styles.getPropertyValue(name).trim());
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const HELD = CLOCK.draw + 1; /* a moment inside the hold: the finished solve at full strength */
-  let width = 0, seconds = still ? HELD : 0, last = 0, raf = 0, onScreen = true, stopped = false;
+  let width = 0, still = motion.matches, seconds = still ? HELD : 0, last = 0, raf = 0, onScreen = true, stopped = false;
 
   const paint = (dt) => { if (width) draw(ctx, width, run, seconds, dt, ink, st); };
   const fit = () => {
     const box = canvas.getBoundingClientRect();
     if (!box.width) return;
     width = box.width;
-    ctx.font = '11.5px ' + ink.sans;
-    const height = layout(width, Math.max(...GROUPS.map((g) => ctx.measureText(g.head).width))).height;
+    const height = layout(width).height;
     if (canvas.style.height !== height + 'px') canvas.style.height = height + 'px';
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
@@ -328,12 +341,21 @@ function mountKuhnReplay(canvas, trace) {
     if (document.hidden || !onScreen) { last = 0; return; }
     raf = requestAnimationFrame(tick);
   };
+  /* reduced motion was switched with the page open: hold the finished solve, or start the replay over */
+  const settle = () => {
+    still = motion.matches;
+    cancelAnimationFrame(raf); raf = 0; last = 0;
+    seconds = still ? HELD : 0;
+    paint(0);
+    wake();
+  };
 
   const resized = new ResizeObserver(fit);
   resized.observe(canvas);
   const seen = new IntersectionObserver((entries) => { onScreen = entries[entries.length - 1].isIntersecting; wake(); });
   seen.observe(canvas);
   document.addEventListener('visibilitychange', wake);
+  motion.addEventListener('change', settle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!stopped) fit(); });
   fit();
   wake();
@@ -343,6 +365,7 @@ function mountKuhnReplay(canvas, trace) {
     cancelAnimationFrame(raf);
     resized.disconnect(); seen.disconnect();
     document.removeEventListener('visibilitychange', wake);
+    motion.removeEventListener('change', settle);
   };
 }
 

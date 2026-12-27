@@ -90,8 +90,11 @@ and a fragment on `/research` names an area or an experiment of the map, nothing
 loads from another host, `fonts.css` declares exactly what the build copies,
 each page loads the theme, the fonts and the chip and mounts it twice, every
 inline script parses, the homepage's hero replays the trace `solve.json`
-holds (read back mark for mark under Node, run to its last mark, held still
-under reduced motion, on a canvas as tall as the page reserves), no page says "rung", "ladder" or "climb" in its copy
+holds (read back mark for mark under Node, run to its last mark, refused
+where a value is off the chart's axis, held still under reduced motion
+whenever it is switched on, in a hidden tab and off screen, on a canvas as
+tall as the page reserves whatever face the type is measured in, and taken
+out of the page where it cannot be drawn), no page says "rung", "ladder" or "climb" in its copy
 (the method's words stay in the README), and the four pages are byte for byte
 what the generator writes. `tests/test_ui_standard.py` reads each page's
 inline style together with the linked theme and holds it to `web/DESIGN.md`.

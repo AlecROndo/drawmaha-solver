@@ -894,7 +894,13 @@ def home() -> str:
 <script type="application/json" id="kuhn-trace">{json.dumps(kuhn_trace(), separators=(",", ":"))}</script>
 <script src="/kuhn-replay.js"></script>
 <script>
-mountKuhnReplay(document.querySelector('.kuhn-replay'), JSON.parse(document.getElementById('kuhn-trace').textContent));
+(function () {{
+  const canvas = document.querySelector('.kuhn-replay');
+  /* a hero that cannot be drawn (the script did not load, or refused the trace) is taken out of the page, so the
+     caption stands alone and not under a blank box; the error still reaches the console */
+  try {{ mountKuhnReplay(canvas, JSON.parse(document.getElementById('kuhn-trace').textContent)); }}
+  catch (error) {{ canvas.hidden = true; throw error; }}
+}})();
 </script>"""
     hole_face = " ".join(card_face(c) for c in DEALT["hole"])
     body = f"""
@@ -1003,6 +1009,11 @@ mountKuhnReplay(document.querySelector('.kuhn-replay'), JSON.parse(document.getE
 /* the hero's figure, drawn by /kuhn-replay.js: the height is the drawing's own at this width (its layout(), which
    resizes the canvas where the hero is narrower), reserved here so nothing jumps when the script runs */
 .kuhn-replay { display: block; width: 100%; height: 480px; }
+/* where nothing can draw it the canvas is taken out, and the caption, which states the result, stands alone: with
+   scripting off, and when the page's mount hides it because the script failed ([hidden] is restated because
+   `display: block` above outranks the browser's own rule for it) */
+.kuhn-replay[hidden] { display: none; }
+@media (scripting: none) { .kuhn-replay { display: none; } }
 .hero .fig-cap { margin-top: 16px; max-width: none; }
 table.results th:nth-child(1) { width: 22%; } table.results th:nth-child(2) { width: 20%; } table.results th:nth-child(4) { width: 30%; }
 .spot-mix { margin-bottom: 18px; }

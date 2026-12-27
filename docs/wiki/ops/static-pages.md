@@ -54,7 +54,7 @@ This wiki is written as markdown under `docs/wiki/`. [`scripts/site/wiki.py`](re
 | each page links the theme, the fonts and the chip, and mounts the chip twice | the chrome comes from one place |
 | `chip.js` draws the same chip as `mark.ts` | two hand-kept copies of one drawing |
 | every inline script parses | a syntax error kills the page's scripts with no build step to catch it |
-| the hero's embedded trace is `solve.json`, the caption quotes it, and `kuhn-replay.js` reads a mark back as recorded, reaches the last mark and holds still under reduced motion | the one figure drawn by a script has no SVG a reviewer can read |
+| the hero's embedded trace is `solve.json`, the caption quotes it, and `kuhn-replay.js` reads a mark back as recorded, reaches the last mark, refuses a value off its chart's axis, holds still under reduced motion, in a hidden tab and off screen, keeps one height whatever face its type is measured in, and is taken out of the page where it cannot be drawn | the one figure drawn by a script has no SVG a reviewer can read |
 | the product pages never say "rung", "ladder" or "climb" | the method's words belong in the README and this wiki; the product pages speak the product's words |
 | the pages are byte for byte what the generator writes | no hand edits |
 | the top bar and footer say what `site.tsx` says | the chrome is written twice |

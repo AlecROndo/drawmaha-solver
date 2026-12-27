@@ -184,12 +184,23 @@ below, and `tests/test_cover_page.py` checks the parts a test can:
   to the right of it, where nothing has been drawn yet.
 - It holds still when moving is waste or unwelcome: no frames in a hidden
   tab or once the hero is scrolled out of view, and under reduced motion the
-  finished solve drawn once (the same media query `chip.js` reads).
+  finished solve drawn once (the same media query `chip.js` reads). The
+  setting is listened to, not read once: switched on with the page open it
+  stops the replay on the finished solve, switched off it starts it over.
 - It moves pixels inside its canvas and nothing else. The canvas's height
   is reserved in the page's sheet, so the page does not shift when the
   script runs. On a screen too narrow for the tracks' two columns the
   script sets the taller one-column height as it mounts, which moves what
-  is under the hero once.
+  is under the hero once. The height follows the canvas's width alone and
+  never the type's measure, because the first frame is drawn before the
+  page's sans has loaded: a height measured in the stand-in face moved the
+  page a second time when the real one arrived.
+- Where it cannot be drawn it is not there. With scripting off the page's
+  sheet takes the canvas out (`@media (scripting: none)`), and when the
+  script is missing or refuses the trace the page's mount hides it, so the
+  caption, which states the result, stands alone and not under a blank box.
+  The script refuses a trace it would draw wrongly, an exploitability off
+  the chart's fixed axis among them, with an error in the console.
 - It carries no `.fig-head`. The axis title, the counter and the tracks'
   heading are set on the canvas, and the caption under it says what is
   replayed; a bold title above would state the same thing twice.
