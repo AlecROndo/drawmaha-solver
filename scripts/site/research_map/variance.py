@@ -17,8 +17,8 @@ kept per bucket, and the area argues three things in order:
 
 Every number is read from `figures/rung3/vr/` (the records of
 `scripts/minidrawmaha/vr_ceiling.py`, `vr_analysis.py`, `vr_leduc.py` and
-`scripts/deepcfr/vr_labels.py`, which live on the branch of PR #100 and are
-not in this tree), plus the refit configuration from rung 4's ÷ √pot run.
+`scripts/deepcfr/vr_labels.py`), plus the refit configuration from rung 4's
+÷ √pot run.
 """
 
 from __future__ import annotations

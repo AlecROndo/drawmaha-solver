@@ -98,6 +98,7 @@ from typing import Any, Protocol
 import numpy as np
 
 from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.solver.baseline import Baseline
 from drawmaha_solver.minidrawmaha.solver.friction import Friction, friction_adjustment
 from drawmaha_solver.minidrawmaha.solver.infoset_table import new_infoset_table
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
@@ -176,6 +177,9 @@ class Solve:
     iteration: int = 0
     rule: RegretRule = RegretRule.VANILLA
     averages: tuple[Average, ...] = ()
+    # VR-MCCFR's baseline (`baseline.py`), updated after every traversal from
+    # what it recorded; None is plain MCCFR. Not checkpointed by `save_solve`.
+    baseline: Baseline | None = None
 
 def new_solve(
     seed: int,
@@ -184,6 +188,7 @@ def new_solve(
     deal: RootSampler = random_deal,
     rule: RegretRule | str = RegretRule.VANILLA,
     averages: Sequence[Average | str] = (),
+    baseline: Baseline | None = None,
 ) -> Solve:
     """A fresh run at iteration 0, seeded so that it can be reproduced.
 
@@ -210,6 +215,7 @@ def new_solve(
         seed=seed,
         rule=rule,
         averages=averages,
+        baseline=baseline,
     )
 
 def train(solve: Solve, iterations: int) -> Solve:
@@ -236,6 +242,10 @@ def run_iteration(solve: Solve) -> None:
     bank = RULES[solve.rule]
     column_weights = extra_weights(solve.averages, t)
     for traverser in (0, 1):
+        # The baseline is read throughout a traversal and moved only after
+        # it, from what the traversal recorded: every read of one walk sees
+        # one baseline, as a lockstep phase's walks do.
+        records: list[tuple[int, float]] | None = None if solve.baseline is None else []
         traverse(
             solve.deal(solve.rng),
             solve.table,
@@ -244,7 +254,11 @@ def run_iteration(solve: Solve) -> None:
             t,
             bank=bank,
             column_weights=column_weights,
+            baseline=solve.baseline,
+            records=records,
         )
+        if solve.baseline is not None:
+            solve.baseline.update(records)
     solve.iteration = t
 
 def _require_extra_rows(table: Table, averages: tuple[Average, ...]) -> None:
@@ -285,8 +299,17 @@ def traverse(
     friction: Friction | None = None,
     own_reach: float = 1.0,
     reference_reach: float = 1.0,
+    baseline: Baseline | None = None,
+    records: list[tuple[int, float]] | None = None,
 ) -> float:
     """Chips to `traverser` from `state` along one sampled path, banking on the way up.
+
+    `baseline` (VR-MCCFR, `baseline.py`) corrects the two sampled returns —
+    the chance branch and the opponent's — to Σₒ qₒ·bₒ + (û − b_picked), and
+    appends each (position, û) to `records` for the caller to fold in after
+    the walk, û as chips to seat 0 when the store is pooled; None is today's
+    walk byte for byte, and so is a baseline of zeros. The baseline is read,
+    never written, inside a traversal.
 
     Returns the traverser's value only. The opponent's value is not computed on
     a sampled path, and returning a pair would invite somebody to read it.
@@ -315,8 +338,9 @@ def traverse(
     # already how it enters.
     if state.is_chance_node():
         outcomes = state.chance_outcomes()
-        picked = _pick(rng, [probability for _, probability in outcomes])
-        return traverse(
+        probabilities = [probability for _, probability in outcomes]
+        picked = _pick(rng, probabilities)
+        sampled = traverse(
             state.apply_chance(outcomes[picked][0]),
             table,
             traverser,
@@ -327,7 +351,10 @@ def traverse(
             friction=friction,
             own_reach=own_reach,
             reference_reach=reference_reach,
+            baseline=baseline,
+            records=records,
         )
+        return _corrected(baseline, records, state, traverser, probabilities, picked, sampled)
 
     ledger = table[state.infoset()]
     actions = state.legal_actions()
@@ -349,6 +376,8 @@ def traverse(
                         t,
                         bank=bank,
                         column_weights=column_weights,
+                        baseline=baseline,
+                        records=records,
                     )
                     for action in actions
                 ]
@@ -368,6 +397,8 @@ def traverse(
                         friction=friction,
                         own_reach=own_reach * sigma[k],
                         reference_reach=reference_reach * reference[k],
+                        baseline=baseline,
+                        records=records,
                     )
                     for k, action in enumerate(actions)
                 ]
@@ -389,8 +420,9 @@ def traverse(
     ledger.strategy_sum += t * sigma
     if column_weights is not None:
         ledger.extra_sums += column_weights * sigma
-    return traverse(
-        state.apply(actions[_pick(rng, sigma)]),
+    picked = _pick(rng, sigma)
+    sampled = traverse(
+        state.apply(actions[picked]),
         table,
         traverser,
         rng,
@@ -400,7 +432,43 @@ def traverse(
         friction=friction,
         own_reach=own_reach,
         reference_reach=reference_reach,
+        baseline=baseline,
+        records=records,
     )
+    return _corrected(baseline, records, state, traverser, sigma, picked, sampled)
+
+def _corrected(
+    baseline: Baseline | None,
+    records: list[tuple[int, float]] | None,
+    state: State,
+    traverser: int,
+    probabilities: Sequence[float],
+    picked: int,
+    sampled: float,
+) -> float:
+    """The VR-MCCFR return at a sampled node: Σₒ qₒ·bₒ + (û − b_picked), or û itself where there is no baseline.
+
+    `probabilities` are the pick's chances over the node's outcomes (the
+    deck's, or σ), `picked` the outcome followed and `sampled` its value û in
+    chips to the traverser. The baseline's positions for this node are read
+    once; (position of the pick, û) is appended to `records` for the update
+    after the walk. Unbiased for any baseline: the expectation over the pick
+    is Σ q·E[û] whatever b holds. With b all zero this is û to the bit.
+    """
+    if baseline is None:
+        return sampled
+    if records is None:
+        raise ValueError("a walk with a baseline needs a records list to append its samples to")
+    positions = baseline.locate(state, traverser)
+    if positions is None:
+        return sampled
+    # A pooled store (the key leaves the traverser out) holds chips to seat 0:
+    # seat 1 reads it negated and records its sample negated, so both seats'
+    # samples agree in sign at a shared position instead of cancelling.
+    sign = -1.0 if (baseline.pooled and traverser == 1) else 1.0
+    b = sign * baseline.values[positions]
+    records.append((int(positions[picked]), sign * sampled))
+    return float(np.dot(probabilities, b) + (sampled - b[picked]))
 
 def _pick(rng: np.random.Generator, probabilities: Sequence[float]) -> int:
     """An index drawn with probability `probabilities[k]`, from one uniform number.

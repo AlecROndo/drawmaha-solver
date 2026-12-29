@@ -107,3 +107,15 @@ and linear-average exploitability), concatenated from the arms' output files.
 Arms: CFR+ W = 10, CFR+ W = 100 and LCFR W = 10 at μ = 0 and 10 to 1M hands
 per seat; at μ = 0.1 to 50k only; CFR+ and LCFR W = 10 at μ = 1 and 100 to
 500k. One seed (0) per arm.
+
+`rung3/vr/` is the VR-MCCFR test's measured record (`docs/notes/vr-preregistration.md`):
+`ceiling-<σ>.json`, how much of a walk sample's variance sits below the row at 40 rows a
+stage a seat under three frozen strategies (`scripts/minidrawmaha/vr_ceiling.py`);
+`schemes-<σ>.json`, `schemes-mean-<σ>.json` and `schemes-hero-<σ>.json`, each bucket
+scheme's residual of that spread by re-walking one deal, under Schmid's decay, the running
+mean, and the hero-keyed scheme (the same script, `--schemes`); `leduc-<rule>-<column>.json`,
+the Leduc per-history control (`scripts/minidrawmaha/vr_leduc.py`); `labels-s<seed>.json`,
+the label study at one mark (`scripts/deepcfr/vr_labels.py`); and the figures
+`scripts/minidrawmaha/vr_analysis.py` draws from them. The race's own grades live in
+`~/drawmaha-vr/` and `~/drawmaha-race/`, outside the repo, as the race's do.
+

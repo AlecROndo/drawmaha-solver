@@ -47,6 +47,9 @@ claim in place. Every number in them is read from a committed file under
 - `notes/targeting-preregistration.md` — the targeted-sampling race, pre-registered
   before any run: arms, tiers, metrics, the win rule, the diagnostics read before the
   verdict, the budget; amendments are dated and appended, never edited in.
+- `notes/vr-preregistration.md` — the VR-MCCFR test (baselines on the walk's sampled
+  returns), pre-registered before any graded run: the ceiling measurement, the table race
+  against the race's own plain seeds, the label study at the net, the win rule, the budget.
 - `notes/regret-rules-dcfr-cfrplus.md` — why DCFR and CFR+ lost to linear
   weighting at both rung 3 (the discount's clock) and rung 4 (no running total
   to take a sign from), and the rule that follows for sampled trainers.

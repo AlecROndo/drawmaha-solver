@@ -27,7 +27,11 @@ Three subpackages, and one module that stays alone on purpose:
   rather than the dense comparison, 1.9× faster there and 1.55× on a pcs
   run's boost, with one caveat: a compatible weight under 1e-12 of a board's
   total snaps to 0, so a row that rare is skipped, not boosted; rules-only, and it must never import
-  `exploitability.py`, which grades what it feeds).
+  `exploitability.py`, which grades what it feeds), and `baseline` (VR-MCCFR's
+  store: the values `mccfr.traverse` reads at its two sampled returns, keyed
+  by the opponent's row, by public node and hand class, or both; read during
+  a phase, moved after it by a decaying average; `baseline=None` is today's
+  walk byte for byte).
 - `answer/` — everything built on the solved game. `strategy` (the frozen
   LCFR average, a release asset pinned by SHA-256), `analysis`
   (`minidraw-analysis`, writes `figures/rung3/`), `play` (`minidraw-play`),

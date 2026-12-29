@@ -64,13 +64,14 @@ import traceback
 from collections.abc import Sequence
 from concurrent.futures import Future, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from multiprocessing import get_context, shared_memory
 
 import numpy as np
 
 from drawmaha_solver.deepcfr.reservoir import TARGET_WIDTH, _is_int
 from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, index_for, new_baseline
 from drawmaha_solver.minidrawmaha.solver.lockstep import SEATS, Recorded, walk
 from drawmaha_solver.minidrawmaha.solver.mccfr import RootSampler
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
@@ -95,7 +96,10 @@ class Collected:
     `advantage_rows[i]` is the table row of the traverser's i-th visit and
     `advantage_targets[i]` its regret sample r, zero-padded from the ledger's
     width to `TARGET_WIDTH`; `policy_*` the same for the opponent's visits
-    with σ. `walks` is how many walks the rows came from.
+    with σ. `baseline_positions[j]` and `baseline_values[j]` are the VR
+    baseline's samples (the store position of the outcome picked at a
+    sampled node, and the value û seen below it, chips), in walk order,
+    empty without a baseline. `walks` is how many walks the rows came from.
     """
 
     advantage_rows: np.ndarray  # int32 (a,)
@@ -103,6 +107,8 @@ class Collected:
     policy_rows: np.ndarray  # int32 (p,)
     policy_targets: np.ndarray  # float32 (p, TARGET_WIDTH)
     walks: int
+    baseline_positions: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))  # int64 (b,)
+    baseline_values: np.ndarray = field(default_factory=lambda: np.zeros(0))  # float64 (b,)
 
 def rows_of(recorded: Recorded) -> Collected:
     """One walk's record as memory rows, visits in the order the walk made them.
@@ -132,6 +138,8 @@ def rows_of(recorded: Recorded) -> Collected:
         policy_rows=np.asarray([slot[0] for _, slot, _, _ in recorded.strategy], dtype=np.int32),
         policy_targets=_padded([extra[0] for _, _, _, extra in recorded.strategy]),
         walks=1,
+        baseline_positions=np.asarray([position for position, _ in recorded.baseline], dtype=np.int64),
+        baseline_values=np.asarray([value for _, value in recorded.baseline], dtype=np.float64),
     )
 
 def joined(parts: Sequence[Collected]) -> Collected:
@@ -144,6 +152,8 @@ def joined(parts: Sequence[Collected]) -> Collected:
         policy_rows=np.concatenate([p.policy_rows for p in parts]),
         policy_targets=np.concatenate([p.policy_targets for p in parts]),
         walks=sum(p.walks for p in parts),
+        baseline_positions=np.concatenate([p.baseline_positions for p in parts]),
+        baseline_values=np.concatenate([p.baseline_values for p in parts]),
     )
 
 def _padded(values: list[np.ndarray]) -> np.ndarray:
@@ -168,16 +178,25 @@ class Collector:
     iteration's regrets into `table.cumulative_regret` before each `collect`.
     `workers=0` walks in this process, with no pool and no shared block.
     `deal` reaches the spawned workers by pickle, so it is a module-level
-    callable, not a lambda or a function defined inside another.
+    callable, not a lambda or a function defined inside another. `baseline`
+    names a VR-MCCFR scheme (`baseline.SCHEMES`): the run's store is then
+    `run.baseline`, its values in a second shared block the workers read
+    during a phase and the parent updates between phases from the
+    `Collected`'s records; None is plain sampling.
     """
 
-    def __init__(self, *, seed: int, workers: int, deal: RootSampler = random_deal) -> None:
+    def __init__(
+        self, *, seed: int, workers: int, deal: RootSampler = random_deal, baseline: str | None = None
+    ) -> None:
         _validate_collector(seed, workers, deal)
         self._seed = int(seed)
         self._workers = int(workers)
         self._deal = deal
+        self._scheme = baseline
         self._table: PackedTable | None = None
+        self._baseline: Baseline | None = None
         self._block: shared_memory.SharedMemory | None = None
+        self._baseline_block: shared_memory.SharedMemory | None = None
         self._pool: ProcessPoolExecutor | None = None
 
     @property
@@ -186,6 +205,13 @@ class Collector:
         if self._table is None:
             raise RuntimeError("the collector is not open; use it in a `with` block")
         return self._table
+
+    @property
+    def baseline(self) -> Baseline | None:
+        """The run's VR baseline, whose `values` the workers read; None in a run without one."""
+        if self._table is None:
+            raise RuntimeError("the collector is not open; use it in a `with` block")
+        return self._baseline
 
     def __enter__(self) -> Collector:
         try:
@@ -213,7 +239,7 @@ class Collector:
         table = self.table
         _validate_phase(seat, t, walks)
         if self._pool is None:
-            return _walk_range(table, self._deal, self._seed, seat, t, range(walks))
+            return _walk_range(table, self._deal, self._seed, seat, t, range(walks), self._baseline)
         jobs: list[Future[Collected]] = []
         try:
             # `submit` itself raises `BrokenProcessPool` once a worker has
@@ -244,6 +270,7 @@ class Collector:
         table = PackedTable.whole_game(extra_averages=1)
         if self._workers == 0:
             self._table = table
+            self._baseline = None if self._scheme is None else new_baseline(self._scheme, table)
             return
         regret = table.cumulative_regret
         self._block = shared_memory.SharedMemory(create=True, size=regret.nbytes)
@@ -255,11 +282,21 @@ class Collector:
             extra_sums=table.extra_sums,
             stamp=table.stamp,
         )
+        baseline_block_name = None
+        if self._scheme is not None:
+            # The store's values in a block of their own, laid under a
+            # `Baseline` here and in every worker, zero to start.
+            index = index_for(self._scheme, table)
+            self._baseline_block = shared_memory.SharedMemory(create=True, size=index.size * 8)
+            values = np.ndarray((index.size,), dtype=np.float64, buffer=self._baseline_block.buf)
+            values[...] = 0.0
+            self._baseline = Baseline(self._scheme, index, values=values)
+            baseline_block_name = self._baseline_block.name
         self._pool = ProcessPoolExecutor(
             max_workers=self._workers,
             mp_context=get_context("spawn"),
             initializer=_attach_worker,
-            initargs=(self._block.name, self._seed, self._deal),
+            initargs=(self._block.name, self._seed, self._deal, baseline_block_name, self._scheme),
         )
 
     def _close(self) -> None:
@@ -270,6 +307,7 @@ class Collector:
         finally:
             self._pool = None
             table, self._table = self._table, None
+            baseline, self._baseline = self._baseline, None
             if self._block is not None:
                 block, self._block = self._block, None
                 if table is not None:
@@ -282,16 +320,30 @@ class Collector:
                     table.cumulative_regret = np.array(table.cumulative_regret)
                 block.close()
                 block.unlink()
+            if self._baseline_block is not None:
+                block, self._baseline_block = self._baseline_block, None
+                if baseline is not None:
+                    # The same care for a kept `run.baseline`: a private copy
+                    # before the block goes.
+                    baseline.values = np.array(baseline.values)
+                block.close()
+                block.unlink()
 
 # ---------------------------------------------------------------------------
 # Walking a range of k, in whichever process
 # ---------------------------------------------------------------------------
 
 def _walk_range(
-    table: PackedTable, deal: RootSampler, seed: int, seat: int, t: int, ks: range
+    table: PackedTable,
+    deal: RootSampler,
+    seed: int,
+    seat: int,
+    t: int,
+    ks: range,
+    baseline: Baseline | None = None,
 ) -> Collected:
-    """Walks k in `ks` for `seat` at `t`, as one `Collected` in k order."""
-    return joined([rows_of(walk(table, deal, seed, t, seat, k, UNIFORM_COLUMN)) for k in ks])
+    """Walks k in `ks` for `seat` at `t`, as one `Collected` in k order; `baseline` is read, never written."""
+    return joined([rows_of(walk(table, deal, seed, t, seat, k, UNIFORM_COLUMN, baseline=baseline)) for k in ks])
 
 def _chunks(seat: int, t: int, walks: int, workers: int) -> list[tuple[int, int, int, int]]:
     """The phase's walks as (seat, t, first k, past-the-last k) jobs, ⌈walks / 4W⌉ wide."""
@@ -311,13 +363,18 @@ class _Worker:
     deal: RootSampler
     # Held so the mapping outlives every walk; the parent unlinks the name.
     block: shared_memory.SharedMemory
+    # The VR baseline over the parent's second block, or None; held for the same reason.
+    baseline: Baseline | None = None
+    baseline_block: shared_memory.SharedMemory | None = None
 
 # Set once by `_attach_worker` in each spawned process; the pool's jobs read
 # it. If attaching failed, `_attach_failure` holds the traceback instead.
 _worker: _Worker | None = None
 _attach_failure: str = ""
 
-def _attach_worker(block_name: str, seed: int, deal: RootSampler) -> None:
+def _attach_worker(
+    block_name: str, seed: int, deal: RootSampler, baseline_block_name: str | None = None, scheme: str | None = None
+) -> None:
     """Build this process's whole-game index over the parent's regret block, once.
 
     A failure here is kept, not raised: an initializer that raises breaks the
@@ -327,20 +384,15 @@ def _attach_worker(block_name: str, seed: int, deal: RootSampler) -> None:
     """
     global _worker, _attach_failure
     try:
-        _worker = _attached(block_name, seed, deal)
+        _worker = _attached(block_name, seed, deal, baseline_block_name, scheme)
     except BaseException:
         _attach_failure = traceback.format_exc()
 
-def _attached(block_name: str, seed: int, deal: RootSampler) -> _Worker:
+def _attached(
+    block_name: str, seed: int, deal: RootSampler, baseline_block_name: str | None, scheme: str | None
+) -> _Worker:
     template = PackedTable.whole_game(extra_averages=1)
-    # The parent owns the block. From 3.13 the worker can attach without the
-    # resource tracker registering it; 3.12 registers regardless, harmlessly,
-    # since a spawned worker shares the parent's tracker and the parent's
-    # unlink clears the entry.
-    if sys.version_info >= (3, 13):
-        block = shared_memory.SharedMemory(name=block_name, track=False)
-    else:
-        block = shared_memory.SharedMemory(name=block_name)
+    block = _attach_block(block_name)
     regret = np.ndarray(
         template.cumulative_regret.shape, dtype=template.cumulative_regret.dtype, buffer=block.buf
     )
@@ -350,7 +402,24 @@ def _attached(block_name: str, seed: int, deal: RootSampler) -> _Worker:
         extra_sums=template.extra_sums,
         stamp=template.stamp,
     )
-    return _Worker(table=table, seed=int(seed), deal=deal, block=block)
+    baseline, baseline_block = None, None
+    if scheme is not None:
+        if baseline_block_name is None:
+            raise ValueError("a baseline scheme was named but no block holds its values")
+        index = index_for(scheme, table)
+        baseline_block = _attach_block(baseline_block_name)
+        values = np.ndarray((index.size,), dtype=np.float64, buffer=baseline_block.buf)
+        baseline = Baseline(scheme, index, values=values)
+    return _Worker(table=table, seed=int(seed), deal=deal, block=block, baseline=baseline, baseline_block=baseline_block)
+
+def _attach_block(name: str) -> shared_memory.SharedMemory:
+    """The parent's block by name. From 3.13 the worker can attach without the
+    resource tracker registering it; 3.12 registers regardless, harmlessly,
+    since a spawned worker shares the parent's tracker and the parent's
+    unlink clears the entry."""
+    if sys.version_info >= (3, 13):
+        return shared_memory.SharedMemory(name=name, track=False)
+    return shared_memory.SharedMemory(name=name)
 
 def _walk_chunk(job: tuple[int, int, int, int]) -> Collected:
     """One job of `_chunks`, run in a worker: walks k in [first, past) for its seat and t."""
@@ -360,7 +429,7 @@ def _walk_chunk(job: tuple[int, int, int, int]) -> Collected:
         raise RuntimeError(
             "a collector worker failed to start:\n" + (_attach_failure or "it was never attached")
         )
-    return _walk_range(worker.table, worker.deal, worker.seed, seat, t, range(first, past))
+    return _walk_range(worker.table, worker.deal, worker.seed, seat, t, range(first, past), worker.baseline)
 
 # ---------------------------------------------------------------------------
 # Validation
