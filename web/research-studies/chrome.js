@@ -21,8 +21,8 @@
     <span class="signed"><small>made by</small> Alec Ondo</span>
     <span class="drift" aria-hidden="true"></span>
     <nav class="nav" aria-label="Site">
-      <a class="navbtn" href="/solver">Solver</a>
       <a class="navbtn" href="/research" aria-current="page">Research</a>
+      <a class="navbtn" href="/solver">Solver</a>
       <a class="navbtn" href="/play">Play</a>
       <a class="navbtn" href="/benchmarks">Benchmarks</a>
       <a class="navbtn" href="/rules">Rules</a>

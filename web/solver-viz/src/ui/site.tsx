@@ -23,8 +23,8 @@ const REPO = 'https://github.com/AlecROndo/drawmaha-solver'
 export type Surface = 'research' | 'solver' | 'benchmarks' | 'play' | 'rules' | 'wiki' | 'home'
 
 const NAV: { id: Surface; label: string; href: string }[] = [
-  { id: 'solver', label: 'Solver', href: `${HOME}/solver` },
   { id: 'research', label: 'Research', href: `${HOME}/research` },
+  { id: 'solver', label: 'Solver', href: `${HOME}/solver` },
   { id: 'play', label: 'Play', href: `${HOME}/play` },
   { id: 'benchmarks', label: 'Benchmarks', href: `${HOME}/benchmarks` },
   { id: 'rules', label: 'Rules', href: `${HOME}/rules` },

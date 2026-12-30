@@ -111,7 +111,7 @@ root:
 - `node scripts/site/home_landing_check.mjs` counts what lands in the figure
   against the number it prints.
 - `node scripts/site/home_story_check.mjs` scrolls the homepage's five steps
-  (one caption at a time, a rest in each), tabs to "Open the solver",
+  (one caption at a time, a rest in each), tabs to "Open the research",
   switches reduced motion on and off, and loads the page with the strategy
   files blocked, with no Worker, with a Worker that crashes and with no
   script.

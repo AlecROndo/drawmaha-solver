@@ -17,7 +17,7 @@ test('the top bar is the wordmark, then the six places in order, the current one
   const links = [...html.matchAll(/<a class="(\w+)" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => m.slice(1))
   expect(links).toEqual([
     ['word', 'https://drawmaha.app', 'drawmaha'],
-    ...['Solver', 'Research', 'Play', 'Benchmarks', 'Rules', 'Wiki'].map((w) => ['navbtn', `https://drawmaha.app/${w.toLowerCase()}`, w]),
+    ...['Research', 'Solver', 'Play', 'Benchmarks', 'Rules', 'Wiki'].map((w) => ['navbtn', `https://drawmaha.app/${w.toLowerCase()}`, w]),
   ])
   expect(html.match(/<span class="signed"><small>made by<\/small> Alec Ondo<\/span>/g)).toHaveLength(1)
   expect(html.match(/aria-current="page"/g)).toHaveLength(1)
