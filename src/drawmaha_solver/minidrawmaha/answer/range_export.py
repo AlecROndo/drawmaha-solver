@@ -122,6 +122,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
     load_strategy,
     sha256_of,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 # What a probability is multiplied by before it is rounded to a byte.
 SCALE = 250
@@ -371,6 +372,7 @@ def point_rows(strategy: Mapping[InfoSet, np.ndarray], point: PublicPoint) -> np
                 board=board,
                 draws=point.draws,
                 betting=point.betting,
+                settings=POT_LIMIT_26,
             )
         ]
     return rows
@@ -401,7 +403,7 @@ def export_ranges(
     for pattern in STALE_PATTERNS:
         for stale in out.glob(pattern):
             stale.unlink()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
 
     shapes = []
     for board_cards, discards in sorted({(p.board_cards, p.discards) for p in points}):

@@ -22,6 +22,8 @@ from drawmaha_solver.leduc.exploitability import exploitability
 from drawmaha_solver.leduc.game import DEALS, LeducState
 from drawmaha_solver.leduc.infoset_table import new_infoset_table as new_leduc_table
 from drawmaha_solver.minidrawmaha.rules.enumeration import all_infosets
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.friction import Friction, friction_adjustment
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
     new_lockstep,
@@ -91,7 +93,7 @@ def test_the_adjustment_at_one_spot_by_hand():
     np.testing.assert_allclose(got, [0.2, 0.0, -0.4], rtol=0, atol=1e-15)
 
 def test_the_reset_copies_every_rows_current_strategy():
-    keys = list(all_infosets())[:5000]
+    keys = list(all_infosets(POT_LIMIT_26))[:5000]
     table = PackedTable.listed(keys)
     rng = np.random.default_rng(3)
     table.cumulative_regret[:] = rng.normal(size=table.cumulative_regret.size)
@@ -121,8 +123,8 @@ def test_a_friction_run_is_not_checkpointed(tmp_path):
         save_lockstep(solve, tmp_path / "solve.npz")
 
 def test_a_friction_run_is_not_parallelised():
-    table = PackedTable.listed(list(all_infosets())[:100])
-    solve = new_lockstep(1, workers=2, table=table, rule="lcfr")
+    table = PackedTable.listed(list(all_infosets(POT_LIMIT_26))[:100])
+    solve = new_lockstep(1, workers=2, table=table, rule="lcfr", deal=Dealer(POT_LIMIT_26))
     solve.friction = Friction.new(table, 1.0)
     with pytest.raises(ValueError, match="friction"):
         ParallelLockstep(solve)

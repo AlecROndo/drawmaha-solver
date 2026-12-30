@@ -36,6 +36,7 @@ from drawmaha_solver.deepcfr.materialise import (  # noqa: E402
 from drawmaha_solver.deepcfr.net import Net, predict  # noqa: E402
 from drawmaha_solver.minidrawmaha.rules.enumeration import all_infosets  # noqa: E402
 from drawmaha_solver.minidrawmaha.rules.features import encode  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable  # noqa: E402
 from drawmaha_solver.regret_matching import RegretMatcher  # noqa: E402
 
@@ -52,7 +53,7 @@ def sampled_keys():
     # every public point, so the small points the stride skips are covered.
     seen = set()
     keys = []
-    for index, key in enumerate(all_infosets()):
+    for index, key in enumerate(all_infosets(POT_LIMIT_26)):
         if index % 1555 == 0 or point_of(key) not in seen:
             seen.add(point_of(key))
             keys.append(key)
@@ -60,7 +61,7 @@ def sampled_keys():
 
 @pytest.fixture(scope="module")
 def whole_table():
-    return PackedTable.whole_game()
+    return PackedTable.whole_game(POT_LIMIT_26)
 
 @pytest.fixture(autouse=True)
 def _clean_slots(request):

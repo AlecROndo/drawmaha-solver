@@ -53,12 +53,13 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (
 )
 from drawmaha_solver.minidrawmaha.rules.game import (
     Action,
+    Dealer,
     InfoSet,
     MiniState,
     NodeKind,
     canonical_picture,
-    random_deal,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import (
     HOLES,
     N_STATES,
@@ -84,6 +85,7 @@ def key_on(point: PublicPoint, private) -> InfoSet:
     return InfoSet(
         player=point.player, hole=hole, discarded=thrown, board=board,
         draws=point.draws, betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 def shape_of(point: PublicPoint):
@@ -91,7 +93,7 @@ def shape_of(point: PublicPoint):
 
 def random_table(seed: int) -> PackedTable:
     """The whole game with N(0, 1) regrets: every row plays a different, mostly sparse σ."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(seed).standard_normal(
         table.cumulative_regret.size
     )
@@ -99,7 +101,7 @@ def random_table(seed: int) -> PackedTable:
 
 def positive_table(seed: int) -> PackedTable:
     """The whole game with regrets in (0.05, 1.05): every action has positive probability, so every line is reachable."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = 0.05 + np.random.default_rng(seed).random(table.cumulative_regret.size)
     return table
 
@@ -107,7 +109,7 @@ def point_index() -> dict[tuple, int]:
     """Public signature → position among the 141 points, the table's order."""
     return {
         (point.board_cards, point.draws, point.betting): index
-        for index, point in enumerate(public_decision_points())
+        for index, point in enumerate(public_decision_points(POT_LIMIT_26))
     }
 
 def grader_node_to_point(game: grader.VectorGame) -> dict[int, int]:
@@ -197,7 +199,7 @@ _ALLOWED: list[tuple[tuple, tuple]] = []
 
 def restricted_deal(rng: np.random.Generator) -> MiniState:
     """Uniform over `_ALLOWED` (seat-0 hole, seat-1 hole) pairs; module-level so the collector may pickle it."""
-    return MiniState(holes=_ALLOWED[int(rng.integers(len(_ALLOWED)))])
+    return MiniState(holes=_ALLOWED[int(rng.integers(len(_ALLOWED)))], settings=POT_LIMIT_26)
 
 def allowed_pairs(seat0, seat1) -> list[tuple[tuple, tuple]]:
     return [
@@ -282,7 +284,7 @@ def world_by_world(table: PackedTable, key: InfoSet, pairs) -> tuple[np.ndarray,
                 arrive(state.apply(action), p * s)
 
     for holes in pairs:
-        arrive(MiniState(holes=holes), 1.0 / len(pairs))
+        arrive(MiniState(holes=holes, settings=POT_LIMIT_26), 1.0 / len(pairs))
     return (numerator / denominator if denominator > 0 else numerator), denominator
 
 def rows_at(table: PackedTable, keys) -> np.ndarray:
@@ -386,14 +388,14 @@ def test_sigma_is_the_ledgers_strategy_row_by_row():
     table = random_table(1)
     sigma = full.sigma(table)
     assert len(sigma) == 141
-    for p, point in enumerate(public_decision_points()):
+    for p, point in enumerate(public_decision_points(POT_LIMIT_26)):
         shape = shape_of(point)
         assert sigma[p].shape == (len(shape), point.width) and sigma[p].dtype == np.float64
         for position in (0, len(shape) // 3, len(shape) - 1):
             key = key_on(point, shape[position])
             np.testing.assert_allclose(sigma[p][position], table[key].strategy(), rtol=1e-15, atol=0)
     with pytest.raises(ValueError, match="whole game"):
-        full.sigma(PackedTable.listed([key_on(public_decision_points()[0], shape_of(public_decision_points()[0])[0])]))
+        full.sigma(PackedTable.listed([key_on(public_decision_points(POT_LIMIT_26)[0], shape_of(public_decision_points(POT_LIMIT_26)[0])[0])]))
 
 # ---------------------------------------------------------------------------
 # (a) the back-solved reach is the grader's carried reach
@@ -408,7 +410,7 @@ RESTRICTED = (
 @pytest.mark.parametrize("carried", [0, 1])
 def test_reach_equals_the_graders_carried_reach_on_every_board(holes, carried):
     exact = BoostTargets.build(holes=holes)
-    game = grader.minidrawmaha_game(holes=holes)
+    game = grader.minidrawmaha_game(POT_LIMIT_26, holes=holes)
     table = random_table(2)
     sigma = exact.sigma(table)
     reference = grader_reach(game, sigma, carried=carried)
@@ -433,7 +435,7 @@ def test_arrival_at_a_seats_first_decision_is_the_graders_frequency_and_sums_to_
     # `frequency` (own × compat) at its opening points is exactly the walk's
     # arrival; and every walk reaches one of them.
     exact = BoostTargets.build()
-    game = grader.minidrawmaha_game()
+    game = grader.minidrawmaha_game(POT_LIMIT_26)
     table = random_table(3)
     sigma = exact.sigma(table)
     reach = grader_reach(game, sigma, carried=1 - seat)
@@ -452,7 +454,7 @@ def test_arrival_at_a_seats_first_decision_is_the_graders_frequency_and_sums_to_
         frequency = game.weight[seat][None, :] * compat
         per_key = np.zeros(keys.n_keys)
         np.add.at(per_key, keys.index[valid], frequency[valid])
-        rows = np.arange(len(per_key)) + table.row_of(key_on(public_decision_points()[p], shape_of(public_decision_points()[p])[0]))
+        rows = np.arange(len(per_key)) + table.row_of(key_on(public_decision_points(POT_LIMIT_26)[p], shape_of(public_decision_points(POT_LIMIT_26)[p])[0]))
         arrival = exact.arrivals(sigma, seat=seat, rows=rows)
         assert arrival.shape == (len(rows),)
         np.testing.assert_allclose(arrival, per_key, rtol=1e-10, atol=1e-300)
@@ -479,7 +481,7 @@ SMALL = (
 
 def small_game_keys(seat: int) -> list[InfoSet]:
     """One round-2 stood-pat row, one post-draw row, and (seat 1) one draw row, all reachable from SMALL."""
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     picks = []
     hero = SMALL[seat][0]
     if seat == 1:
@@ -585,7 +587,7 @@ def test_arrival_is_the_visit_rate_of_two_hundred_thousand_whole_game_walks(seat
     exact = BoostTargets.build()
     table = random_table(6)
     sigma = exact.sigma(table)
-    with Collector(seed=12, workers=8, deal=random_deal) as collector:
+    with Collector(seed=12, workers=8, deal=Dealer(POT_LIMIT_26)) as collector:
         collector.table.cumulative_regret[:] = table.cumulative_regret
         offered = collector.collect(seat=seat, t=1, walks=walks)
     rows, counts = np.unique(offered.advantage_rows, return_counts=True)
@@ -620,7 +622,7 @@ def test_rows_of_the_other_seat_and_outside_the_table_are_refused():
     exact = BoostTargets.build()
     table = random_table(7)
     sigma = exact.sigma(table)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     seat1 = next(i for i, point in enumerate(points) if point.player == 1)
     row_of_seat_1 = table.row_of(key_on(points[seat1], shape_of(points[seat1])[0]))
     with pytest.raises(ValueError, match="seat"):
@@ -636,7 +638,7 @@ def test_an_unreachable_row_has_zero_arrival_and_zero_regret():
     # unreachable, and the exact target says so with zeros rather than NaN.
     exact = BoostTargets.build()
     table = random_table(8)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     for p, point in enumerate(points):
         if point.player == 1 and not point.is_draw_decision and Action.POT in point.actions:
             column = point.actions.index(Action.POT)
@@ -687,7 +689,7 @@ def only(**sampled) -> Sampling:
     })
 
 def row_on(table: PackedTable, point: int, position: int = 7) -> np.ndarray:
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     return np.array([table.row_of(key_on(points[point], shape_of(points[point])[position]))])
 
 def sampled(exact, sigma, seat, rows, sampling, seeds) -> np.ndarray:
@@ -794,7 +796,7 @@ def small_draw_row(table: PackedTable, seat: int) -> np.ndarray:
     """A draw row reachable from SMALL: seat 0's (both throws below it, two physical entries) or seat 1's."""
     if seat == 1:
         return rows_at(table, small_game_keys(1)[:1])
-    point = public_decision_points()[2]
+    point = public_decision_points(POT_LIMIT_26)[2]
     return rows_at(table, [key_on(point, canonical_key((SMALL[0][0], (), parse_cards("4c"))))])
 
 # Each chance source crosses a path below a draw row once, and the target is
@@ -892,7 +894,7 @@ def test_an_unreachable_row_is_zero_under_any_sampling():
     # seat-0 round-1 row facing a bet has no weight to draw a range from.
     exact = BoostTargets.build()
     table = random_table(8)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     for p, point in enumerate(points):
         if point.player == 1 and not point.is_draw_decision and Action.POT in point.actions:
             column = point.actions.index(Action.POT)
@@ -921,7 +923,7 @@ def test_a_round_two_row_costs_a_few_milliseconds():
     table = random_table(9)
     sigma = exact.sigma(table)
     rng = np.random.default_rng(0)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     offsets = np.cumsum([0] + [len(shape_of(point)) for point in points])
     round_two = [p for p, point in enumerate(points) if point.player == 0 and point.board_cards == 2]
     rows = np.concatenate([

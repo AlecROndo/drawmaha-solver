@@ -79,7 +79,9 @@ The walk is written against a nine-member state protocol, not against
 load-bearing: mini-drawmaha has no referee, so the proof that this walk is right
 is the same walk run on Leduc and graded against the LP value. Only the root
 deal is game-specific — Leduc's is a constant tuple, mini-drawmaha's is
-`random_deal` — so it is passed in.
+`game.Dealer(settings)` — so it is passed in, and it is required: the deal is
+also how a run is told which mini-drawmaha it plays (the dealt state carries
+its ante and stack), and a default would be one game chosen silently.
 
 One known cost, accepted by the plan: a subtree behind an opponent action whose
 current probability is exactly zero receives no samples until that action's
@@ -97,10 +99,9 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings, recorded
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline
 from drawmaha_solver.minidrawmaha.solver.friction import Friction, friction_adjustment
-from drawmaha_solver.minidrawmaha.solver.infoset_table import new_infoset_table
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.solver.regret_rules import (
     RULES,
@@ -138,7 +139,9 @@ class State(Protocol):
 
 # Deals one root. The private deal sits outside both state machines — Leduc
 # enumerates 30 of them, mini-drawmaha samples from 100,100 — so each game
-# supplies its own. Mini-drawmaha's is `random_deal`.
+# supplies its own. Mini-drawmaha's is `game.Dealer(settings)`, which is also
+# where a run learns WHICH mini-drawmaha it plays: the walk below never reads
+# an ante or a stack, it asks the state it was dealt.
 RootSampler = Callable[[np.random.Generator], State]
 
 # One ledger per infoset. Mini-drawmaha's `InfoSetTable` and Leduc's are both
@@ -184,19 +187,26 @@ class Solve:
 def new_solve(
     seed: int,
     *,
+    deal: RootSampler,
     table: Table | None = None,
-    deal: RootSampler = random_deal,
     rule: RegretRule | str = RegretRule.VANILLA,
     averages: Sequence[Average | str] = (),
     baseline: Baseline | None = None,
 ) -> Solve:
     """A fresh run at iteration 0, seeded so that it can be reproduced.
 
-    `table=None` allocates the whole mini-drawmaha table — a `PackedTable`,
-    about 280 MB and a second — with one `extra_sums` row per averaging
-    column. Pass a table to train a slice or another game; it must hold every
-    key the walk can reach from `deal`'s roots, since a miss raises, and every
-    ledger must carry exactly one extra row per column.
+    `deal` is the game and it is required: there is no default game to fall
+    back to. For mini-drawmaha it is `game.Dealer(settings)`; for Leduc, its
+    own deal.
+
+    `table=None` allocates the whole table of the dealer's game — a
+    `PackedTable`, at 26 chips about 280 MB and a second — with one
+    `extra_sums` row per averaging column; a deal that names no game
+    (Leduc's) has no such table and must be handed one. Pass a table to
+    train a slice or another game; it must hold every key the walk can reach
+    from `deal`'s roots, since a miss raises, every ledger must carry exactly
+    one extra row per column, and a table of one mini-drawmaha with a dealer
+    of another is refused here rather than at the first hand.
 
     `rule` and `averages` are accepted by name ("dcfr", ("uniform",
     "quadratic")). The defaults — vanilla, no extra columns — are the learner
@@ -204,10 +214,7 @@ def new_solve(
     """
     rule = RegretRule(rule)
     averages = validate_averages(averages)
-    if table is None:
-        table = new_infoset_table(extra_averages=len(averages))
-    else:
-        _require_extra_rows(table, averages)
+    table = table_for(deal, table, averages)
     return Solve(
         table=table,
         rng=np.random.default_rng(seed),
@@ -547,13 +554,14 @@ def save_solve(solve: Solve, path: Path) -> None:
             averages=np.array(
                 [Average(column).value for column in solve.averages], dtype=np.str_
             ),
+            **settings_entry(solve.table),
         )
 
 def load_solve(
     path: Path,
     *,
     table: Table,
-    deal: RootSampler = random_deal,
+    deal: RootSampler,
     rule: RegretRule | str = RegretRule.VANILLA,
     averages: Sequence[Average | str] = (),
 ) -> Solve:
@@ -563,7 +571,13 @@ def load_solve(
     same order, as the table that was saved, with one extra row per column.
     Its ledgers are overwritten in place. Training the returned solve continues
     the saved random stream, so a resumed run equals an uninterrupted one bit
-    for bit.
+    for bit. `deal` is required, as in `new_solve`, and a dealer of another
+    mini-drawmaha than the table's is refused.
+
+    The game is checked, not trusted: a checkpoint records the settings of
+    the table it was saved from, a file from before settings existed was the
+    26-chip game, and either is refused under a table of another game
+    (`require_same_game`).
 
     `rule` and `averages` are what the caller means to continue, and must be
     what the run was trained under: a DCFR run resumed as vanilla would train
@@ -582,6 +596,8 @@ def load_solve(
     rule = RegretRule(rule)
     averages = validate_averages(averages)
     with np.load(Path(path), allow_pickle=False) as saved:
+        require_one_game(table, deal)
+        require_same_game(saved, table)
         widths = saved["widths"]
         _validate_shape(widths, table)
         _require_same_run(_saved_run(saved), (rule, averages))
@@ -640,6 +656,86 @@ def _require_same_run(
         raise ValueError(
             f"the checkpoint banks the columns {[column.value for column in saved_averages]}, "
             f"and this run asks for {[column.value for column in averages]}"
+        )
+
+# Present in every checkpoint of a mini-drawmaha table written since settings
+# existed: the game's (ante, stack). Absent from every one written before,
+# which was the 26-chip game, and from another game's table (Leduc's dict).
+_SETTINGS_KEY = "settings"
+
+def table_settings(table: Table) -> GameSettings | None:
+    """The mini-drawmaha game `table` holds; None for a table of another game altogether, or an empty one.
+
+    A `PackedTable` knows its game. A plain dict of ledgers is read off its
+    first key, since a mini-drawmaha key carries its settings, so the two
+    kinds of table checkpoint alike. Leduc's keys carry none, and then
+    nothing is recorded or checked: the walk is shared with games that have
+    no settings at all.
+    """
+    if hasattr(table, "settings"):
+        return table.settings
+    return getattr(next(iter(table), None), "settings", None)
+
+def table_for(deal: RootSampler, table: Table | None, averages: tuple[Average, ...]) -> Table:
+    """The table a new run trains: the one handed in, checked, or the whole game of the dealer's settings.
+
+    `averages` are the run's extra columns; a fresh table gets one
+    `extra_sums` row for each, and a table handed in must already have them.
+    The single place a run's table and its dealer are made to agree, shared
+    by `new_solve` and `lockstep.new_lockstep`.
+    """
+    if table is None:
+        settings = getattr(deal, "settings", None)
+        if settings is None:
+            raise ValueError(
+                f"{deal!r} names no game to allocate a table for; pass `table`, "
+                "or deal with `game.Dealer(settings)`"
+            )
+        return PackedTable.whole_game(settings, extra_averages=len(averages))
+    _require_extra_rows(table, averages)
+    require_one_game(table, deal)
+    return table
+
+def require_one_game(table: Table, deal: RootSampler) -> None:
+    """Refuse a table of one mini-drawmaha with a dealer of another, before a hand is dealt.
+
+    The walk would stop on its own at the first key the table does not hold,
+    but as a `KeyError` naming a card, which does not say what went wrong.
+    Checked only when both name a game: Leduc's table and deal name none.
+    """
+    dealt, held = getattr(deal, "settings", None), table_settings(table)
+    if dealt is not None and held is not None and dealt != held:
+        raise ValueError(f"the table is of the game ({held}), and the deal is of the game ({dealt})")
+
+def settings_entry(table: Table) -> dict[str, np.ndarray]:
+    """The `settings` entry a checkpoint of `table` carries, as `np.savez` keywords: `(ante, stack)` int64, or nothing.
+
+    Empty for a table with no game, so that such a checkpoint is byte for
+    byte what it was before settings existed.
+    """
+    settings = table_settings(table)
+    if settings is None:
+        return {}
+    return {_SETTINGS_KEY: np.asarray(settings.record(), dtype=np.int64)}
+
+def require_same_game(saved: np.lib.npyio.NpzFile, table: Table) -> None:
+    """Refuse to pour a checkpoint of one game into a table of another.
+
+    `saved` is the open checkpoint and `table` the one about to receive it.
+    The widths cannot tell two games apart when their trees have the same
+    shape (an ante of 2 and a stack of 52 is the 26-chip tree with every chip
+    doubled), and then one game's regrets would train on under another's
+    payoffs without a word. A file with no `settings` entry is read as the
+    26-chip game (`settings.recorded`). A table that is no one game's is not
+    checked.
+    """
+    asked = table_settings(table)
+    if asked is None:
+        return
+    was = recorded(saved[_SETTINGS_KEY] if _SETTINGS_KEY in saved.files else None)
+    if was != asked:
+        raise ValueError(
+            f"the checkpoint is of the game ({was}), and this table is of the game ({asked})"
         )
 
 def _require_restorable(rng_state: Mapping[str, Any]) -> None:

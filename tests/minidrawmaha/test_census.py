@@ -56,6 +56,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     draw_order,
 )
 from drawmaha_solver.minidrawmaha.rules.hands import HOLE_CARDS
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 CENSUS = json.loads((Path(__file__).parent / "census.json").read_text())
 
@@ -87,7 +88,7 @@ PREFIX = 150_000
 
 def test_the_public_tree_is_the_shape_the_census_recorded():
     counts = {kind.value: 0 for kind in NodeKind}
-    for point in public_tree():
+    for point in public_tree(POT_LIMIT_26):
         counts[point.kind.value] += 1
     assert counts == {
         "decision": CENSUS["public_tree"]["decision_points"],
@@ -97,7 +98,7 @@ def test_the_public_tree_is_the_shape_the_census_recorded():
 
 def test_the_public_decision_points_split_by_stage_as_recorded():
     stages = {"round_one": 0, "draw": 0, "round_two": 0}
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         stages[_stage(point.is_draw_decision, len(point.betting))] += 1
     assert stages == CENSUS["public_tree"]["decision_points_by_stage"]
 
@@ -107,7 +108,7 @@ def test_round_one_still_has_the_plan_s_eight_decision_points():
     # 13 lines seen from the side the census counts them on.
     widths = sorted(
         point.width
-        for point in public_decision_points()
+        for point in public_decision_points(POT_LIMIT_26)
         if not point.is_draw_decision and len(point.betting) == 1
     )
     assert widths == [2, 2, 2, 2, 3, 3, 3, 3]
@@ -118,7 +119,7 @@ def test_the_cap_widens_the_draw_twice_over_once_per_seat():
     # census: it sets the ledger width at every draw point, and it sets how
     # many draw points P1 has, because P0's count is public by the time P1
     # acts. P0 draws once per round-1 closing line — 7, whatever the cap.
-    draws = [point for point in public_decision_points() if point.is_draw_decision]
+    draws = [point for point in public_decision_points(POT_LIMIT_26) if point.is_draw_decision]
     assert {point.width for point in draws} == {len(DRAW_ACTIONS)}
     seats = [point.player for point in draws]
     assert (seats.count(0), seats.count(1)) == (7, 7 * (THROW_CAP + 1))
@@ -128,7 +129,7 @@ def test_two_public_points_can_never_share_an_infoset():
     # set has to be built: `player`, `draws` and `betting` are all carried in
     # the key itself, so two distinct public points cannot produce one key,
     # and within a point the private keys are distinct by construction.
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     signatures = {(point.player, point.draws, point.betting) for point in points}
     assert len(signatures) == len(points)
 
@@ -136,7 +137,7 @@ def test_two_routes_to_one_public_point_add_their_concrete_histories():
     # Three of the four throws take one card, so the walk arrives at the same
     # public point three times over and the weights must accumulate rather than
     # overwrite — otherwise the concrete count below is silently short.
-    point = next(p for p in public_decision_points() if p.is_draw_decision)
+    point = next(p for p in public_decision_points(POT_LIMIT_26) if p.is_draw_decision)
     assert merged(point, point).concrete_nodes == 2 * point.concrete_nodes
 
 def test_two_arrivals_that_are_not_one_spot_refuse_to_merge():
@@ -144,7 +145,7 @@ def test_two_arrivals_that_are_not_one_spot_refuse_to_merge():
     # of the rules, not of the enumerator, so a rules change could break it —
     # and a merge that went ahead anyway would report a smaller game with
     # nothing failing.
-    point = public_decision_points()[0]
+    point = public_decision_points(POT_LIMIT_26)[0]
     impostor = replace(point, player=1 - point.player)
     with pytest.raises(ValueError, match="two different decisions"):
         merged(point, impostor)
@@ -159,10 +160,10 @@ def test_the_concrete_tree_is_the_one_nobody_walks():
     # eight orders of magnitude wider than its own public tree is unwalkable at
     # any setting this rung would consider.
     concrete = {kind.value: 0 for kind in NodeKind}
-    for point in public_tree():
+    for point in public_tree(POT_LIMIT_26):
         concrete[point.kind.value] += point.concrete_nodes
     assert concrete == CENSUS["concrete_tree"]
-    assert concrete["decision"] > 10**8 * len(public_decision_points())
+    assert concrete["decision"] > 10**8 * len(public_decision_points(POT_LIMIT_26))
 
 # ---------------------------------------------------------------------------
 # The private keys: what one player can see, once the suits are relabelled
@@ -238,7 +239,7 @@ def _product_census() -> dict[str, dict[str, int]]:
     by_player = {"0": 0, "1": 0}
     by_stage = {"round_one": 0, "draw": 0, "round_two": 0}
     by_width: dict[str, int] = {}
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         keys = len(private_keys(board_cards=point.board_cards, discards=point.discards))
         by_player[str(point.player)] += keys
         by_stage[_stage(point.is_draw_decision, len(point.betting))] += keys
@@ -262,11 +263,11 @@ def test_the_deck_gate_verdict_follows_from_the_numbers_it_was_read_on():
 def test_the_generator_agrees_with_the_product_on_the_keys_it_emits():
     points = {
         (point.player, point.draws, point.betting): point
-        for point in public_decision_points()
+        for point in public_decision_points(POT_LIMIT_26)
     }
     shapes = _key_sets()
     seen = set()
-    for key in islice(all_infosets(), PREFIX):
+    for key in islice(all_infosets(POT_LIMIT_26), PREFIX):
         seen.add(key)
         point = points[(key.player, key.draws, key.betting)]
         assert key.legal_actions() == point.actions
@@ -282,7 +283,7 @@ def test_the_generator_yields_exactly_the_committed_census():
     # The fixture's own derivation, repeated: count what comes out, and trust
     # nothing about how many that should be.
     by_player = {"0": 0, "1": 0}
-    for key in all_infosets():
+    for key in all_infosets(POT_LIMIT_26):
         by_player[str(key.player)] += 1
     assert by_player == CENSUS["infosets"]["by_player"]
 
@@ -298,7 +299,7 @@ def playouts(count, *, seed=20260918):
         rng.shuffle(deck)
         dealt = deck[: 2 * HOLE_CARDS]
         state = MiniState(
-            holes=(tuple(sorted(dealt[:HOLE_CARDS])), tuple(sorted(dealt[HOLE_CARDS:])))
+            holes=(tuple(sorted(dealt[:HOLE_CARDS])), tuple(sorted(dealt[HOLE_CARDS:]))), settings=POT_LIMIT_26
         )
         while not state.is_terminal():
             if state.is_chance_node():
@@ -310,7 +311,7 @@ def playouts(count, *, seed=20260918):
 def test_every_infoset_a_random_hand_reaches_is_one_the_enumerator_yields():
     points = {
         (point.player, point.draws, point.betting): point
-        for point in public_decision_points()
+        for point in public_decision_points(POT_LIMIT_26)
     }
     shapes = _key_sets()
     reached = 0
@@ -362,7 +363,7 @@ def realise(key: InfoSet) -> MiniState:
         opponent: tuple(sorted(spare[:HOLE_CARDS])),
     }
 
-    state = MiniState(holes=(holes[0], holes[1])).apply_chance((key.board[0],))
+    state = MiniState(holes=(holes[0], holes[1]), settings=POT_LIMIT_26).apply_chance((key.board[0],))
     for action in key.betting[0]:
         state = state.apply(action)
     if len(key.betting) == 1 and not key.is_draw_decision():
@@ -390,7 +391,7 @@ def test_every_public_point_can_be_dealt_into_with_a_sample_of_its_keys():
     # game if each thing it counts is a position the rules can actually reach.
     rng = Random(20260918)
     checked = 0
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         keys = private_keys(board_cards=point.board_cards, discards=point.discards)
         for hole, thrown, board in (keys[0], keys[-1], rng.choice(keys)):
             key = InfoSet(
@@ -400,19 +401,20 @@ def test_every_public_point_can_be_dealt_into_with_a_sample_of_its_keys():
                 board=board,
                 draws=point.draws,
                 betting=point.betting,
+                settings=POT_LIMIT_26,
             )
             state = realise(key)
             assert state.kind is NodeKind.DECISION
             assert state.infoset() == key
             checked += 1
-    assert checked == 3 * len(public_decision_points())
+    assert checked == 3 * len(public_decision_points(POT_LIMIT_26))
 
 def test_a_realised_hand_deals_every_card_once():
     # The trap `realise` would fall into silently: handing a player a card that
     # is already on the board reads as a perfectly good history until a
     # showdown scores it. `MiniState` refuses it, so this pins that the sample
     # above is exercising that refusal rather than dodging it.
-    point = next(p for p in public_decision_points() if p.discards == THROW_CAP)
+    point = next(p for p in public_decision_points(POT_LIMIT_26) if p.discards == THROW_CAP)
     keys = private_keys(board_cards=point.board_cards, discards=point.discards)
     hole, thrown, board = keys[0]
     state = realise(
@@ -423,6 +425,7 @@ def test_a_realised_hand_deals_every_card_once():
             board=board,
             draws=point.draws,
             betting=point.betting,
+            settings=POT_LIMIT_26,
         )
     )
     piles = (*state.holes, *state.discards, state.board)

@@ -40,6 +40,7 @@ from drawmaha_solver.minidrawmaha.rules.hands import (
     inner_score,
     outer_score,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.answer import range_export
 from drawmaha_solver.minidrawmaha.answer.range_export import (
@@ -95,21 +96,22 @@ def _infoset(point, key):
         board=board,
         draws=point.draws,
         betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 
 def _three_wide_point():
-    return next(point for point in public_decision_points() if point.width == 3)
+    return next(point for point in public_decision_points(POT_LIMIT_26) if point.width == 3)
 
 
 @pytest.fixture(scope="module")
 def exported(tmp_path_factory):
     """One run of the CLI over the stand-in: the export dir, the fixtures path, the strategy."""
     root = tmp_path_factory.mktemp("ranges")
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     widths = table.widths()
     rows = average_rows(np.zeros(int(widths.sum())), widths)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     for point, mix in ((points[0], ROOT_MIX), (_three_wide_point(), THREE_WIDE_MIX)):
         keys = private_keys(board_cards=point.board_cards, discards=point.discards)
         _, start, width = table.slot_of(_infoset(point, keys[PINNED_KEY]))
@@ -187,7 +189,7 @@ def test_the_manifest_carries_provenance_the_deck_and_the_scale(manifest):
 
 
 def test_the_manifest_lists_the_141_points_in_walk_order(manifest):
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     assert len(manifest["points"]) == len(points) == 141
     for index, (meta, point) in enumerate(zip(manifest["points"], points, strict=True)):
         assert meta["id"] == index
@@ -223,7 +225,7 @@ def test_the_action_symbols_are_the_contracts(manifest):
 
 
 def test_the_round_two_opener_after_a_called_bet_reads_xpc_and_empty(manifest):
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     betting = ((Action.CHECK_CALL, Action.POT, Action.CHECK_CALL), ())
     ids = [index for index, point in enumerate(points) if point.betting == betting]
     assert len(ids) == 4, "one opener per pair of draw counts"
@@ -309,7 +311,7 @@ def test_the_pinned_rows_round_to_the_expected_bytes(exported, manifest):
     assert rows[PINNED_KEY + 1].tolist() == [125, 125]
 
     three = _three_wide_point()
-    index = public_decision_points().index(three)
+    index = public_decision_points(POT_LIMIT_26).index(three)
     rows = _chunk(out, manifest["points"][index])
     assert rows[PINNED_KEY].tolist() == [25, 50, 175]
     assert rows[0].tolist() == [84, 83, 83]
@@ -373,7 +375,7 @@ def test_the_committed_manifest_names_its_release_and_its_grade(committed):
 
 def test_the_committed_manifest_is_the_current_point_walk(committed):
     _, _, manifest = committed
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     assert manifest["points"] == [
         point_meta(point, index).as_json() for index, point in enumerate(points)
     ]

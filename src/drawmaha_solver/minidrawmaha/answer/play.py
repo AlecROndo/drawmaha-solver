@@ -40,8 +40,6 @@ import numpy as np
 from drawmaha_solver.minidrawmaha.rules.cards import CARD_SYMBOL, Card, hand_symbol
 from drawmaha_solver.minidrawmaha.exploitability import Profile
 from drawmaha_solver.minidrawmaha.rules.game import (
-    ANTE,
-    STACK,
     Action,
     MiniState,
     action_label,
@@ -59,6 +57,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
     load_strategy,
     sha256_of,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.play_session import QuitGame, Scoreboard, verdict
 
 # The release strategy's (`STRATEGY_SHA256`) exact grades, as banked in
@@ -109,7 +108,7 @@ def introduce(info: StrategyInfo) -> None:
         f"Loaded {info.rule.upper()} after {info.iteration:,} iterations "
         f"({info.workers} hands per seat each), {info.column} average.\n"
     )
-    print(f"Both ante {ANTE} from {STACK}-chip stacks. Fifteen cards: ranks 2-6 in")
+    print(f"Both ante {POT_LIMIT_26.ante} from {POT_LIMIT_26.stack}-chip stacks. Fifteen cards: ranks 2-6 in")
     print("three suits. Three cards each, a board card, a betting round, one draw")
     print("(throw at most one card, face down), a second board card, a second")
     print("betting round. Half the pot to the best three cards held, half to the")
@@ -146,7 +145,7 @@ def play_hand(
     ask: Ask,
 ) -> MiniState:
     """Deal, play both rounds and the draw, score, narrate; returns the final state."""
-    state = random_deal(rng)
+    state = random_deal(rng, POT_LIMIT_26)
     print(f"--- hand {board.hands + 1}   you are P{human_seat}, "
           f"holding {hand_symbol(state.holes[human_seat])}")
 
@@ -184,7 +183,7 @@ def deal_chance(state: MiniState, rng: np.random.Generator, *, human_seat: int) 
         print(f"  you draw {hand_symbol(tuple(sorted(new)))}"
               f" -> {hand_symbol(after.holes[human_seat])}")
     elif not any(drawing):
-        print(f"  board: {hand_symbol(after.board)}   pot {chip_state(after.betting).pot}")
+        print(f"  board: {hand_symbol(after.board)}   pot {chip_state(after.betting, after.settings).pot}")
     return after
 
 def bot_action(state: MiniState, strategies: Profile, *, rng: np.random.Generator) -> Action:
@@ -209,8 +208,8 @@ def narrate(state: MiniState, action: Action, *, mine: bool) -> str:
             return f"you throw {CARD_SYMBOL[thrown_card(state, action)]}"
         return "bot draws one" if throw_count(action) else "bot stands pat"
     line = state.betting[-1]
-    before = chip_state(state.betting)
-    after = chip_state(state.betting[:-1] + (line + (action,),))
+    before = chip_state(state.betting, state.settings)
+    after = chip_state(state.betting[:-1] + (line + (action,),), state.settings)
     player = state.current_player
     paid = after.committed[player] - before.committed[player]
     word = action_label(action, line)
@@ -274,7 +273,7 @@ def prompt_for(state: MiniState) -> str:
     menu = " / ".join([*words, "[q]uit"]) + " > "
     if state.is_draw_decision():
         return "  " + menu
-    chips = chip_state(state.betting)
+    chips = chip_state(state.betting, state.settings)
     owed = chips.owed_by(state.current_player)
     status = f"pot {chips.pot}" + (f", {owed} to call" if owed else "")
     return f"  {status} | {menu}"

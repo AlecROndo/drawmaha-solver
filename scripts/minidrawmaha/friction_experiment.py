@@ -65,6 +65,8 @@ from pathlib import Path
 import numpy as np
 
 from drawmaha_solver.minidrawmaha.exploitability import exploitability, minidrawmaha_game
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.friction import (
     Friction,
     packed_average_strategy,
@@ -101,14 +103,14 @@ def main() -> None:
         raise SystemExit(f"--save-at: {saves[-1] * w:,} hands is past the last mark")
 
     start = _resume_point(args, reset_every, marks)
-    solve = new_lockstep(args.seed, workers=w, rule=args.rule)
+    solve = new_lockstep(args.seed, workers=w, rule=args.rule, deal=Dealer(POT_LIMIT_26))
     if args.resume_from is not None:
         _restore(solve, args.resume_from, start, _run_record(args), args.trust_unrecorded)
     if args.mu > 0:
         solve.friction = Friction.new(solve.table, args.mu)
     snapshot = packed_current_strategy(solve.table)  # the reference, or the control's shadow
     previous = snapshot
-    game = minidrawmaha_game()
+    game = minidrawmaha_game(POT_LIMIT_26)
     outputs = [args.out, args.dynamics] + [
         _save_path(args.save_table, t * w, len(saves)) for t in saves]
     for path in filter(None, outputs):

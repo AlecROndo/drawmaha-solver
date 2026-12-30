@@ -30,6 +30,8 @@ from drawmaha_solver.minidrawmaha.exploitability import (
     expected_value,
     minidrawmaha_game,
 )
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.infoset_table import (
     InfoSetTable,
     StrategyView,
@@ -109,14 +111,14 @@ def _load_checkpoint(
     if is_lockstep(checkpoint):
         run = read_lockstep(checkpoint)
         rule, averages = RegretRule(run["rule"]), validate_averages(run["averages"])
-        table = new_infoset_table(extra_averages=len(averages))
+        table = new_infoset_table(POT_LIMIT_26, extra_averages=len(averages))
         solve = load_lockstep(
-            checkpoint, table=table, workers=run["workers"], rule=rule, averages=averages
+            checkpoint, table=table, workers=run["workers"], rule=rule, averages=averages, deal=Dealer(POT_LIMIT_26)
         )
     else:
         rule, averages = read_run(checkpoint)
-        table = new_infoset_table(extra_averages=len(averages))
-        solve = load_solve(checkpoint, table=table, rule=rule, averages=averages)
+        table = new_infoset_table(POT_LIMIT_26, extra_averages=len(averages))
+        solve = load_solve(checkpoint, table=table, rule=rule, averages=averages, deal=Dealer(POT_LIMIT_26))
     return table, solve, rule, averages
 
 def _timed[T](measure: Callable[..., T], *args: Any, **kwargs: Any) -> tuple[T, float]:

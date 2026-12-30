@@ -22,8 +22,9 @@ import drawmaha_solver.deepcfr.collect as collect
 from drawmaha_solver.deepcfr.collect import Collected, Collector, joined, rows_of
 from drawmaha_solver.deepcfr.reservoir import TARGET_WIDTH
 from drawmaha_solver.minidrawmaha.rules import features
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver import lockstep
-from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Dealer, random_deal
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.solver.regret_rules import Average
 
@@ -47,7 +48,7 @@ def first_deal_explodes(rng: np.random.Generator):
     _deals += 1
     if _deals == 1:
         raise RuntimeError("boom")
-    return random_deal(rng)
+    return random_deal(rng, POT_LIMIT_26)
 
 def dying_deal(rng: np.random.Generator):
     os._exit(3)
@@ -81,7 +82,7 @@ def assert_collected_equal(first: Collected, second: Collected) -> None:
 def walked_by_hand(table: PackedTable, seed: int, t: int, seat: int, walks: int) -> Collected:
     return joined(
         [
-            rows_of(lockstep.walk(table, random_deal, seed, t, seat, k, UNIFORM))
+            rows_of(lockstep.walk(table, Dealer(POT_LIMIT_26), seed, t, seat, k, UNIFORM))
             for k in range(walks)
         ]
     )
@@ -91,9 +92,9 @@ def walked_by_hand(table: PackedTable, seed: int, t: int, seat: int, walks: int)
 # ---------------------------------------------------------------------------
 
 def test_rows_of_one_walk_are_its_visits():
-    table = PackedTable.whole_game(extra_averages=1)
+    table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
     write_some_regrets(table)
-    recorded = lockstep.walk(table, random_deal, 5, 1, 0, 0, UNIFORM)
+    recorded = lockstep.walk(table, Dealer(POT_LIMIT_26), 5, 1, 0, 0, UNIFORM)
     got = rows_of(recorded)
     assert got.walks == 1
     assert got.advantage_rows.dtype == np.int32 and got.policy_rows.dtype == np.int32
@@ -113,32 +114,32 @@ def test_rows_of_one_walk_are_its_visits():
         assert not got.policy_targets[i, width:].any()
 
 def test_rows_of_refuses_a_walk_without_slots_or_without_the_uniform_column():
-    table = PackedTable.whole_game(extra_averages=1)
-    recorded = lockstep.walk(table, random_deal, 5, 1, 0, 0, UNIFORM)
+    table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
+    recorded = lockstep.walk(table, Dealer(POT_LIMIT_26), 5, 1, 0, 0, UNIFORM)
     unslotted = lockstep.Recorded(
         regret=[(key, None, r) for key, _, r in recorded.regret],
         strategy=[(key, None, p, e) for key, _, p, e in recorded.strategy],
     )
     with pytest.raises(ValueError, match="packed"):
         rows_of(unslotted)
-    no_column = lockstep.walk(PackedTable.whole_game(), random_deal, 5, 1, 0, 0, ())
+    no_column = lockstep.walk(PackedTable.whole_game(POT_LIMIT_26), Dealer(POT_LIMIT_26), 5, 1, 0, 0, ())
     with pytest.raises(ValueError, match="uniform"):
         rows_of(no_column)
     # One extra column, but the quadratic one: its row is t²·σ, which at t = 3
     # sums to 9, and would be filed as σ by a check on the row count alone.
-    quadratic = lockstep.walk(table, random_deal, 5, 3, 0, 0, (Average.QUADRATIC,))
+    quadratic = lockstep.walk(table, Dealer(POT_LIMIT_26), 5, 3, 0, 0, (Average.QUADRATIC,))
     with pytest.raises(ValueError, match="uniform"):
         rows_of(quadratic)
     # At t = 1 every column weighs 1, so the quadratic row IS σ: the check is
     # on the row's content and rightly takes it, bit for bit the uniform rows.
     write_some_regrets(table)
-    at_one = lockstep.walk(table, random_deal, 5, 1, 0, 0, (Average.QUADRATIC,))
-    uniform = lockstep.walk(table, random_deal, 5, 1, 0, 0, UNIFORM)
+    at_one = lockstep.walk(table, Dealer(POT_LIMIT_26), 5, 1, 0, 0, (Average.QUADRATIC,))
+    uniform = lockstep.walk(table, Dealer(POT_LIMIT_26), 5, 1, 0, 0, UNIFORM)
     assert_collected_equal(rows_of(at_one), rows_of(uniform))
 
 def test_joined_keeps_walk_order_and_counts_walks():
-    table = PackedTable.whole_game(extra_averages=1)
-    parts = [rows_of(lockstep.walk(table, random_deal, 5, 1, 0, k, UNIFORM)) for k in range(3)]
+    table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
+    parts = [rows_of(lockstep.walk(table, Dealer(POT_LIMIT_26), 5, 1, 0, k, UNIFORM)) for k in range(3)]
     whole = joined(parts)
     assert whole.walks == 3
     np.testing.assert_array_equal(
@@ -164,14 +165,14 @@ def collected_seat_1() -> Collected:
         return run.collect(seat=1, t=1, walks=10)
 
 def test_advantage_rows_are_the_seats_and_policy_rows_the_opponents(collected_seat_1):
-    layout = features.layout()
+    layout = features.layout(POT_LIMIT_26)
     points = layout.locate_rows(collected_seat_1.advantage_rows)[0]
     assert points.size and all(layout.points[p].player == 1 for p in points)
     points = layout.locate_rows(collected_seat_1.policy_rows)[0]
     assert points.size and all(layout.points[p].player == 0 for p in points)
 
 def test_policy_targets_are_distributions_over_the_legal_columns(collected_seat_1):
-    layout = features.layout()
+    layout = features.layout(POT_LIMIT_26)
     points = layout.locate_rows(collected_seat_1.policy_rows)[0]
     widths = layout.width[points]
     for target, width in zip(collected_seat_1.policy_targets, widths, strict=True):
@@ -239,7 +240,7 @@ def test_collect_refuses_bad_arguments():
         Collector(seed=-1, workers=0)
     # A lambda cannot reach a spawned worker by pickle; refused at W = 0 too.
     with pytest.raises(ValueError, match="deal"):
-        Collector(seed=1, workers=0, deal=lambda rng: random_deal(rng))
+        Collector(seed=1, workers=0, deal=lambda rng: random_deal(rng, POT_LIMIT_26))
 
 def test_a_collector_must_be_open_to_collect():
     run = Collector(seed=1, workers=0)
@@ -261,7 +262,7 @@ def test_a_collector_is_usable_after_a_raised_phase():
         with pytest.raises(RuntimeError, match="boom"):
             run.collect(seat=0, t=1, walks=8)
         again = run.collect(seat=1, t=2, walks=4)
-    expected = PackedTable.whole_game(extra_averages=1)
+    expected = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
     write_some_regrets(expected)
     assert_collected_equal(again, walked_by_hand(expected, 1, 2, 1, 4))
 
@@ -303,7 +304,7 @@ def test_an_attach_failure_is_reported_by_the_first_job(monkeypatch):
     # is kept as a traceback, and the first job raises it instead of walking.
     monkeypatch.setattr(collect, "_worker", None)
     monkeypatch.setattr(collect, "_attach_failure", "")
-    collect._attach_worker("no-such-block-" + "x" * 8, 1, random_deal)
+    collect._attach_worker("no-such-block-" + "x" * 8, 1, Dealer(POT_LIMIT_26))
     assert collect._worker is None and "FileNotFoundError" in collect._attach_failure
     with pytest.raises(RuntimeError, match="failed to start(.|\n)*FileNotFoundError"):
         collect._walk_chunk((0, 1, 0, 1))

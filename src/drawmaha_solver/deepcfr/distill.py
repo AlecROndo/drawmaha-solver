@@ -93,6 +93,7 @@ from drawmaha_solver.deepcfr.average import reach_of_strategy
 from drawmaha_solver.minidrawmaha.rules.cards import SUIT_RELABELLINGS, relabel
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys
 from drawmaha_solver.minidrawmaha.rules.features import MAX_WIDTH, layout, legal_gather
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import SEATS
 from drawmaha_solver.minidrawmaha.answer.strategy import FrozenStrategy, StrategyInfo
 
@@ -107,7 +108,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 def teacher_targets(teacher: FrozenStrategy) -> np.ndarray:
     """Every row's distribution, (rows, MAX_WIDTH) float32, zeros past the row's width."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     targets = np.zeros((int(built.row_offset[-1]), MAX_WIDTH), dtype=np.float32)
     probabilities = teacher.probabilities
     for p in range(len(built.points)):
@@ -126,7 +127,7 @@ def deal_multiplicity() -> np.ndarray:
     and the discard are sets of cards, the board is ordered, as the game
     deals them.
     """
-    built = layout()
+    built = layout(POT_LIMIT_26)
     shapes = sorted({(point.board_cards, point.discards) for point in built.points})
     per_shape = {}
     for shape in shapes:
@@ -286,14 +287,14 @@ class _DeviceLayout:
 
         from drawmaha_solver.minidrawmaha.rules.features import NO_ACTION
 
-        built = layout()
+        built = layout(POT_LIMIT_26)
         self.device = device
         self.rows = int(built.row_offset[-1])
         self.row_offset = torch.from_numpy(built.row_offset).to(device)
         self.private_offset = torch.from_numpy(built.private_offset).to(device)
         self.private = torch.from_numpy(np.array(built.private)).to(device)
         self.public = torch.from_numpy(np.array(built.public)).to(device)
-        self.gather = torch.from_numpy(legal_gather().astype(np.int64)).to(device)
+        self.gather = torch.from_numpy(legal_gather(POT_LIMIT_26).astype(np.int64)).to(device)
         self.width = torch.from_numpy(built.width).to(device)
         self.no_action = NO_ACTION
 
@@ -336,7 +337,7 @@ def reach_weighted_error(
     """
     weights = np.asarray(weights, dtype=np.float64)
     difference = np.abs(teacher_targets(student).astype(np.float64) - np.asarray(targets, dtype=np.float64))
-    widths = np.repeat(layout().width, np.diff(layout().row_offset))
+    widths = np.repeat(layout(POT_LIMIT_26).width, np.diff(layout(POT_LIMIT_26).row_offset))
     return float((weights * difference.sum(axis=1)).sum() / (weights * widths).sum())
 
 def _device_error(
@@ -408,7 +409,7 @@ def distill(
     from drawmaha_solver.deepcfr.fit import _fold_seed
     from drawmaha_solver.deepcfr.net import Net
 
-    rows = int(layout().row_offset[-1])
+    rows = int(layout(POT_LIMIT_26).row_offset[-1])
     targets = np.asarray(targets, dtype=np.float32)
     weights = np.asarray(weights, dtype=np.float64)
     if targets.shape != (rows, MAX_WIDTH):
@@ -489,7 +490,7 @@ def student_strategy(net: Net, *, teacher: StrategyInfo) -> FrozenStrategy:
     """
     from drawmaha_solver.deepcfr.net import predict_by_point
 
-    built = layout()
+    built = layout(POT_LIMIT_26)
     flat = np.empty(int(built.column_offset[-1]), dtype=np.float64)
     for p, outputs in predict_by_point(net):
         shifted = np.exp(outputs.astype(np.float64) - outputs.max(axis=1, keepdims=True))

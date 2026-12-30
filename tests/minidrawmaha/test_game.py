@@ -17,10 +17,8 @@ import pytest
 
 from drawmaha_solver.minidrawmaha.rules.cards import DECK, canonical, parse_cards, relabel
 from drawmaha_solver.minidrawmaha.rules.game import (
-    ANTE,
     DISCARD_MASK,
     DRAW_ACTIONS,
-    STACK,
     THROW_CAP,
     Action,
     DrawSignal,
@@ -37,6 +35,10 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     throw_count,
 )
 from drawmaha_solver.minidrawmaha.rules.hands import HOLE_CARDS, inner_score, outer_score
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
+
+# The money of the game every test below plays, read off its settings.
+ANTE, STACK = POT_LIMIT_26.ante, POT_LIMIT_26.stack
 
 F, X, P = Action.FOLD, Action.CHECK_CALL, Action.POT
 
@@ -45,7 +47,7 @@ BOARD_ONE, BOARD_TWO = parse_cards("4c"), parse_cards("5c")
 
 def play(*moves, holes=HOLES):
     """Drive a hand: an `Action` goes to the player to act, a card tuple to the deck."""
-    state = MiniState(holes=holes)
+    state = MiniState(holes=holes, settings=POT_LIMIT_26)
     for move in moves:
         state = state.apply(move) if isinstance(move, Action) else state.apply_chance(move)
     return state
@@ -76,7 +78,7 @@ def playouts(count, *, seed=20260918):
     for _ in range(count):
         deck = list(parse_cards("2c 2d 2h 3c 3d 3h 4c 4d 4h 5c 5d 5h 6c 6d 6h"))
         rng.shuffle(deck)
-        state = MiniState(holes=(tuple(sorted(deck[:3])), tuple(sorted(deck[3:6]))))
+        state = MiniState(holes=(tuple(sorted(deck[:3])), tuple(sorted(deck[3:6]))), settings=POT_LIMIT_26)
         while not state.is_terminal():
             if state.is_chance_node():
                 outcomes = state.chance_outcomes()
@@ -93,21 +95,21 @@ def test_the_ante_is_in_before_anyone_decides_anything():
     # The correction this rung's README fix is about: there is no preflop
     # betting. Both players are already in for the ante and the first thing
     # that happens is a board card.
-    root = MiniState(holes=HOLES)
+    root = MiniState(holes=HOLES, settings=POT_LIMIT_26)
     assert (ANTE, STACK) == (1, 26)
     assert root.kind is NodeKind.CHANCE
     assert root.contributions() == (ANTE, ANTE)
-    assert chip_state(root.betting).pot == 2 * ANTE
+    assert chip_state(root.betting, POT_LIMIT_26).pot == 2 * ANTE
 
 def test_the_first_board_card_comes_from_the_nine_the_deal_left():
-    root = MiniState(holes=HOLES)
+    root = MiniState(holes=HOLES, settings=POT_LIMIT_26)
     outcomes = root.chance_outcomes()
     assert len(outcomes) == 15 - 2 * 3
     assert sum(probability for _, probability in outcomes) == pytest.approx(1.0)
     assert all(len(cards) == 1 for cards, _ in outcomes)
 
 def test_the_streets_run_board_bet_draw_board_bet():
-    state = MiniState(holes=HOLES)
+    state = MiniState(holes=HOLES, settings=POT_LIMIT_26)
     seen = []
     for move in (BOARD_ONE, X, X, Action.THROW_NONE, Action.THROW_LOW):
         seen.append(state.kind)
@@ -125,7 +127,7 @@ def test_the_root_deal_is_uniform_over_the_hundred_thousand_hands():
     # ordered deals is too many to read off a single `chance_outcomes()`, so a
     # sampler is handed the deal instead, exactly as rung 2 hands in its 30.
     rng = np.random.default_rng(20260918)
-    deals = [random_deal(rng).holes for _ in range(400)]
+    deals = [random_deal(rng, POT_LIMIT_26).holes for _ in range(400)]
     for first, second in deals:
         assert len(first) == len(second) == 3
         assert not set(first) & set(second)
@@ -135,7 +137,7 @@ def test_the_root_deal_is_uniform_over_the_hundred_thousand_hands():
     # Distinct enough to be a deal rather than a fixture, and reproducible
     # enough that a seeded solve can be re-run.
     assert len(set(deals)) > 390
-    assert deals[0] == random_deal(np.random.default_rng(20260918)).holes
+    assert deals[0] == random_deal(np.random.default_rng(20260918), POT_LIMIT_26).holes
 
 # ---------------------------------------------------------------------------
 # Betting: the plan's enumerated tables
@@ -183,7 +185,7 @@ def round_two_openings():
             continue
         actions = [{"x": X, "c": X, "p": P}[symbol] for symbol in line]
         state = play(BOARD_ONE, *actions, Action.THROW_NONE, Action.THROW_NONE, BOARD_TWO)
-        chips = chip_state(state.betting)
+        chips = chip_state(state.betting, POT_LIMIT_26)
         openings[(chips.pot, chips.behind)] = state
     return openings
 
@@ -203,9 +205,9 @@ def test_the_raise_war_commits_two_then_eight_then_an_all_in_at_twenty_five():
     state = play(BOARD_ONE)
     for _ in range(3):
         state = state.apply(P)
-        ladder.append(max(chip_state(state.betting).in_round))
+        ladder.append(max(chip_state(state.betting, POT_LIMIT_26).in_round))
     assert ladder == [2, 8, 25]
-    assert chip_state(state.betting).behind == (0, 17)
+    assert chip_state(state.betting, POT_LIMIT_26).behind == (0, 17)
 
 def test_a_fourth_raise_is_never_offered_because_the_stack_ran_out():
     state = play(BOARD_ONE, P, P, P)
@@ -221,15 +223,15 @@ def test_both_all_in_leaves_round_two_with_nothing_to_decide():
     state = play(BOARD_ONE, P, P, P, X)
     assert state.is_draw_decision()  # all-in players still draw
     state = play(BOARD_ONE, P, P, P, X, Action.THROW_NONE, Action.THROW_NONE, BOARD_TWO)
-    chips = chip_state(state.betting)
+    chips = chip_state(state.betting, POT_LIMIT_26)
     assert (chips.pot, chips.behind) == (2 * STACK, (0, 0))
     assert state.kind is NodeKind.TERMINAL
 
 def test_pot_limit_sizing_matches_the_stated_formula():
     # bet = min(pot, behind); raise = to_call + min(pot + to_call, behind - to_call).
-    after_bet = chip_state(play(BOARD_ONE, P).betting)
+    after_bet = chip_state(play(BOARD_ONE, P).betting, POT_LIMIT_26)
     assert (after_bet.pot, after_bet.behind) == (4, (23, 25))
-    after_raise = chip_state(play(BOARD_ONE, P, P).betting)
+    after_raise = chip_state(play(BOARD_ONE, P, P).betting, POT_LIMIT_26)
     assert (after_raise.pot, after_raise.behind) == (12, (23, 17))
     assert after_raise.owed_by(0) == 6
 
@@ -495,9 +497,9 @@ def test_an_infoset_s_board_is_canonical_in_the_order_it_came():
         draws=good.draws,
         betting=good.betting,
     )
-    assert InfoSet(board=parse_cards("6d 5h"), **fields) == good
+    assert InfoSet(board=parse_cards("6d 5h"), **fields, settings=POT_LIMIT_26) == good
     with pytest.raises(ValueError, match="canonical form"):
-        InfoSet(board=parse_cards("6h 5d"), **fields)
+        InfoSet(board=parse_cards("6h 5d"), **fields, settings=POT_LIMIT_26)
 
 def test_which_cards_were_kept_and_which_drawn_is_merged():
     # Lossless, not an abstraction: both players hold the same three cards, have
@@ -544,6 +546,7 @@ def test_an_infoset_refuses_a_key_the_rules_cannot_produce():
             board=parse_cards("4h"),
             draws=(),
             betting=good.betting,
+            settings=POT_LIMIT_26,
         )
     with pytest.raises(ValueError, match="acts"):
         InfoSet(
@@ -553,6 +556,7 @@ def test_an_infoset_refuses_a_key_the_rules_cannot_produce():
             board=good.board,
             draws=(),
             betting=good.betting,
+            settings=POT_LIMIT_26,
         )
     with pytest.raises(ValueError, match="has not made yet"):
         InfoSet(
@@ -562,6 +566,7 @@ def test_an_infoset_refuses_a_key_the_rules_cannot_produce():
             board=good.board,
             draws=(),
             betting=good.betting,
+            settings=POT_LIMIT_26,
         )
 
 # ---------------------------------------------------------------------------
@@ -652,6 +657,7 @@ def test_swapping_the_two_holes_at_a_showdown_negates_the_returns():
             board=state.board,
             draws=tuple(reversed(state.draws)),
             betting=state.betting,
+            settings=POT_LIMIT_26,
         )
         forward, backward = state.returns(), mirrored.returns()
         assert backward == pytest.approx((-forward[0], -forward[1]))
@@ -667,6 +673,7 @@ def test_a_relabelled_hand_pays_the_same():
             board=relabel(swap, state.board),
             draws=state.draws,
             betting=state.betting,
+            settings=POT_LIMIT_26,
         )
         assert mirrored.returns() == state.returns()
 
@@ -675,7 +682,7 @@ def test_a_relabelled_hand_pays_the_same():
 # ---------------------------------------------------------------------------
 
 def test_an_accessor_refuses_the_two_kinds_it_does_not_belong_to():
-    chance = MiniState(holes=HOLES)
+    chance = MiniState(holes=HOLES, settings=POT_LIMIT_26)
     decision = play(BOARD_ONE)
     terminal = play(BOARD_ONE, P, F)
     with pytest.raises(ValueError, match="deck is to act"):
@@ -732,4 +739,4 @@ def test_an_illegal_action_is_refused_rather_than_applied():
 )
 def test_a_position_the_rules_cannot_produce_is_refused(kwargs, message):
     with pytest.raises(ValueError, match=message):
-        MiniState(**kwargs)
+        MiniState(**kwargs, settings=POT_LIMIT_26)

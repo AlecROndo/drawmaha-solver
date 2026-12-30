@@ -67,6 +67,7 @@ from drawmaha_solver.minidrawmaha.answer.analysis import gains_by_row
 from drawmaha_solver.minidrawmaha.answer.strategy import FrozenStrategy
 from drawmaha_solver.minidrawmaha.exploitability import minidrawmaha_game
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import BoostTargets, spot_of_row
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
@@ -132,7 +133,7 @@ class GraderRefresher:
         leak = frequency = None
         if self.spec.granularity != "random":
             if self._game is None:
-                self._game = minidrawmaha_game()
+                self._game = minidrawmaha_game(POT_LIMIT_26)
             leak, frequency = gains_by_row(self.profile(t=t, table=table), game=self._game)
         return target_set(
             self.spec, t=t, leak=leak, frequency=frequency, memories=memories, walks=self.walks, arrival=arrival
@@ -162,7 +163,7 @@ class GraderRefresher:
 def _stage_of_rows(rows: np.ndarray) -> np.ndarray:
     """Each row's stage name, from its public point."""
     offsets = row_offsets()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     stage = np.array(
         ["round 2" if p.board_cards == 2 else "draw" if p.is_draw_decision else "round 1" for p in points]
     )
@@ -183,7 +184,7 @@ def main(argv: list[str] | None = None) -> None:
 
     release = RELEASES[args.release]
     strategy = load_strategy(fetch_strategy(url=release.url, sha256=release.sha256))
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = strategy.probabilities
     # α only tells the walk's rows from boosted ones in a memory; these memories are empty.
     spec = TargetSpec(

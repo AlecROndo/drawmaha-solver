@@ -42,6 +42,7 @@ from drawmaha_solver.minidrawmaha.rules.features import (  # noqa: E402
     layout,
     legal_gather,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 SMALL = FitConfig(steps=300, batch=256, threads=1)
 
@@ -51,7 +52,7 @@ SMALL = FitConfig(steps=300, batch=256, threads=1)
 
 def real_rows(n: int, seed: int, widths: set[int] | None = None):
     """`n` row numbers of the real table, t in 1..100, targets in [−1, 1] padded with zeros."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     rng = np.random.default_rng(seed)
     rows = np.empty(0, dtype=np.int64)
     while len(rows) < n:
@@ -63,13 +64,13 @@ def real_rows(n: int, seed: int, widths: set[int] | None = None):
     t = rng.integers(1, 101, size=n)
     targets = rng.uniform(-1.0, 1.0, size=(n, MAX_WIDTH)).astype(np.float32)
     point, _ = built.locate_rows(rows)
-    targets[legal_gather()[point] == NO_ACTION] = 0.0
+    targets[legal_gather(POT_LIMIT_26)[point] == NO_ACTION] = 0.0
     return rows, t, targets
 
 def legal_prediction(net: Net, row: int) -> np.ndarray:
-    built = layout()
+    built = layout(POT_LIMIT_26)
     point, _ = built.locate_rows(np.array([row]))
-    gather = legal_gather()[point[0]]
+    gather = legal_gather(POT_LIMIT_26)[point[0]]
     return predict(net, built.features(np.array([row])))[0, gather[gather != NO_ACTION]]
 
 # ---------------------------------------------------------------------------
@@ -109,9 +110,9 @@ def test_weight_one_is_the_loss_before_the_column_existed_bit_for_bit():
     rows, t, targets = real_rows(300, seed=4)
     torch.manual_seed(0)
     net = Net()
-    built = layout()
+    built = layout(POT_LIMIT_26)
     point, _ = built.locate_rows(rows)
-    gather = torch.from_numpy(legal_gather()[point].astype(np.int64))
+    gather = torch.from_numpy(legal_gather(POT_LIMIT_26)[point].astype(np.int64))
     legal = gather != NO_ACTION
     with torch.no_grad():
         outputs = net(torch.from_numpy(built.features(rows)))
@@ -192,17 +193,17 @@ def test_loss_is_over_the_legal_columns_only():
     rows, t, _ = real_rows(1, seed=7, widths={2})
     torch.manual_seed(0)
     net = Net()
-    point, _ = layout().locate_rows(rows)
-    gather = legal_gather()[point[0]]
-    outputs = predict(net, layout().features(rows))[0]
+    point, _ = layout(POT_LIMIT_26).locate_rows(rows)
+    gather = legal_gather(POT_LIMIT_26)[point[0]]
+    outputs = predict(net, layout(POT_LIMIT_26).features(rows))[0]
     targets = np.full((1, MAX_WIDTH), 9.0, dtype=np.float32)
     targets[0, :2] = outputs[gather[:2]]
     assert batch_loss(net, rows, t, targets).item() == pytest.approx(0.0, abs=1e-10)
 
 def test_padding_never_reaches_the_loss():
     rows, t, targets = real_rows(64, seed=1, widths={2, 3})  # betting rows only
-    point, _ = layout().locate_rows(rows)
-    padding = legal_gather()[point] == NO_ACTION
+    point, _ = layout(POT_LIMIT_26).locate_rows(rows)
+    padding = legal_gather(POT_LIMIT_26)[point] == NO_ACTION
     nan_padded = targets.copy()
     nan_padded[padding] = np.nan
     torch.manual_seed(0)
@@ -284,7 +285,7 @@ def test_fit_refuses_targets_of_the_wrong_width():
 
 def test_fit_refuses_rows_outside_the_table():
     rows, t, targets = real_rows(10, seed=4)
-    rows[0] = layout().row_offset[-1]
+    rows[0] = layout(POT_LIMIT_26).row_offset[-1]
     with pytest.raises(IndexError):
         fit_from_scratch(rows, t, targets, seed=(0,), config=SMALL)
 
@@ -307,8 +308,8 @@ def test_fit_refuses_a_non_finite_memory():
     bad_t[0] = np.nan
     with pytest.raises(ValueError, match="finite"):
         fit_from_scratch(rows, bad_t, targets, seed=(0,), config=SMALL)
-    point, _ = layout().locate_rows(rows)
-    legal = legal_gather()[point] != NO_ACTION
+    point, _ = layout(POT_LIMIT_26).locate_rows(rows)
+    legal = legal_gather(POT_LIMIT_26)[point] != NO_ACTION
     bad_targets = targets.copy()
     bad_targets[np.argwhere(legal)[0][0], np.argwhere(legal)[0][1]] = np.nan
     with pytest.raises(ValueError, match="finite"):

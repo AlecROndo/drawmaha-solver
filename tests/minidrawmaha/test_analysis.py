@@ -34,7 +34,9 @@ from drawmaha_solver.minidrawmaha.answer.analysis import (
     round_one_frequencies,
     series,
 )
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
 from drawmaha_solver.minidrawmaha.rules.hands import InnerCategory
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import new_lockstep, save_lockstep, train_lockstep
 from drawmaha_solver.minidrawmaha.solver.regret_rules import Average
 from drawmaha_solver.minidrawmaha.answer.strategy import (
@@ -139,7 +141,7 @@ def test_grading_runs_skips_what_is_held_and_banks_the_uniform_line(tmp_path, mo
     monkeypatch.setattr(analysis, "grade", fake_grade)
     runs = tmp_path / "runs"
     (runs / "lcfr").mkdir(parents=True)
-    solve = new_lockstep(0, workers=1, rule="lcfr", averages=(Average.UNIFORM,))
+    solve = new_lockstep(0, workers=1, rule="lcfr", averages=(Average.UNIFORM,), deal=Dealer(POT_LIMIT_26))
     train_lockstep(solve, 1)
     save_lockstep(solve, runs / "lcfr" / "iter-000000001.npz")
     grades_path = tmp_path / "grades.json"
@@ -168,7 +170,7 @@ def test_grading_a_runs_directory_that_does_not_exist_is_refused_before_any_grad
 def test_a_checkpoint_filed_under_another_rules_directory_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(analysis, "grade", lambda strategy: {"exploitability": 0.0})
     (tmp_path / "dcfr").mkdir()
-    solve = new_lockstep(0, workers=1, rule="lcfr")
+    solve = new_lockstep(0, workers=1, rule="lcfr", deal=Dealer(POT_LIMIT_26))
     train_lockstep(solve, 1)
     save_lockstep(solve, tmp_path / "dcfr" / "iter-000000001.npz")
     with pytest.raises(ValueError, match="lcfr"):

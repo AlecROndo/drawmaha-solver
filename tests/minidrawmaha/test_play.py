@@ -30,6 +30,7 @@ from drawmaha_solver.minidrawmaha.answer.play import (
     thrown_card,
 )
 from drawmaha_solver.minidrawmaha.answer.strategy import save_strategy, uniform_strategy
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.play_session import QuitGame, Scoreboard
 
 GRADES = Path(__file__).parents[2] / "figures" / "rung3" / "grades.json"
@@ -61,7 +62,7 @@ class Always(Uniform):
 
 def opened(p0="2c 4d 6h", p1="3c 3d 5h", board="4h") -> MiniState:
     """Round 1, P0 to act, nothing bet."""
-    deal = MiniState(holes=(parse_cards(p0), parse_cards(p1)))
+    deal = MiniState(holes=(parse_cards(p0), parse_cards(p1)), settings=POT_LIMIT_26)
     return deal.apply_chance(parse_cards(board))
 
 def at_draw() -> MiniState:

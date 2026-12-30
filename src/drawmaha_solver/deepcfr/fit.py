@@ -81,6 +81,7 @@ from torch.nn.utils import clip_grad_norm_
 
 from drawmaha_solver.deepcfr.net import Net
 from drawmaha_solver.minidrawmaha.rules.features import MAX_WIDTH, NO_ACTION, layout, legal_gather
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 # ---------------------------------------------------------------------------
 # The run parameters
@@ -143,9 +144,9 @@ def batch_loss(
     is >= 1, every weight finite and non-negative, and t × weight within
     float32's range.
     """
-    built = layout()
+    built = layout(POT_LIMIT_26)
     point, _ = built.locate_rows(rows)
-    gather = torch.from_numpy(legal_gather()[point].astype(np.int64))
+    gather = torch.from_numpy(legal_gather(POT_LIMIT_26)[point].astype(np.int64))
     if weight is None:
         weight = np.ones(len(rows), dtype=np.float32)
     return _weighted_loss(
@@ -260,9 +261,9 @@ def fit_from_scratch(
     if not (weight > 0).any():
         raise ValueError("no row carries weight: nothing to fit")
     rows = rows.astype(np.int64)
-    point, _ = layout().locate_rows(rows)  # raises IndexError for a row outside the table
+    point, _ = layout(POT_LIMIT_26).locate_rows(rows)  # raises IndexError for a row outside the table
     # Only the legal columns are checked: the padding may hold anything.
-    if not np.isfinite(targets[legal_gather()[point] != NO_ACTION]).all():
+    if not np.isfinite(targets[legal_gather(POT_LIMIT_26)[point] != NO_ACTION]).all():
         raise ValueError("every target at a legal column must be finite")
     folded = _fold_seed(seed)
     # Any device but the cpu takes the device loop, so a name added to the
@@ -321,12 +322,12 @@ def _fit_on_device(
     if device == "mps" and not torch.backends.mps.is_available():
         raise RuntimeError("device 'mps' was asked for, but this machine has no usable Apple GPU")
     device = torch.device(device)
-    built = layout()
+    built = layout(POT_LIMIT_26)
     row_offset = torch.from_numpy(built.row_offset).to(device)
     private_offset = torch.from_numpy(built.private_offset).to(device)
     private = torch.from_numpy(np.array(built.private)).to(device)
     public = torch.from_numpy(np.array(built.public)).to(device)
-    gather_all = torch.from_numpy(legal_gather().astype(np.int64)).to(device)
+    gather_all = torch.from_numpy(legal_gather(POT_LIMIT_26).astype(np.int64)).to(device)
     memory_rows = torch.from_numpy(rows).to(device)
     memory_t = torch.from_numpy(np.asarray(t, dtype=np.float32)).to(device)
     memory_weight = torch.from_numpy(np.asarray(weight, dtype=np.float32)).to(device)

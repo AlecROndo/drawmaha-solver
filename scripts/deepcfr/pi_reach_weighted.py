@@ -36,11 +36,12 @@ import numpy as np
 from drawmaha_solver.deepcfr.average import predecessors
 from drawmaha_solver.minidrawmaha.answer.strategy import load_strategy
 from drawmaha_solver.minidrawmaha.rules.features import layout
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 
 def own_reach(sigma: np.ndarray) -> np.ndarray:
     """Each row's own reach under `sigma`, one pass over the public points in walk order."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     reach = np.zeros(int(built.row_offset[-1]))
     for p in range(len(built.points)):
         rows = slice(built.row_offset[p], built.row_offset[p + 1])

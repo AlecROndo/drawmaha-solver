@@ -66,6 +66,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
     save_strategy,
 )
 from drawmaha_solver.minidrawmaha.rules.features import NO_ACTION, layout, legal_gather
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 T = 500
 RUN_GRADES = Path("figures/rung4/sweep_256x4-s16000-lr5e-4.json")
@@ -131,12 +132,12 @@ def fit(rows, t, targets, arm: str) -> Net:
     """A fresh net fit to the memory under the arm's loss, head, schedule and size, on the GPU."""
     head, loss, steps, lr, schedule, width, depth = ARMS[arm][:7]
     device = torch.device("mps")
-    built = layout()
+    built = layout(POT_LIMIT_26)
     row_offset = torch.from_numpy(built.row_offset).to(device)
     private_offset = torch.from_numpy(built.private_offset).to(device)
     private = torch.from_numpy(np.array(built.private)).to(device)
     public = torch.from_numpy(np.array(built.public)).to(device)
-    gather_all = torch.from_numpy(legal_gather().astype(np.int64)).to(device)
+    gather_all = torch.from_numpy(legal_gather(POT_LIMIT_26).astype(np.int64)).to(device)
     m_rows = torch.from_numpy(rows.astype(np.int64)).to(device)
     m_t = torch.from_numpy(t.astype(np.float32)).to(device)
     m_targets = torch.from_numpy(np.require(targets, dtype=np.float32, requirements="W")).to(device)
@@ -168,8 +169,8 @@ def fit(rows, t, targets, arm: str) -> Net:
 def freeze(net: Net, arm: str) -> FrozenStrategy:
     """The net over every key as a strategy: softmax outputs as they are, linear outputs clipped and renormalised."""
     head = ARMS[arm][0]
-    built = layout()
-    gather = legal_gather()
+    built = layout(POT_LIMIT_26)
+    gather = legal_gather(POT_LIMIT_26)
     flat = np.empty(int(built.column_offset[-1]))
     for p in range(len(built.points)):
         rows = built.row_offset[p + 1] - built.row_offset[p]

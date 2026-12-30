@@ -23,6 +23,7 @@ from drawmaha_solver.deepcfr.targeting import TargetSet, TargetSpec, row_offsets
 from drawmaha_solver.deepcfr.train import DeepConfig, run_deep
 from drawmaha_solver.minidrawmaha.rules.cards import parse_cards
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import HOLES, BoostTargets
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
@@ -48,7 +49,7 @@ def opening_rows(exact, sigma) -> np.ndarray:
     return rows[exact.arrivals(sigma, seat=0, rows=rows) > 0]
 
 def test_the_range_sum_removes_the_hands_share_of_the_noise_at_an_opening_row(variance, exact):
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = 0.0  # uniform σ
     sigma = exact.sigma(table)
     rows = opening_rows(exact, sigma)[:3]
@@ -62,7 +63,7 @@ def test_the_range_sum_removes_the_hands_share_of_the_noise_at_an_opening_row(va
     np.testing.assert_allclose(twice["ratio"], 2 * out["ratio"])
 
 def test_a_row_the_walk_cannot_reach_reads_nan_and_is_not_counted(variance, exact):
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = 0.0
     sigma = exact.sigma(table)
     offsets = row_offsets()
@@ -142,7 +143,7 @@ def test_a_row_either_sampling_settles_is_kept_with_the_walks_as_infinite_and_a_
 
 def test_sample_rows_takes_up_to_per_stage_of_each_stage(variance):
     offsets = row_offsets()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     r1 = 0  # seat 0's opening decision
     r2 = next(i for i, p in enumerate(points) if p.player == 0 and p.board_cards == 2)
     rows = np.concatenate([np.arange(offsets[r1], offsets[r1] + 4), np.arange(offsets[r2], offsets[r2] + 4)])
@@ -172,12 +173,12 @@ _ALLOWED: list = []
 def restricted_deal(rng):
     from drawmaha_solver.minidrawmaha.rules.game import MiniState
 
-    return MiniState(holes=_ALLOWED[int(rng.integers(len(_ALLOWED)))])
+    return MiniState(holes=_ALLOWED[int(rng.integers(len(_ALLOWED)))], settings=POT_LIMIT_26)
 
 def test_main_writes_the_record_and_the_figure_for_a_marks_own_targets(variance, exact, tmp_path, monkeypatch):
     # A two-iteration boosted table run on the whole-game walk (K = 6, in-process), the fixed set
     # being seat 0's three opening rows under uniform σ; the check reads that set at the mark.
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = 0.0
     rows = opening_rows(exact, exact.sigma(table))[:3]
     spec = TargetSpec(granularity="infoset", alpha=0.0, budget=3, refresh=5)

@@ -54,12 +54,11 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (  # noqa: E402
     public_tree,
 )
 from drawmaha_solver.minidrawmaha.rules.game import (  # noqa: E402
-    ANTE,
-    STACK,
     THROW_CAP,
     NodeKind,
 )
 from drawmaha_solver.minidrawmaha.rules.hands import BOARD_CARDS, HOLE_CARDS  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 FIXTURE = Path("tests/minidrawmaha/census.json")
 
@@ -114,12 +113,12 @@ def _public_census() -> dict:
     """The 759 public nodes, and how many concrete histories each stands for."""
     by_kind: Counter[str] = Counter()
     concrete: Counter[str] = Counter()
-    for point in public_tree():
+    for point in public_tree(POT_LIMIT_26):
         by_kind[point.kind.value] += 1
         concrete[point.kind.value] += point.concrete_nodes
     stages: Counter[str] = Counter()
     players: Counter[str] = Counter()
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         stages[_stage(point.is_draw_decision, len(point.betting))] += 1
         players[str(point.player)] += 1
     return {
@@ -171,7 +170,7 @@ def _infoset_census() -> dict:
     by_player: Counter[str] = Counter()
     by_stage: Counter[str] = Counter()
     by_width: Counter[str] = Counter()
-    for count, key in enumerate(all_infosets(), start=1):
+    for count, key in enumerate(all_infosets(POT_LIMIT_26), start=1):
         by_player[str(key.player)] += 1
         by_stage[_stage(key.is_draw_decision(), len(key.betting))] += 1
         by_width[str(len(key.legal_actions()))] += 1
@@ -224,8 +223,8 @@ def _write(*, public: dict, keys: dict, infosets: dict, gate: dict) -> None:
             "hole_cards": HOLE_CARDS,
             "board_cards": BOARD_CARDS,
             "throw_cap": THROW_CAP,
-            "ante": ANTE,
-            "stack": STACK,
+            "ante": POT_LIMIT_26.ante,
+            "stack": POT_LIMIT_26.stack,
             "root_deals": ROOT_DEALS,
         },
         "public_tree": public,

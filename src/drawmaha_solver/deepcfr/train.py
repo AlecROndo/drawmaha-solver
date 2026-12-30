@@ -172,6 +172,7 @@ from drawmaha_solver.deepcfr.reservoir import (
 from drawmaha_solver.deepcfr.targeting import TargetSet, TargetSpec
 from drawmaha_solver.minidrawmaha.rules.features import layout
 from drawmaha_solver.minidrawmaha.rules.game import chip_state
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.baseline import SCHEMES, Baseline
 from drawmaha_solver.minidrawmaha.solver.boost_target import Sampling
 from drawmaha_solver.minidrawmaha.solver.lockstep import SEATS, _columns
@@ -757,7 +758,7 @@ def load_run(
         advantage=tuple(Reservoir.load(directory / name) for name in files["advantage"]),
         policy=Reservoir.load(directory / files["policy"]),
         targets=None if targets is None else TargetSet.load(directory / targets),
-        baseline=None if baseline is None else Baseline.load(directory / baseline, PackedTable.whole_game()),
+        baseline=None if baseline is None else Baseline.load(directory / baseline, PackedTable.whole_game(POT_LIMIT_26)),
     )
     # Last, so a refused config or memory leaves the caller's observers as
     # they were.
@@ -1254,7 +1255,7 @@ def spot_pots() -> np.ndarray:
     bet, and 52, the largest, once that bet is called and the hand goes to
     the draw. Built once a process, as `layout` is.
     """
-    pots = np.array([chip_state(point.betting).pot for point in layout().points], dtype=np.float64)
+    pots = np.array([chip_state(point.betting, POT_LIMIT_26).pot for point in layout(POT_LIMIT_26).points], dtype=np.float64)
     pots.setflags(write=False)
     return pots
 
@@ -1293,7 +1294,7 @@ def pot_scaled(rows: np.ndarray, targets: np.ndarray, *, power: float) -> np.nda
     """
     if power == 0:
         return targets
-    point, _ = layout().locate_rows(rows)
+    point, _ = layout(POT_LIMIT_26).locate_rows(rows)
     return (targets / (spot_pots()[point] ** power)[:, None]).astype(np.float32)
 
 # The word added to a fit's seed to draw its held batch: "HELD" in ASCII.

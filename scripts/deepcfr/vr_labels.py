@@ -46,6 +46,7 @@ from drawmaha_solver.deepcfr.table_learner import TableLearner
 from drawmaha_solver.deepcfr.train import MARKS, DeepConfig, NetLearner, current_iterate, load_run, mark_name, saved_config
 from drawmaha_solver.minidrawmaha.answer import analysis
 from drawmaha_solver.minidrawmaha.answer.strategy import FrozenStrategy
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.solver.vr_measure import deal_spreads
 
@@ -91,7 +92,7 @@ def opened(run_dir: Path, t: int):
     config = saved_config(mark)
     learner = TableLearner(capacity=config.capacity)
     run = load_run(mark, learner=learner)
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     learner.write(table, tuple(run.nets))
     return run, table
 
@@ -126,7 +127,7 @@ def refit_grade(
         models.append(learner.fit(rows, when, targets, weight, seed=(seed, t, seat)).model)
         fit_seconds.append(time.perf_counter() - tick)
         fitted_rows.append(int(rows.shape[0]))
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     learner.write(table, tuple(models))
     tick = time.perf_counter()
     graded = grade(current_iterate(table, iteration=t, seed=seed))

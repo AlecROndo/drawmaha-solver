@@ -55,6 +55,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     NodeKind,
     throw_count,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.answer.strategy import StrategyInfo, uniform_strategy
 
@@ -71,6 +72,7 @@ def key_on(point: PublicPoint, private) -> InfoSet:
         board=board,
         draws=point.draws,
         betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 def shape_of(point: PublicPoint):
@@ -79,7 +81,7 @@ def shape_of(point: PublicPoint):
 def some_keys(seat: int | None = None) -> list[InfoSet]:
     """Two keys on every public point (of `seat`, if given): the first and the middle private key."""
     keys = []
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         if seat is not None and point.player != seat:
             continue
         shape = shape_of(point)
@@ -88,7 +90,7 @@ def some_keys(seat: int | None = None) -> list[InfoSet]:
 
 def random_table(seed: int) -> PackedTable:
     """The whole game with N(0, 1) regrets: rows with no positive slot play uniform."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(seed).standard_normal(
         table.cumulative_regret.size
     )
@@ -183,7 +185,7 @@ def _own_reach_in_frame(table: PackedTable, key: InfoSet, *, hole, thrown, board
     total = 0.0
     for pre, drawn in starts:
         holes = (pre, opponent) if seat == 0 else (opponent, pre)
-        total += walk(MiniState(holes=holes), drawn, 1.0)
+        total += walk(MiniState(holes=holes, settings=POT_LIMIT_26), drawn, 1.0)
     return total
 
 # ---------------------------------------------------------------------------
@@ -192,7 +194,7 @@ def _own_reach_in_frame(table: PackedTable, key: InfoSet, *, hole, thrown, board
 
 def test_predecessors_cover_the_six_cases():
     preds = predecessors()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     assert len(preds) == len(points) == 141
     for index, (point, pred) in enumerate(zip(points, preds, strict=True)):
         if pred is None:
@@ -225,7 +227,7 @@ def test_predecessors_cover_the_six_cases():
 
 def test_a_throw_keys_three_predecessors_are_its_three_pre_draw_holes():
     preds = predecessors()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     index = next(i for i, point in enumerate(points) if is_throw_opening(point))
     pred = preds[index]
     distinct = np.array(
@@ -262,7 +264,7 @@ def test_current_strategy_is_regret_matching_row_by_row():
 def throw_keys_with(distinct: int, seat: int) -> list[InfoSet]:
     """One round-2 throw-opening key of `seat` whose three predecessors are `distinct` draw keys."""
     preds = predecessors()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     for index, point in enumerate(points):
         if point.player != seat or not is_throw_opening(point):
             continue
@@ -282,7 +284,7 @@ def tied_throw_keys(seat: int, count: int) -> list[InfoSet]:
     its twin's; one frame sees only one of them, and a map that reads a
     single column is wrong by the other's share.
     """
-    point = next(p for p in public_decision_points() if p.player == seat and is_throw_opening(p))
+    point = next(p for p in public_decision_points(POT_LIMIT_26) if p.player == seat and is_throw_opening(p))
     keys = []
     for hole, thrown, board in shape_of(point):
         for drawn in hole:
@@ -314,7 +316,7 @@ def test_own_reach_equals_the_brute_force_walk(seat):
     for key in keys:
         expected = brute_force_own_reach(table, key)
         assert reach[table.row_of(key)] == pytest.approx(expected, rel=1e-12, abs=0.0), str(key)
-    built = layout()
+    built = layout(POT_LIMIT_26)
     for p, point in enumerate(built.points):
         rows = slice(built.row_offset[p], built.row_offset[p + 1])
         if point.player != seat:
@@ -352,7 +354,7 @@ def test_own_reach_refuses_a_listed_table_and_a_bad_seat():
 
 def columns_of(seat: int) -> np.ndarray:
     """Every column of `seat`'s rows, as a boolean mask over the flat arrays."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     mask = np.zeros(built.column_offset[-1], dtype=bool)
     for p, point in enumerate(built.points):
         if point.player == seat:
@@ -362,14 +364,14 @@ def columns_of(seat: int) -> np.ndarray:
 def test_a_new_average_is_empty_and_plays_uniform():
     acc = ExactAverage()
     assert acc.name == "exact" and acc.last == [0, 0]
-    assert acc.sums.dtype == np.float64 and acc.sums.shape == (layout().column_offset[-1],)
+    assert acc.sums.dtype == np.float64 and acc.sums.shape == (layout(POT_LIMIT_26).column_offset[-1],)
     assert not acc.sums.any()
     frozen = acc.frozen(iteration=0, seed=0)
     assert frozen.info == StrategyInfo(rule="deep", column="exact", iteration=0, seed=0, workers=0)
     np.testing.assert_array_equal(frozen.probabilities, uniform_strategy().probabilities)
 
 def test_accumulate_adds_t_times_reach_times_sigma_for_one_seat_only():
-    widths = PackedTable.whole_game().widths()
+    widths = PackedTable.whole_game(POT_LIMIT_26).widths()
     first, second = random_table(3), random_table(4)
     acc = ExactAverage()
     acc(first, 1, 1)
@@ -456,7 +458,7 @@ def test_the_sums_accumulated_in_an_oracle_run_equal_a_replay_from_its_models():
             kept[run.t] = tuple(run.nets)
     assert acc.last == [3, 3] and acc.sums.any()
     replay = ExactAverage()
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     for t in (1, 2, 3):
         learner.write(table, kept[t - 1])
         replay(table, t, 1)

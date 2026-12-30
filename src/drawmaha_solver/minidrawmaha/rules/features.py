@@ -34,6 +34,14 @@ index uses forward.
 output column means one thing at every spot. A ledger's columns are 2, 3 or 4
 of them: `legal_gather()` says which, per public point.
 
+**The game is an argument.** The public half is built from one game's public
+points, so `public_features`, `legal_gather` and `layout` take a
+`GameSettings` and are cached per game; the chips are scaled by that game's
+stack. The widths are not an argument: `LINE_SLOTS` is the 26-chip game's
+longest line, and a game with a longer one is refused by `public_row`, not
+encoded wrongly. Widening the encoder is a change to the net's input and
+belongs with the net.
+
 Nothing here imports torch: the encoder is NumPy, the default suite runs
 without the optional `deep` extra, and a net is somebody else's module.
 """
@@ -55,13 +63,13 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     BETTING_ACTIONS,
     DRAW_ACTIONS,
     N_ROUNDS,
-    STACK,
     THROW_CAP,
     Action,
     DrawSignal,
     InfoSet,
     chip_state,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 
 # ---------------------------------------------------------------------------
 # The widths
@@ -75,7 +83,8 @@ PRIVATE_WIDTH = 4 * CARD_GROUP  # 92
 # Per seat: has not drawn yet, then one state per throw count 0..THROW_CAP.
 _DRAW_STATES = THROW_CAP + 2  # 3
 DRAW_WIDTH = 2 * _DRAW_STATES  # 6
-# The longest betting line is five actions — check, bet, raise, raise (the
+# At 26 chips (`settings.POT_LIMIT_26`, the game the net was built for)
+# the longest betting line is five actions — check, bet, raise, raise (the
 # all-in), call — which the stack fixes, not a raise cap. Each pot-sized bet
 # or raise puts the actor's own in-round commitment at 2, then 8, then what
 # would be 26; with 25 behind the ante the third truncates to the shove and
@@ -141,8 +150,13 @@ def public_row(
     betting: tuple[tuple[Action, ...], ...],
     player: int,
     is_draw: bool,
+    settings: GameSettings,
 ) -> np.ndarray:
     """A public point's 44 floats: draw signals, betting slots, chips, seat, stage.
+
+    `settings` is the game the point belongs to: the chips are replayed under
+    its ante and stack and divided by its stack, so a pot is the same
+    fraction of a stack in every game.
 
     Draw signals: per seat, one-hot over {not drawn yet, then one state per
     throw count up to `THROW_CAP`}. Betting: per round, `LINE_SLOTS` slots,
@@ -174,11 +188,11 @@ def public_row(
         for slot, action in enumerate(line):
             row[at + (round_index * LINE_SLOTS + slot) * _BETTING_ACTIONS + int(action)] = 1.0
     at += BETTING_WIDTH
-    chips = chip_state(betting)
+    chips = chip_state(betting, settings)
     row[at : at + CHIP_WIDTH] = (
-        chips.pot / STACK,
-        chips.behind[0] / STACK,
-        chips.behind[1] / STACK,
+        chips.pot / settings.stack,
+        chips.behind[0] / settings.stack,
+        chips.behind[1] / settings.stack,
     )
     at += CHIP_WIDTH
     row[at + player] = 1.0
@@ -190,9 +204,9 @@ def public_row(
     return row
 
 @cache
-def public_features() -> np.ndarray:
-    """Every public decision point as a row, in walk order; read-only, built once."""
-    points = public_decision_points()
+def public_features(settings: GameSettings) -> np.ndarray:
+    """Every public decision point of `settings`'s game as a row, in walk order; read-only, built once per game."""
+    points = public_decision_points(settings)
     table = np.empty((len(points), PUBLIC_WIDTH), dtype=np.float32)
     for index, point in enumerate(points):
         table[index] = public_row(
@@ -200,6 +214,7 @@ def public_features() -> np.ndarray:
             betting=point.betting,
             player=point.player,
             is_draw=point.is_draw_decision,
+            settings=settings,
         )
     table.setflags(write=False)
     return table
@@ -209,9 +224,9 @@ def public_features() -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 @cache
-def legal_gather() -> np.ndarray:
-    """Per public point, the head column of each ledger column, −1 past the ledger's width."""
-    points = public_decision_points()
+def legal_gather(settings: GameSettings) -> np.ndarray:
+    """Per public point of `settings`'s game, the head column of each ledger column, −1 past the ledger's width."""
+    points = public_decision_points(settings)
     gather = np.full((len(points), MAX_WIDTH), NO_ACTION, dtype=np.int8)
     for index, point in enumerate(points):
         for column, action in enumerate(point.actions):
@@ -233,6 +248,7 @@ def encode(key: InfoSet) -> np.ndarray:
                 betting=key.betting,
                 player=key.player,
                 is_draw=key.is_draw_decision(),
+                settings=key.settings,
             ),
         ]
     )
@@ -300,9 +316,9 @@ class Layout:
         return np.concatenate([private, self.public[point]], axis=1)
 
 @cache
-def layout() -> Layout:
-    """The whole game's layout, built once from the enumerator's two halves."""
-    points = public_decision_points()
+def layout(settings: GameSettings) -> Layout:
+    """The whole layout of `settings`'s game, built once per game from the enumerator's two halves."""
+    points = public_decision_points(settings)
     shapes = sorted({(point.board_cards, point.discards) for point in points})
     tables = {shape: private_features(board_cards=shape[0], discards=shape[1]) for shape in shapes}
     private = np.concatenate([tables[shape] for shape in shapes])
@@ -325,5 +341,5 @@ def layout() -> Layout:
             [shape_start[(point.board_cards, point.discards)] for point in points], dtype=np.int64
         ),
         private=private,
-        public=public_features(),
+        public=public_features(settings),
     )

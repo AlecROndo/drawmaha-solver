@@ -46,6 +46,7 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (
 )
 from drawmaha_solver.minidrawmaha.rules.features import MAX_WIDTH, layout
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.answer.strategy import (
     FrozenStrategy,
@@ -63,19 +64,20 @@ def key_on(point: PublicPoint, private) -> InfoSet:
     return InfoSet(
         player=point.player, hole=hole, discarded=thrown, board=board,
         draws=point.draws, betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 def some_keys() -> list[InfoSet]:
     """Two keys on every public point: the first and the middle private key."""
     keys = []
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         shape = private_keys(board_cards=point.board_cards, discards=point.discards)
         keys += [key_on(point, shape[0]), key_on(point, shape[len(shape) // 2])]
     return keys
 
 def random_strategy(seed: int) -> FrozenStrategy:
     """Positive random sums at every column, normalised: no row uniform by accident."""
-    widths = PackedTable.whole_game().widths()
+    widths = PackedTable.whole_game(POT_LIMIT_26).widths()
     sums = np.random.default_rng(seed).uniform(0.05, 1.0, int(widths.sum()))
     info = StrategyInfo(rule="test", column="linear", iteration=1, seed=seed, workers=1)
     return FrozenStrategy(average_rows(sums, widths), widths, info)
@@ -88,7 +90,7 @@ def is_first_action(point: PublicPoint) -> bool:
 # ---------------------------------------------------------------------------
 
 def test_targets_are_distributions_everywhere():
-    built = layout()
+    built = layout(POT_LIMIT_26)
     widths = np.repeat(built.width, np.diff(built.row_offset))
     uniform = teacher_targets(uniform_strategy())
     assert uniform.shape == (len(widths), MAX_WIDTH) and uniform.dtype == np.float32
@@ -98,7 +100,7 @@ def test_targets_are_distributions_everywhere():
     teacher = random_strategy(3)
     targets = teacher_targets(teacher)
     np.testing.assert_allclose(targets.sum(axis=1), 1.0, atol=2e-6)
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     for key in some_keys():
         row, width = table.row_of(key), len(key.legal_actions())
         np.testing.assert_array_equal(targets[row, :width], teacher[key])
@@ -120,7 +122,7 @@ def physical_pictures(*, board_cards: int, discards: int) -> int:
 
 def test_multiplicity_sums_to_the_physical_pictures_per_shape():
     multiplicity = deal_multiplicity()
-    built = layout()
+    built = layout(POT_LIMIT_26)
     assert multiplicity.shape == (built.row_offset[-1],) and multiplicity.dtype == np.int64
     assert set(np.unique(multiplicity)) <= {1, 2, 3, 6}
     seen = set()
@@ -140,7 +142,7 @@ def test_multiplicity_sums_to_the_physical_pictures_per_shape():
 def test_row_weights_are_zero_exactly_where_the_teacher_never_arrives():
     teacher = random_strategy(5)
     weights = row_weights(teacher)
-    built = layout()
+    built = layout(POT_LIMIT_26)
     assert weights.shape == (built.row_offset[-1],) and weights.dtype == np.float64
     assert weights.sum() == pytest.approx(1.0, abs=1e-12)
     assert (weights >= 0.0).all()
@@ -157,7 +159,7 @@ def test_row_weights_are_zero_exactly_where_the_teacher_never_arrives():
     assert len(ratios) > 1000 and np.allclose(ratios, ratios[0], rtol=1e-12)
     # Reach, not the strategy at the row itself, is what the weight carries:
     # the weight equals own reach × multiplicity, normalised, for both seats.
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     regret = table.cumulative_regret
     sigma = teacher.probabilities.astype(np.float64)
     # Regret matching over a row's probabilities plays those probabilities.
@@ -172,7 +174,7 @@ def test_a_row_behind_a_zeroed_action_gets_no_weight():
     # Zero one action at seat 0's first decision for one key; the row behind
     # that action one decision later (same hole, same board, one predecessor)
     # must weigh nothing while its neighbours still weigh something.
-    built = layout()
+    built = layout(POT_LIMIT_26)
     first = next(p for p, point in enumerate(built.points) if is_first_action(point) and point.player == 0)
     later = next(
         p for p, pred in enumerate(predecessors())
@@ -183,7 +185,7 @@ def test_a_row_behind_a_zeroed_action_gets_no_weight():
     position = 7
     start = built.column_offset[first] + position * built.width[first]
     sums[start + column] = 0.0
-    widths = PackedTable.whole_game().widths()
+    widths = PackedTable.whole_game(POT_LIMIT_26).widths()
     info = StrategyInfo(rule="test", column="linear", iteration=1, seed=0, workers=1)
     weights = row_weights(FrozenStrategy(average_rows(sums, widths), widths, info))
     rows = built.row_offset[later] + np.arange(built.row_offset[later + 1] - built.row_offset[later])

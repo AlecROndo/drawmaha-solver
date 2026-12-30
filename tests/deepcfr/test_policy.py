@@ -31,6 +31,7 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (  # noqa: E402
 )
 from drawmaha_solver.minidrawmaha.rules.features import encode  # noqa: E402
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable  # noqa: E402
 from drawmaha_solver.minidrawmaha.answer.strategy import StrategyInfo  # noqa: E402
 
@@ -39,7 +40,7 @@ TINY = FitConfig(width=16, depth=2, steps=40, batch=64, threads=2)
 def some_keys() -> list[InfoSet]:
     """Two keys on every public point: both seats, every width (restated from test_train)."""
     keys = []
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         shape = private_keys(board_cards=point.board_cards, discards=point.discards)
         for hole, thrown, board in (shape[0], shape[len(shape) // 2]):
             keys.append(
@@ -50,6 +51,7 @@ def some_keys() -> list[InfoSet]:
                     board=board,
                     draws=point.draws,
                     betting=point.betting,
+                    settings=POT_LIMIT_26,
                 )
             )
     return keys
@@ -99,7 +101,7 @@ def test_policy_strategy_is_a_distribution_and_matches_the_net_key_by_key():
     net = fit_policy(rows, t, targets, seed=9, iteration=1, config=TINY)
     frozen = policy_strategy(net, iteration=1, seed=9)
     assert frozen.info == StrategyInfo(rule="deep", column="pi", iteration=1, seed=9, workers=0)
-    assert len(frozen) == len(PackedTable.whole_game())
+    assert len(frozen) == len(PackedTable.whole_game(POT_LIMIT_26))
     for key in some_keys():
         np.testing.assert_allclose(frozen[key], expected_row(net, key), atol=1e-6)
     # Every head output pushed far below zero: a distribution still, uniform everywhere.
@@ -115,7 +117,7 @@ def test_the_fit_lands_on_the_t_weighted_mean_at_a_repeated_key():
     # Three snapshots of σ at one 3-wide key, weights 1, 2, 3: the regression's
     # minimiser is their t-weighted mean, (0.47, 0.53, 0), with no row holding it.
     key = next(k for k in some_keys() if len(k.legal_actions()) == 3)
-    row = PackedTable.whole_game().row_of(key)
+    row = PackedTable.whole_game(POT_LIMIT_26).row_of(key)
     snapshots = [(1, (1.0, 0.0, 0.0)), (2, (0.0, 1.0, 0.0)), (3, (0.6, 0.4, 0.0))]
     rows = np.full(150, row, np.int32)
     t = np.repeat([t for t, _ in snapshots], 50).astype(np.int32)

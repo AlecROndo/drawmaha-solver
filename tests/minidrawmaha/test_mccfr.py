@@ -46,9 +46,11 @@ from drawmaha_solver.leduc.infoset_table import new_infoset_table as new_leduc_t
 from drawmaha_solver.minidrawmaha.rules.game import (
     DRAW_ACTIONS,
     Action,
+    Dealer,
     InfoSet,
     random_deal,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver import regret_rules
 from drawmaha_solver.minidrawmaha.solver.mccfr import (
     Solve,
@@ -452,7 +454,7 @@ def reference_train(solve: Solve, iterations: int) -> Solve:
     ("make", "iterations"),
     [
         (lambda: leduc_solve(3), 2_000),
-        (lambda: new_solve(0, table=LazyTable(), deal=random_deal), 50),
+        (lambda: new_solve(0, table=LazyTable(), deal=Dealer(POT_LIMIT_26)), 50),
     ],
     ids=["leduc", "minidrawmaha"],
 )
@@ -693,7 +695,7 @@ class LazyTable(dict):
 
 def test_draw_spots_bank_four_wide_regrets(spy):
     table = LazyTable()
-    solve = train(new_solve(0, table=table, deal=random_deal), 20)
+    solve = train(new_solve(0, table=table, deal=Dealer(POT_LIMIT_26)), 20)
     draws = [key for key in table if key.is_draw_decision()]
     assert draws
     assert all(table[key].n_actions == len(DRAW_ACTIONS) == 4 for key in draws)
@@ -712,7 +714,7 @@ def test_every_rule_trains_on_mini_drawmaha(rule):
     # traversal in a thousand does); the scripted tree above pins that case,
     # and the calibration run below meets it on the real game.
     table = LazyTable(extra_averages=2)
-    solve = train(new_solve(0, table=table, deal=random_deal, rule=rule, averages=BOTH_COLUMNS), 30)
+    solve = train(new_solve(0, table=table, deal=Dealer(POT_LIMIT_26), rule=rule, averages=BOTH_COLUMNS), 30)
     assert solve.iteration == 30
     assert any(ledger.extra_sums.any() for ledger in table.values())
     if rule is RegretRule.DCFR:
@@ -734,7 +736,7 @@ def test_dcfr_trains_through_the_rows_mini_drawmaha_reaches_twice(monkeypatch):
         bank_discounted(ledger, regret, t)
 
     monkeypatch.setitem(regret_rules.RULES, RegretRule.DCFR, recording)
-    solve = train(new_solve(0, table=LazyTable(), deal=random_deal, rule="dcfr"), 3_000)
+    solve = train(new_solve(0, table=LazyTable(), deal=Dealer(POT_LIMIT_26), rule="dcfr"), 3_000)
     # A row belongs to one seat and is banked only in that seat's traversal,
     # so a (row, iteration) pair seen twice is a repeat within one traversal.
     pairs = [(id(ledger), t) for ledger, t in banked]
@@ -746,7 +748,7 @@ def test_mini_drawmahas_root_is_dealt_by_the_deck_first():
     # `random_deal` hands back a state with no board card: the walk's first act
     # is a chance sample, so the first key it reaches already holds one card.
     table = LazyTable()
-    train(new_solve(0, table=table, deal=random_deal), 1)
+    train(new_solve(0, table=table, deal=Dealer(POT_LIMIT_26)), 1)
     assert all(len(key.board) >= 1 for key in table)
 
 def test_mini_drawmahas_deck_deals_one_probability_per_public_point():
@@ -758,7 +760,7 @@ def test_mini_drawmahas_deck_deals_one_probability_per_public_point():
     rng = np.random.default_rng(0)
     lines = set()
     for _ in range(200):
-        state, line = random_deal(rng), []
+        state, line = random_deal(rng, POT_LIMIT_26), []
         while not state.is_terminal():
             if state.is_chance_node():
                 outcomes = state.chance_outcomes()
@@ -778,7 +780,7 @@ def test_one_iteration_on_the_real_table():
     # The whole packed table, read row by row from its arrays: walking 6.2
     # million windows to count the touched ledgers would cost more than the
     # iteration.
-    table = train(new_solve(0), 1).table
+    table = train(new_solve(0, deal=Dealer(POT_LIMIT_26)), 1).table
     starts = np.cumsum(table.widths()) - table.widths()
     touched = np.abs(table.strategy_sum) + np.abs(table.cumulative_regret)
     changed = np.count_nonzero(np.add.reduceat(touched, starts))

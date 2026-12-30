@@ -27,7 +27,13 @@ P0 and 3,113,420 for P1.** Keeping the board order is what doubles the
 round-2 half: a key that sorted the board held 3,142,290, and merged two
 histories the player can tell apart (see `game.canonical_picture`).
 
-Every count here is the game at `THROW_CAP = 1`. The cap is the dominant term
+Every count here is `settings.POT_LIMIT_26`, the 26-chip game, and every
+function below takes the game as a required `GameSettings`: the private keys
+are the same in every game (they are cards), the public points are not (a
+shorter stack ends the raise war sooner, so it has fewer of them), and the
+functions that return public points are cached per game.
+
+Every count here is also the game at `THROW_CAP = 1`. The cap is the dominant term
 and it pulls twice — it sets the draw's ledger width AND how many draw points
 P1 has, since P0's count is public by then — so at a cap of two the same
 factorisation reported 288 public points and 23,706,960 ledgers, 2.37x over
@@ -77,6 +83,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     canonical_picture,
 )
 from drawmaha_solver.minidrawmaha.rules.hands import HOLE_CARDS
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 
 # The root chance event, which `MiniState` deliberately leaves outside the state
 # machine: C(15,3) hands for P0 and C(12,3) for P1. It is not a node anybody
@@ -150,8 +157,12 @@ def merged(seen: PublicPoint, arriving: PublicPoint) -> PublicPoint:
     return replace(seen, concrete_nodes=seen.concrete_nodes + arriving.concrete_nodes)
 
 @cache
-def public_tree() -> tuple[PublicPoint, ...]:
-    """Every public node of mini-drawmaha: 141 decisions, 36 chances, 178 terminals.
+def public_tree(settings: GameSettings) -> tuple[PublicPoint, ...]:
+    """Every public node of `settings`'s game: at 26 chips, 141 decisions, 36 chances, 178 terminals.
+
+    Cached per game: the settings are the cache key, so two games built in
+    one process each keep their own tree and neither can be handed the
+    other's.
 
     Walked from a representative deal rather than derived, so that the betting
     rules, the draw's four actions and the action-dependent chance branch are
@@ -173,7 +184,7 @@ def public_tree() -> tuple[PublicPoint, ...]:
     """
     # Any deal walks the same tree; the lowest six cards make the trace in a
     # failure message easy to read against `cards.py`'s deck order.
-    root = MiniState(holes=(DECK[0:3], DECK[3:6]))
+    root = MiniState(holes=(DECK[0:3], DECK[3:6]), settings=settings)
     found: dict[tuple, PublicPoint] = {}
 
     def visit(state: MiniState, concrete: int) -> None:
@@ -207,14 +218,14 @@ def public_tree() -> tuple[PublicPoint, ...]:
     return tuple(found.values())
 
 @cache
-def public_decision_points() -> tuple[PublicPoint, ...]:
-    """The 141 public points a ledger can stand on, in walk order.
+def public_decision_points(settings: GameSettings) -> tuple[PublicPoint, ...]:
+    """The public points of `settings`'s game a ledger can stand on, in walk order: 141 at 26 chips.
 
     Chance and terminal nodes are dropped here rather than never built: the
     census reports all three counts, and a terminal that the walk stopped
     calling terminal is the kind of rules change this file exists to notice.
     """
-    return tuple(point for point in public_tree() if point.kind is NodeKind.DECISION)
+    return tuple(point for point in public_tree(settings) if point.kind is NodeKind.DECISION)
 
 # ---------------------------------------------------------------------------
 # The private keys
@@ -263,8 +274,10 @@ def private_keys(*, board_cards: int, discards: int) -> tuple[PrivateKey, ...]:
 # The one enumerator
 # ---------------------------------------------------------------------------
 
-def all_infosets() -> Iterator[InfoSet]:
-    """Every infoset in mini-drawmaha, each exactly once. 6,220,050 of them.
+def all_infosets(settings: GameSettings) -> Iterator[InfoSet]:
+    """Every infoset of `settings`'s game, each exactly once: 6,220,050 at 26 chips.
+
+    Each key carries the settings it was enumerated for.
 
     A generator, and the only walk: `scripts/minidrawmaha/generate_census.py`
     counts what it yields and `infoset_table.py` allocates one ledger per key
@@ -273,7 +286,7 @@ def all_infosets() -> Iterator[InfoSet]:
     hold the two building blocks above instead if all you want is a count or a
     slice, since a count is a sum of products over them and needs no walk.
     """
-    for point in public_decision_points():
+    for point in public_decision_points(settings):
         for hole, thrown, board in private_keys(
             board_cards=point.board_cards, discards=point.discards
         ):
@@ -284,4 +297,5 @@ def all_infosets() -> Iterator[InfoSet]:
                 board=board,
                 draws=point.draws,
                 betting=point.betting,
+                settings=settings,
             )

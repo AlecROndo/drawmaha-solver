@@ -49,6 +49,7 @@ from multiprocessing.process import BaseProcess
 import numpy as np
 
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
     SEATS,
     Flat,
@@ -110,6 +111,10 @@ class _WorkerSpec:
     seed: int
     averages: tuple[Average, ...]
     deal: RootSampler
+    # The game the worker lays its own index out for. Sent rather than left
+    # to the worker, which is a fresh process with nothing to remember it by.
+    # None only for a listed table that names no game (it holds no keys).
+    settings: GameSettings | None
     keys: tuple[InfoSet, ...] | None  # None: the whole game
     table: tuple[_SharedArray, ...]  # in `_SLOTS` order
     control: _SharedArray
@@ -323,6 +328,7 @@ class ParallelLockstep:
             seed=self.solve.seed,
             averages=self.solve.averages,
             deal=self.solve.deal,
+            settings=self.solve.table.settings,
             keys=self._keys,
             table=self._shared_table,
             control=self._shared_control,
@@ -452,15 +458,16 @@ class ParallelLockstep:
 # The table a run's keys describe
 # ---------------------------------------------------------------------------
 
-def packed_table_for(keys: Sequence[InfoSet] | None, *, extra_averages: int) -> PackedTable:
-    """A fresh packed table over `keys`, or over the whole game when `keys` is None.
+def packed_table_for(
+    keys: Sequence[InfoSet] | None, settings: GameSettings | None, *, extra_averages: int
+) -> PackedTable:
+    """A fresh packed table of `settings`'s game over `keys`, or over the whole game when `keys` is None.
 
-    The one place that convention lives: a run's driver allocates its table
-    with it and every worker rebuilds the same index with it.
+    A run's driver allocates its table with it and every worker rebuilds the
+    same index with it, from the settings the driver sent
+    (`PackedTable.for_game`, which refuses keys of another game).
     """
-    if keys is None:
-        return PackedTable.whole_game(extra_averages=extra_averages)
-    return PackedTable.listed(keys, extra_averages=extra_averages)
+    return PackedTable.for_game(settings, keys, extra_averages=extra_averages)
 
 # ---------------------------------------------------------------------------
 # The worker process
@@ -475,7 +482,7 @@ def _worker_main(spec: _WorkerSpec, go, done, reports) -> None:
     table = control = scratch = None
     try:
         extra_rows = len(spec.averages)
-        template = packed_table_for(spec.keys, extra_averages=extra_rows)
+        template = packed_table_for(spec.keys, spec.settings, extra_averages=extra_rows)
         arrays = {
             slot: _attached(shared, blocks) for slot, shared in zip(_SLOTS, spec.table, strict=True)
         }

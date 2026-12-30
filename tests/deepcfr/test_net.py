@@ -39,6 +39,7 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (  # noqa: E402
 )
 from drawmaha_solver.minidrawmaha.rules.features import encode, layout  # noqa: E402
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 # ---------------------------------------------------------------------------
 # The shape
@@ -106,8 +107,8 @@ def test_predict_by_point_matches_encode_key_by_key():
     # Two keys on every public point: the first and the middle of its shape
     # (restated from test_policy.py: test modules never import one another).
     net = Net(width=16, depth=2)
-    built = layout()
-    points = public_decision_points()
+    built = layout(POT_LIMIT_26)
+    points = public_decision_points(POT_LIMIT_26)
     yielded = list(predict_by_point(net))
     assert [p for p, _ in yielded] == list(range(len(points)))
     for p, outputs in yielded:
@@ -120,6 +121,7 @@ def test_predict_by_point_matches_encode_key_by_key():
             key = InfoSet(
                 player=point.player, hole=hole, discarded=thrown, board=board,
                 draws=point.draws, betting=point.betting,
+                settings=POT_LIMIT_26,
             )
             expected = predict(net, encode(key)[None])[0][[int(a) for a in key.legal_actions()]]
             # A one-row and a batched matmul round differently in the last

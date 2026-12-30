@@ -28,7 +28,8 @@ from drawmaha_solver.deepcfr.collect import Collector
 from drawmaha_solver.leduc.exploitability import exploitability, expected_value
 from drawmaha_solver.leduc.game import DEALS, LeducState
 from drawmaha_solver.leduc.infoset_table import new_infoset_table as new_leduc_table
-from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Dealer, random_deal
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, new_baseline
 from drawmaha_solver.minidrawmaha.solver.lockstep import apply, new_lockstep, stream, train_lockstep, walk
 from drawmaha_solver.minidrawmaha.solver.mccfr import new_solve, train, traverse
@@ -95,17 +96,17 @@ def root_values(table, *, baseline, seeds: range, update: bool) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def test_a_baseline_of_zeros_is_todays_walk_byte_for_byte():
-    plain, zeroed = PackedTable.whole_game(), PackedTable.whole_game()
+    plain, zeroed = PackedTable.whole_game(POT_LIMIT_26), PackedTable.whole_game(POT_LIMIT_26)
     rng = np.random.default_rng(5)
     plain.cumulative_regret[:] = rng.standard_normal(plain.cumulative_regret.size)
     zeroed.cumulative_regret[:] = plain.cumulative_regret
     baseline = new_baseline("both", zeroed)
     for seed in range(6):
         for traverser in (0, 1):
-            first = traverse(random_deal(np.random.default_rng(seed)), plain, traverser, np.random.default_rng(seed), 3)
+            first = traverse(random_deal(np.random.default_rng(seed), POT_LIMIT_26), plain, traverser, np.random.default_rng(seed), 3)
             records: list[tuple[int, float]] = []
             second = traverse(
-                random_deal(np.random.default_rng(seed)), zeroed, traverser, np.random.default_rng(seed), 3,
+                random_deal(np.random.default_rng(seed), POT_LIMIT_26), zeroed, traverser, np.random.default_rng(seed), 3,
                 baseline=baseline, records=records,
             )
             assert first == second
@@ -144,22 +145,22 @@ def test_on_minidrawmaha_a_warmed_store_leaves_the_mean_of_either_traversers_val
     (the `class` part of `both` pools the two seats' samples at a chance
     position; the identity holds for any b, that one included).
     """
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(7).standard_normal(table.cumulative_regret.size)
     for scheme in ("both", "hero"):
         baseline = new_baseline(scheme, table, alpha=None)
         for k in range(150):
             for seat in (0, 1):
-                baseline.update(walk(table, random_deal, 21, 1, seat, k, (), baseline=baseline).baseline)
+                baseline.update(walk(table, Dealer(POT_LIMIT_26), 21, 1, seat, k, (), baseline=baseline).baseline)
         assert baseline.values.any()
         for traverser in (0, 1):
             differences = []
             for seed in range(500):
                 plain = traverse(
-                    random_deal(np.random.default_rng(seed)), table, traverser, np.random.default_rng(seed), 1, bank=no_bank
+                    random_deal(np.random.default_rng(seed), POT_LIMIT_26), table, traverser, np.random.default_rng(seed), 1, bank=no_bank
                 )
                 corrected = traverse(
-                    random_deal(np.random.default_rng(seed)), table, traverser, np.random.default_rng(seed), 1, bank=no_bank,
+                    random_deal(np.random.default_rng(seed), POT_LIMIT_26), table, traverser, np.random.default_rng(seed), 1, bank=no_bank,
                     baseline=baseline, records=[],
                 )
                 differences.append(corrected - plain)
@@ -184,10 +185,10 @@ def test_a_serial_solve_with_a_baseline_converges_on_leduc():
 # ---------------------------------------------------------------------------
 
 def test_a_lockstep_walk_records_its_baseline_samples_and_apply_folds_them_in_worker_order():
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(1).standard_normal(table.cumulative_regret.size)
     baseline = new_baseline("row", table)
-    recorded = [walk(table, random_deal, 0, 1, 0, worker, (), baseline=baseline) for worker in range(3)]
+    recorded = [walk(table, Dealer(POT_LIMIT_26), 0, 1, 0, worker, (), baseline=baseline) for worker in range(3)]
     assert all(r.baseline for r in recorded)
     assert not baseline.values.any(), "a walk writes nothing"
     expected = new_baseline("row", table)
@@ -197,7 +198,7 @@ def test_a_lockstep_walk_records_its_baseline_samples_and_apply_folds_them_in_wo
     assert baseline.values.any()
 
 def test_train_lockstep_carries_the_runs_baseline():
-    solve = new_lockstep(0, workers=2, baseline="class")
+    solve = new_lockstep(0, workers=2, baseline="class", deal=Dealer(POT_LIMIT_26))
     assert solve.baseline is not None and solve.baseline.scheme == "class"
     train_lockstep(solve, 1)
     assert solve.baseline.values.any()
@@ -248,10 +249,10 @@ def test_a_pooled_store_records_seat_ones_samples_negated_so_both_seats_agree_in
     """`row`, `class` and `both` key a node without the traverser, so both seats' walks land on the same
     positions. A value there means chips to seat 0: seat 1's samples are negated going in and the
     read is negated coming out, or the two seats' opposite-sign samples would pull the store to zero."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     baseline = new_baseline("class", table)
     assert baseline.pooled is True
-    root = random_deal(np.random.default_rng(3))
+    root = random_deal(np.random.default_rng(3), POT_LIMIT_26)
     # σ frozen throughout (`no_bank`), so every traversal below plays the same strategy.
     records_0: list[tuple[int, float]] = []
     traverse(root, table, 0, np.random.default_rng(3), 1, bank=no_bank, baseline=baseline, records=records_0)
@@ -275,11 +276,11 @@ def test_a_pooled_store_records_seat_ones_samples_negated_so_both_seats_agree_in
     assert any(v == pytest.approx(value_seen_by_seat_1) for _, v in records_h)
 
 def test_a_pooled_store_reads_back_negated_for_seat_one():
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(1).standard_normal(table.cumulative_regret.size)
     baseline = new_baseline("class", table)
     baseline.values[:] = 2.0  # every position says "seat 0 expects +2 chips"
-    root = random_deal(np.random.default_rng(4))
+    root = random_deal(np.random.default_rng(4), POT_LIMIT_26)
     plain_1 = traverse(root, table, 1, np.random.default_rng(4), 1, bank=no_bank)
     corrected_1 = traverse(root, table, 1, np.random.default_rng(4), 1, bank=no_bank, baseline=baseline, records=[])
     # A constant store leaves the value unchanged (Σ q·b − b_picked = 0) whichever sign it is read with:

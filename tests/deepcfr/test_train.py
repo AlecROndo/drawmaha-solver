@@ -57,7 +57,8 @@ from drawmaha_solver.deepcfr.train import (
 )
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_decision_points
 from drawmaha_solver.minidrawmaha.rules.features import layout
-from drawmaha_solver.minidrawmaha.rules.game import Action, InfoSet, chip_state, random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Action, Dealer, InfoSet, chip_state
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
     SEATS,
     apply_arrays,
@@ -351,10 +352,10 @@ def lcfr_rounded(seed: int, walks: int, iterations: int):
     applies to every sample on its way into the memory. Yields the table
     after each iteration.
     """
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     for t in range(1, iterations + 1):
         for seat in SEATS:
-            flats = [flatten(walk(table, random_deal, seed, t, seat, k, ()), 0) for k in range(walks)]
+            flats = [flatten(walk(table, Dealer(POT_LIMIT_26), seed, t, seat, k, ()), 0) for k in range(walks)]
             flats = [
                 replace(f, regret_values=f.regret_values.astype(np.float32).astype(np.float64))
                 for f in flats
@@ -364,7 +365,7 @@ def lcfr_rounded(seed: int, walks: int, iterations: int):
 
 def lcfr_exact(seed: int, walks: int, iterations: int):
     """The untouched reference: `train_lockstep` with K workers under the LCFR rule."""
-    solve = new_lockstep(seed, workers=walks, rule="lcfr")
+    solve = new_lockstep(seed, workers=walks, rule="lcfr", deal=Dealer(POT_LIMIT_26))
     for _ in range(iterations):
         yield train_lockstep(solve, 1).table
 
@@ -405,17 +406,17 @@ def test_the_oracle_loop_equals_train_lockstep_to_float32_precision():
         assert not np.array_equal(deep.cumulative_regret, exact)
 
 def test_the_uniform_column_leaves_the_walks_regrets_untouched():
-    table = PackedTable.whole_game(extra_averages=1)
+    table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
     table.cumulative_regret[:] = np.random.default_rng(1).standard_normal(table.cumulative_regret.size)
     for k in range(20):
-        bare = walk(table, random_deal, 5, 2, k % 2, k, ())
-        asked = walk(table, random_deal, 5, 2, k % 2, k, (Average.UNIFORM,))
+        bare = walk(table, Dealer(POT_LIMIT_26), 5, 2, k % 2, k, ())
+        asked = walk(table, Dealer(POT_LIMIT_26), 5, 2, k % 2, k, (Average.UNIFORM,))
         assert [(key, slot, r.tobytes()) for key, slot, r in bare.regret] == [
             (key, slot, r.tobytes()) for key, slot, r in asked.regret
         ]
 
 def test_the_oracle_writes_into_the_table_it_is_handed_and_never_rebinds_it():
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     before = table.cumulative_regret
     before[:] = 7.0
     OracleLearner().write(table, (None, None))
@@ -442,7 +443,7 @@ def test_an_oracle_model_saved_without_a_weight_loads_with_ones(tmp_path):
     assert back.weight.dtype == np.float32 and back.weight.tolist() == [1.0] * 4
 
 def oracle_table(*models: OracleModel) -> np.ndarray:
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     OracleLearner().write(table, models)
     return table.cumulative_regret
 
@@ -474,7 +475,7 @@ def test_the_oracle_keeps_each_weight_on_its_own_row_across_widths():
     # from the rows offered weight-many times. Exact as above: 0 + r + r + r
     # and 3r are each one rounding of the same real number.
     rows = np.array([first_row_at(((),)), first_row_at(((Action.POT, Action.POT),))], dtype=np.int32)
-    widths = layout().width[layout().locate_rows(rows.astype(np.int64))[0]]
+    widths = layout(POT_LIMIT_26).width[layout(POT_LIMIT_26).locate_rows(rows.astype(np.int64))[0]]
     assert widths.tolist() == [2, 3]
     t = np.array([3, 3], dtype=np.int32)
     r = np.array([[0.5, -0.25, 0.0, 0.0], [-0.75, 0.375, 0.125, 0.0]], dtype=np.float32)
@@ -520,7 +521,7 @@ def same_run(first: DeepRun, second: DeepRun) -> bool:
 
 def written_by(run: DeepRun) -> np.ndarray:
     """The regret slots the oracle writes for the run's nets, on a fresh whole-game table."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     OracleLearner().write(table, run.nets)
     return table.cumulative_regret
 
@@ -701,7 +702,7 @@ def test_the_resume_file_is_rewritten_on_the_clock_and_at_the_end_only_once(tmp_
 
 def round_two_rows(seat: int, count: int = 3) -> np.ndarray:
     """The first `count` rows of `seat`'s first round-2 point: real rows of the right seat, cheap to boost."""
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     offsets = row_offsets()
     p = next(i for i, point in enumerate(points) if point.player == seat and point.board_cards == 2)
     return np.arange(offsets[p], offsets[p] + count)
@@ -921,7 +922,7 @@ def test_two_boosted_iterations_on_the_whole_game_record_their_cost(tmp_path):
 def some_keys() -> list[InfoSet]:
     """Two keys on every public point: both seats, every width, without walking the enumeration."""
     keys = []
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         shape = private_keys(board_cards=point.board_cards, discards=point.discards)
         for hole, thrown, board in (shape[0], shape[len(shape) // 2]):
             keys.append(
@@ -932,12 +933,13 @@ def some_keys() -> list[InfoSet]:
                     board=board,
                     draws=point.draws,
                     betting=point.betting,
+                    settings=POT_LIMIT_26,
                 )
             )
     return keys
 
 def test_current_iterate_is_regret_matching_row_by_row():
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     keys = some_keys()
     rng = np.random.default_rng(2)
     for index, key in enumerate(keys):
@@ -1208,12 +1210,12 @@ SPOTS = {
 def first_row_at(betting) -> int:
     # Several points can share a closed betting line (each seat's throw, say);
     # the pot is the line's, so any of them serves. The first is taken.
-    built = layout()
+    built = layout(POT_LIMIT_26)
     index = next(i for i, point in enumerate(built.points) if point.betting == betting)
     return int(built.row_offset[index])
 
 def first_row_point(betting) -> int:
-    return next(i for i, point in enumerate(layout().points) if point.betting == betting)
+    return next(i for i, point in enumerate(layout(POT_LIMIT_26).points) if point.betting == betting)
 
 def test_the_game_reaches_seven_pots_and_spot_pots_reads_them_from_the_betting():
     # The seven the `spot_pots` docstring lists, re-derived here from the
@@ -1226,15 +1228,15 @@ def test_the_game_reaches_seven_pots_and_spot_pots_reads_them_from_the_betting()
     from drawmaha_solver.deepcfr.train import spot_pots
 
     pots = spot_pots()
-    assert pots.shape == (len(layout().points),) and not pots.flags.writeable
+    assert pots.shape == (len(layout(POT_LIMIT_26).points),) and not pots.flags.writeable
     # The independent checks: the set the ladder above derives, and two
     # spots' pots read off it by hand.
     assert sorted(set(pots.tolist())) == [2, 4, 6, 12, 18, 35, 52]
     assert pots[first_row_point(((Action.POT, Action.POT),))] == 12
     assert pots[first_row_point(((Action.POT, Action.POT, Action.POT, Action.CHECK_CALL),))] == 52
     # And the array is in the layout's point order, each entry its own line's.
-    for index, point in enumerate(layout().points):
-        assert pots[index] == chip_state(point.betting).pot
+    for index, point in enumerate(layout(POT_LIMIT_26).points):
+        assert pots[index] == chip_state(point.betting, POT_LIMIT_26).pot
 
 def test_pot_scaling_at_power_zero_is_the_identity():
     from drawmaha_solver.deepcfr.train import pot_scaled
@@ -1262,7 +1264,7 @@ def test_pot_scaling_leaves_the_strategy_regret_matching_plays_unchanged():
     from drawmaha_solver.deepcfr.train import pot_scaled
 
     rng = np.random.default_rng(3)
-    built = layout()
+    built = layout(POT_LIMIT_26)
     rows = rng.integers(0, built.row_offset[-1], size=500)
     targets = rng.normal(scale=10.0, size=(500, 4)).astype(np.float32)
     scaled = pot_scaled(rows, targets, power=0.5)

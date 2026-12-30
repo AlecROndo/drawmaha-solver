@@ -22,6 +22,8 @@ import pytest
 from drawmaha_solver.leduc.exploitability import exploitability, expected_value
 from drawmaha_solver.leduc.game import DEALS, LeducState
 from drawmaha_solver.leduc.infoset_table import new_infoset_table as new_leduc_table
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
     _Recorder,
     load_lockstep,
@@ -82,7 +84,7 @@ class GrowingTable(dict):
 
 def keys_met(seed: int, workers: int, iterations: int, rule: RegretRule) -> list:
     grown = GrowingTable(len(BOTH_COLUMNS))
-    solve = new_lockstep(seed, workers=workers, table=grown, rule=rule, averages=BOTH_COLUMNS)
+    solve = new_lockstep(seed, workers=workers, table=grown, rule=rule, averages=BOTH_COLUMNS, deal=Dealer(POT_LIMIT_26))
     train_lockstep(solve, iterations)
     return list(grown)
 
@@ -145,7 +147,7 @@ def test_asking_the_recorder_whether_it_holds_a_row_records_no_visit():
 def test_the_packed_apply_equals_the_per_ledger_apply(rule):
     seed, workers, iterations = 3, 3, 12
     keys = keys_met(seed, workers, iterations, rule)
-    run = {"workers": workers, "rule": rule, "averages": BOTH_COLUMNS}
+    run = {"deal": Dealer(POT_LIMIT_26), "workers": workers, "rule": rule, "averages": BOTH_COLUMNS}
     objects = {
         key: RegretMatcher(len(key.legal_actions()), extra_averages=2) for key in keys
     }
@@ -161,8 +163,8 @@ def test_the_packed_apply_equals_the_per_ledger_apply(rule):
 def test_more_workers_bank_more_hands_per_iteration():
     # W hands per seat per iteration: at the same t, three workers have
     # banked three walks' worth of opponent mass at the shared first spot.
-    one = new_lockstep(0, workers=1, table=GrowingTable(0))
-    three = new_lockstep(0, workers=3, table=GrowingTable(0))
+    one = new_lockstep(0, workers=1, table=GrowingTable(0), deal=Dealer(POT_LIMIT_26))
+    three = new_lockstep(0, workers=3, table=GrowingTable(0), deal=Dealer(POT_LIMIT_26))
     train_lockstep(one, 5)
     train_lockstep(three, 5)
 
@@ -177,19 +179,19 @@ def test_more_workers_bank_more_hands_per_iteration():
 
 def test_workers_must_be_a_real_int_not_a_bool():
     with pytest.raises(ValueError, match="positive int"):
-        new_lockstep(0, workers=True, table={})
+        new_lockstep(0, workers=True, table={}, deal=Dealer(POT_LIMIT_26))
 
 def test_a_numpy_int_seed_and_worker_count_are_stored_as_plain_ints():
     # The fields are typed int; a numpy int kept as given would leak into
     # anything that serialises the run, and json.dumps refuses np.int64.
-    solve = new_lockstep(np.int64(0), workers=np.int64(2), table={})
+    solve = new_lockstep(np.int64(0), workers=np.int64(2), table={}, deal=Dealer(POT_LIMIT_26))
     assert (solve.seed, solve.workers) == (0, 2)
     assert type(solve.seed) is int and type(solve.workers) is int
 
 @pytest.mark.parametrize("seed", [-1, True, 1.5])
 def test_a_seed_the_streams_cannot_take_is_refused_up_front(seed):
     with pytest.raises(ValueError, match="seed must be a non-negative int"):
-        new_lockstep(seed, workers=1, table={})
+        new_lockstep(seed, workers=1, table={}, deal=Dealer(POT_LIMIT_26))
 
 # ---------------------------------------------------------------------------
 # Checkpoints
@@ -203,6 +205,7 @@ def dcfr_run(keys, **kw):
     return new_lockstep(
         7,
         workers=2,
+        deal=Dealer(POT_LIMIT_26),
         table=PackedTable.listed(keys, extra_averages=2),
         rule="dcfr",
         averages=BOTH_COLUMNS,
@@ -226,6 +229,7 @@ def test_a_checkpoint_resumes_to_equal_an_uninterrupted_run(tmp_path, dcfr_keys)
         workers=2,
         rule="dcfr",
         averages=BOTH_COLUMNS,
+        deal=Dealer(POT_LIMIT_26),
     )
     assert resumed.iteration == 10
     train_lockstep(resumed, 10)
@@ -242,6 +246,7 @@ def test_a_resume_asked_with_a_numpy_worker_count_stores_a_plain_int(tmp_path, d
         workers=np.int64(2),
         rule="dcfr",
         averages=BOTH_COLUMNS,
+        deal=Dealer(POT_LIMIT_26),
     )
     assert type(resumed.workers) is int and resumed.workers == 2
 
@@ -256,14 +261,14 @@ def test_a_resume_asked_with_a_numpy_worker_count_stores_a_plain_int(tmp_path, d
 def test_a_checkpoint_refuses_another_run(tmp_path, dcfr_keys, change, message):
     path = tmp_path / "run.npz"
     save_lockstep(train_lockstep(dcfr_run(dcfr_keys), 3), path)
-    asked = {"workers": 2, "rule": "dcfr", "averages": BOTH_COLUMNS} | change
+    asked = {"deal": Dealer(POT_LIMIT_26), "workers": 2, "rule": "dcfr", "averages": BOTH_COLUMNS} | change
     table = PackedTable.listed(dcfr_keys, extra_averages=len(asked["averages"]))
     with pytest.raises(ValueError, match=message):
         load_lockstep(path, table=table, **asked)
     assert not table.cumulative_regret.any()
 
 def test_a_serial_checkpoint_is_not_a_lockstep_one(tmp_path):
-    serial = train(new_solve(1, table=GrowingTable(2), averages=BOTH_COLUMNS), 1)
+    serial = train(new_solve(1, table=GrowingTable(2), averages=BOTH_COLUMNS, deal=Dealer(POT_LIMIT_26)), 1)
     keys = list(serial.table)
     save_solve(serial, tmp_path / "serial.npz")
     with pytest.raises(ValueError, match="not a lockstep checkpoint"):
@@ -273,16 +278,17 @@ def test_a_serial_checkpoint_is_not_a_lockstep_one(tmp_path):
             workers=1,
             rule="vanilla",
             averages=BOTH_COLUMNS,
+            deal=Dealer(POT_LIMIT_26),
         )
 
 def test_reading_a_serial_checkpoint_as_lockstep_says_so(tmp_path):
-    save_solve(train(new_solve(1, table=GrowingTable(0)), 1), tmp_path / "serial.npz")
+    save_solve(train(new_solve(1, table=GrowingTable(0), deal=Dealer(POT_LIMIT_26)), 1), tmp_path / "serial.npz")
     with pytest.raises(ValueError, match="not a lockstep checkpoint"):
         read_lockstep(tmp_path / "serial.npz")
 
 def test_an_empty_table_is_refused_a_checkpoint(tmp_path):
     with pytest.raises(ValueError, match="nothing to checkpoint"):
-        save_lockstep(new_lockstep(0, workers=1, table={}), tmp_path / "run.npz")
+        save_lockstep(new_lockstep(0, workers=1, table={}, deal=Dealer(POT_LIMIT_26)), tmp_path / "run.npz")
     assert not list(tmp_path.iterdir())
 
 # ---------------------------------------------------------------------------

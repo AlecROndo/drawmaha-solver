@@ -14,7 +14,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from drawmaha_solver.minidrawmaha.exploitability import best_response_value
+from drawmaha_solver.minidrawmaha.exploitability import best_response_value, minidrawmaha_game
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.regret_rules import Average
 from drawmaha_solver.minidrawmaha.answer.strategy import (
     from_checkpoint,
@@ -44,7 +45,8 @@ def main() -> None:
         # Graded from the file just written, not the in-memory strategy, so
         # the number printed is the one a player loading it would get.
         frozen = load_strategy(args.output)
-        values = [best_response_value(frozen, responder=seat) for seat in (0, 1)]
+        game = minidrawmaha_game(POT_LIMIT_26)
+        values = [best_response_value(frozen, responder=seat, game=game) for seat in (0, 1)]
         print(f"BR_0 = {values[0]:+.6f}   BR_1 = {values[1]:+.6f}")
         # Exploitability is the mean of the two best responses; computed here
         # from the pair rather than by `exploitability`, which would walk both again.

@@ -90,6 +90,7 @@ from drawmaha_solver.deepcfr.table_learner import TableLearner
 from drawmaha_solver.deepcfr.targeting import TargetSet, row_offsets
 from drawmaha_solver.deepcfr.train import MARKS, NetLearner, load_run, mark_name, saved_config
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import BoostTargets, Sampling
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.plotting import CATEGORICAL, MUTED, legend, new_axes
@@ -152,7 +153,7 @@ def stage_of_rows(rows: np.ndarray) -> np.ndarray:
     """Each row's stage name, from its public point."""
     offsets = row_offsets()
     stage = np.array(
-        ["round 2" if p.board_cards == 2 else "draw" if p.is_draw_decision else "round 1" for p in public_decision_points()]
+        ["round 2" if p.board_cards == 2 else "draw" if p.is_draw_decision else "round 1" for p in public_decision_points(POT_LIMIT_26)]
     )
     return stage[np.searchsorted(offsets, np.asarray(rows), side="right") - 1]
 
@@ -237,7 +238,7 @@ def measure_mark(
     if run.targets is None:
         raise ValueError(f"{mark} holds no target set")
     exact = exact or BoostTargets.build()
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     learner_for(config, tier=tier).write(table, tuple(run.nets))
     sigma = exact.sigma(table)
     rows_out, seats_out, stages_out = [], [], []

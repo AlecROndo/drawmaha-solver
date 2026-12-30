@@ -18,6 +18,7 @@ import pytest
 from drawmaha_solver.deepcfr.reservoir import Reservoir
 from drawmaha_solver.deepcfr.targeting import TargetSpec, groups, n_rows, row_offsets
 from drawmaha_solver.deepcfr.train import current_iterate
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "deepcfr" / "targeting_refresh.py"
@@ -31,7 +32,7 @@ def refresh():
 
 @pytest.fixture(scope="module")
 def table():
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(0).standard_normal(table.cumulative_regret.size)
     return table
 

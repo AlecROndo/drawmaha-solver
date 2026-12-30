@@ -22,6 +22,7 @@ import pytest
 
 from drawmaha_solver.minidrawmaha.rules.cards import DECK
 from drawmaha_solver.minidrawmaha.rules.game import MiniState, NodeKind
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, _public_nodes, index_for, new_baseline
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
@@ -30,11 +31,11 @@ STRAIGHT_VS_TRIPS = ((DECK[0], DECK[3], DECK[6]), DECK[9:12])  # 0-1-2 of mixed 
 
 @pytest.fixture(scope="module")
 def table() -> PackedTable:
-    return PackedTable.whole_game()
+    return PackedTable.whole_game(POT_LIMIT_26)
 
 def nodes(holes) -> dict[str, MiniState]:
     """The root chance node, P0's first decision, P1's first decision, and the replacement deal after P0 throws one card."""
-    root = MiniState(holes=holes)
+    root = MiniState(holes=holes, settings=POT_LIMIT_26)
     p0 = root.apply_chance(root.chance_outcomes()[0][0])
     p1 = p0.apply(p0.legal_actions()[0])
     draw = p1.apply(p1.legal_actions()[0])
@@ -168,7 +169,7 @@ def test_row_class_and_both_key_without_the_traverser_so_both_seats_share_a_clas
     assert baseline.values[position] == 0.0 and baseline.counts[position] == 2
 
 def test_the_public_node_count_and_the_store_sizes_the_docstring_quotes(table):
-    nodes = _public_nodes()
+    nodes = _public_nodes(POT_LIMIT_26)
     by_kind = {kind: sum(1 for signature in nodes if signature[0] is kind) for kind in NodeKind}
     assert len(nodes) == 369
     assert (by_kind[NodeKind.DECISION], by_kind[NodeKind.CHANCE], by_kind[NodeKind.TERMINAL]) == (141, 50, 178)
