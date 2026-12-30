@@ -58,7 +58,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     chip_state,
     random_deal,
 )
-from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26, GameSettings
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26, GameSettings, Sizes, recorded
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, new_baseline
 from drawmaha_solver.minidrawmaha.solver.infoset_table import current_strategy
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
@@ -76,12 +76,23 @@ X, P, F = Action.CHECK_CALL, Action.POT, Action.FOLD
 
 # 7 behind the ante: a pot bet puts in 2 and the raise over it would be 8, so
 # it is cut to the 7-chip shove. Nine round-1 lines instead of thirteen.
-SHORT = GameSettings(ante=1, stack=8)
+SHORT = GameSettings.pot_limit(ante=1, stack=8)
 # 79 behind: 2 -> 8 -> 26 -> 79, one level deeper than today's game, so its
 # longest line is six actions and the encoder's five slots cannot hold it.
-DEEP = GameSettings(ante=1, stack=80)
+DEEP = GameSettings.pot_limit(ante=1, stack=80)
 # Today's tree shape exactly, every chip doubled.
-DOUBLE = GameSettings(ante=2, stack=52)
+DOUBLE = GameSettings.pot_limit(ante=2, stack=52)
+
+POT = Sizes(bet_percent=100, raise_percent=100)
+# Alec's grid (2026-12-30): chips are fifths of an ante, so this is a 50-ante
+# stack. `sizes[seat][round]`: seat 0 bets 10% then 75%, seat 1 50% then 33%.
+SIZED = GameSettings.fifths(
+    stack_antes=50,
+    sizes=(
+        (Sizes(bet_percent=10, raise_percent=50), Sizes(bet_percent=75, raise_percent=100)),
+        (Sizes(bet_percent=50, raise_percent=100), Sizes(bet_percent=33, raise_percent=20)),
+    ),
+)
 
 SLOTS = ("cumulative_regret", "strategy_sum", "extra_sums", "stamp")
 
@@ -98,22 +109,31 @@ def play(state: MiniState, *actions: Action) -> MiniState:
 # The object
 # ---------------------------------------------------------------------------
 
-def test_todays_game_is_an_ante_of_one_and_a_stack_of_26():
+def test_todays_game_is_an_ante_of_one_a_stack_of_26_and_the_pot_everywhere():
     assert (POT_LIMIT_26.ante, POT_LIMIT_26.stack) == (1, 26)
+    assert POT_LIMIT_26.sizes == ((POT, POT), (POT, POT))
+    assert POT_LIMIT_26 == GameSettings.pot_limit(ante=1, stack=26)
 
 def test_settings_are_a_frozen_hashable_value():
-    assert GameSettings(ante=1, stack=8) == SHORT
-    assert hash(GameSettings(ante=1, stack=8)) == hash(SHORT)
-    assert len({SHORT, GameSettings(ante=1, stack=8), DEEP}) == 2
+    assert GameSettings.pot_limit(ante=1, stack=8) == SHORT
+    assert hash(GameSettings.pot_limit(ante=1, stack=8)) == hash(SHORT)
+    assert len({SHORT, GameSettings.pot_limit(ante=1, stack=8), DEEP}) == 2
     with pytest.raises(AttributeError):
         SHORT.stack = 9
     assert pickle.loads(pickle.dumps(SHORT)) == SHORT
 
-def test_every_field_is_an_int_so_a_keys_hash_is_the_same_in_every_process():
+def test_every_leaf_of_the_settings_is_an_int_so_a_keys_hash_is_the_same_in_every_process():
     # A str hashes differently in each process (PYTHONHASHSEED), and the
     # settings are hashed inside every key.
-    annotations = {name: GameSettings.__dataclass_fields__[name].type for name in GameSettings.__dataclass_fields__}
-    assert set(annotations.values()) == {"int"}
+    def leaves(value):
+        if isinstance(value, tuple):
+            return [leaf for item in value for leaf in leaves(item)]
+        if hasattr(value, "__dataclass_fields__"):
+            return [leaf for name in value.__dataclass_fields__ for leaf in leaves(getattr(value, name))]
+        return [value]
+
+    assert leaves(SIZED) and all(type(leaf) is int for leaf in leaves(SIZED))
+    assert len(leaves(SIZED)) == 10
 
 @pytest.mark.parametrize(
     "ante, stack, error",
@@ -121,7 +141,7 @@ def test_every_field_is_an_int_so_a_keys_hash_is_the_same_in_every_process():
 )
 def test_a_game_with_no_chips_behind_the_ante_or_chips_that_are_not_ints_is_refused(ante, stack, error):
     with pytest.raises(error):
-        GameSettings(ante=ante, stack=stack)
+        GameSettings.pot_limit(ante=ante, stack=stack)
 
 # ---------------------------------------------------------------------------
 # The rules of a second game, by hand
@@ -174,6 +194,127 @@ def test_a_dealer_deals_its_game_and_the_same_cards_the_bare_deal_does():
     assert dealt == random_deal(np.random.default_rng(3), SHORT)
     assert dealt.holes == random_deal(np.random.default_rng(3), POT_LIMIT_26).holes
     assert pickle.loads(pickle.dumps(Dealer(SHORT)))(np.random.default_rng(3)) == dealt
+
+# ---------------------------------------------------------------------------
+# Bet and raise sizes: per seat, per round, worked by hand
+# ---------------------------------------------------------------------------
+
+def test_the_fifths_game_counts_a_fifth_of_an_ante_as_one_chip():
+    assert (SIZED.ante, SIZED.stack) == (5, 250)
+    assert SIZED.antes(250) == 50.0 and SIZED.antes(1) == pytest.approx(0.2)
+    # The case the grid was chosen for: 10% of the two-ante pot is 0.2 antes, one whole unit.
+    opened = chip_state(((P,),), SIZED)
+    assert (opened.pot, opened.in_round) == (11, (1, 0))
+
+def test_round_one_uses_each_seats_own_bet_and_raise_size():
+    # Seat 1 raises 100% of the pot after calling: 1 to call, then 12 more.
+    raised = chip_state(((P, P),), SIZED)
+    assert (raised.pot, raised.in_round) == (24, (1, 13))
+    # Seat 0 re-raises ITS raise size, 50%: 12 to call, then half of 24 + 12.
+    again = chip_state(((P, P, P),), SIZED)
+    assert (again.pot, again.in_round) == (54, (31, 13))
+    called = chip_state(((P, P, P, X),), SIZED)
+    assert (called.pot, called.committed, called.behind) == (72, (36, 36), (214, 214))
+
+def test_round_two_uses_the_second_rounds_sizes_and_a_raise_is_at_least_the_bet_it_answers():
+    first = (P, P, P, X)
+    # Seat 0's round-2 bet is 75% of the 72-chip pot.
+    bet = chip_state((first, (P,)), SIZED)
+    assert (bet.pot, bet.in_round) == (126, (54, 0))
+    # Seat 1's round-2 raise is 20%: 36 on top of the call, which is less than
+    # the 54 it answers, so it is lifted to 54 (the usual minimum raise).
+    raised = chip_state((first, (P, P)), SIZED)
+    assert (raised.pot, raised.in_round, raised.behind) == (234, (54, 108), (160, 106))
+    # Seat 0 re-raises the pot: 288 would be the raise, 106 is all it has left over the call.
+    shoved = chip_state((first, (P, P, P)), SIZED)
+    assert (shoved.pot, shoved.in_round, shoved.behind) == (394, (214, 108), (0, 106))
+    assert betting_legal_actions((first, (P, P, P)), SIZED) == (F, X)
+    assert chip_state((first, (P, P, P, X)), SIZED).pot == 2 * SIZED.stack
+
+def test_an_all_in_may_raise_for_less_than_the_bet_it_answers():
+    short = GameSettings.pot_limit(ante=5, stack=20)
+    bet = chip_state(((P,),), short)
+    assert (bet.in_round, bet.behind) == ((10, 0), (5, 15))
+    # 15 behind, 10 to call: the raise is the last 5, half the bet it answers.
+    assert betting_legal_actions(((P,),), short) == (F, X, P)
+    shoved = chip_state(((P, P),), short)
+    assert (shoved.in_round, shoved.behind) == ((10, 15), (5, 0))
+    assert betting_legal_actions(((P, P),), short) == (F, X)
+
+@pytest.mark.parametrize("percent, pot_bet", [(10, 1), (33, 3), (50, 5), (75, 8), (100, 10)])
+def test_a_bet_is_rounded_to_the_nearest_chip_half_up(percent, pot_bet):
+    size = Sizes(bet_percent=percent, raise_percent=100)
+    game = GameSettings(ante=5, stack=250, sizes=((size, size), (size, size)))
+    assert chip_state(((P,),), game).in_round == (pot_bet, 0)
+
+def test_a_bet_is_never_less_than_one_chip():
+    # At an ante of 1 the pot is 2 and 10% of it is 0.2 of a chip: one chip is bet.
+    size = Sizes(bet_percent=10, raise_percent=10)
+    game = GameSettings(ante=1, stack=26, sizes=((size, size), (size, size)))
+    assert chip_state(((P,),), game).in_round == (1, 0)
+    # And the 10% raise over it is lifted to the 1 chip it answers.
+    assert chip_state(((P, P),), game).in_round == (1, 2)
+
+def test_the_pot_everywhere_is_the_old_rule_exactly():
+    # owed + min(pot + owed, behind - owed), and min(pot, behind) for a bet.
+    for line, in_round in (((P,), (2, 0)), ((P, P), (2, 8)), ((P, P, P), (25, 8)), ((X, P), (0, 2))):
+        assert chip_state((line,), POT_LIMIT_26).in_round == in_round
+
+@pytest.mark.parametrize("percent", [9, 101, 0, -50, 50.0, True, "50"])
+def test_a_size_outside_ten_to_a_hundred_percent_is_refused(percent):
+    with pytest.raises((ValueError, TypeError)):
+        Sizes(bet_percent=percent, raise_percent=100)
+    with pytest.raises((ValueError, TypeError)):
+        Sizes(bet_percent=100, raise_percent=percent)
+
+@pytest.mark.parametrize("sizes", [(), ((POT, POT),), ((POT,), (POT,)), ((POT, POT), (POT, 100)), "pot"])
+def test_sizes_are_two_seats_of_two_rounds_and_nothing_else(sizes):
+    with pytest.raises((ValueError, TypeError)):
+        GameSettings(ante=1, stack=26, sizes=sizes)
+
+def test_the_sizes_change_the_tree_and_the_two_seats_differ():
+    half = Sizes(bet_percent=50, raise_percent=50)
+    halves = GameSettings(ante=1, stack=26, sizes=((half, half), (half, half)))
+    assert len(public_decision_points(halves)) > len(public_decision_points(POT_LIMIT_26)) == 141
+    mine = GameSettings(ante=1, stack=26, sizes=((half, half), (POT, POT)))
+    theirs = GameSettings(ante=1, stack=26, sizes=((POT, POT), (half, half)))
+    assert mine != theirs and public_tree(mine) != public_tree(theirs)
+
+def test_a_sized_game_names_its_sizes_and_records_all_ten_numbers():
+    assert str(POT_LIMIT_26) == "ante 1, stack 26"
+    assert str(SIZED) == "ante 5, stack 250, bet/raise % seat 0: 10/50 then 75/100, seat 1: 50/100 then 33/20"
+    assert SIZED.record() == (5, 250, 10, 50, 75, 100, 50, 100, 33, 20)
+    assert recorded(SIZED.record()) == SIZED
+    assert recorded(None) == POT_LIMIT_26
+    with pytest.raises(ValueError, match="ten"):
+        recorded((1, 26))
+
+def test_two_games_that_differ_only_in_a_size_do_not_share_a_checkpoint(tmp_path):
+    keys = keys_met(SIZED, 5, 2, 6)
+    run = {"workers": 2, "rule": "lcfr", "averages": ()}
+    solve = train_lockstep(new_lockstep(5, table=PackedTable.listed(keys), deal=Dealer(SIZED), **run), 6)
+    save_lockstep(solve, tmp_path / "resume.npz")
+    with np.load(tmp_path / "resume.npz", allow_pickle=False) as saved:
+        assert saved["settings"].tolist() == list(SIZED.record())
+    seats = (SIZED.sizes[0], (SIZED.sizes[1][0], Sizes(bet_percent=33, raise_percent=21)))
+    other = GameSettings(ante=5, stack=250, sizes=seats)
+    renamed = [
+        type(key)(player=key.player, hole=key.hole, discarded=key.discarded, board=key.board,
+                  draws=key.draws, betting=key.betting, settings=other)
+        for key in keys if len(key.betting) == 1
+    ]
+    with pytest.raises(ValueError, match="seat 1: 50/100 then 33/20"):
+        load_lockstep(tmp_path / "resume.npz", table=PackedTable.listed(renamed), deal=Dealer(other), **run)
+
+def test_two_processes_equal_two_walks_in_one_process_on_a_sized_game():
+    # A small stack keeps the whole table small; the sizes differ by seat and round.
+    game = GameSettings(ante=5, stack=40, sizes=SIZED.sizes)
+    run = {"workers": 2, "deal": Dealer(game), "rule": "lcfr"}
+    reference = train_lockstep(new_lockstep(3, **run), 5)
+    solve = new_lockstep(3, **run)
+    with ParallelLockstep(solve) as parallel:
+        parallel.train(5)
+    assert solve.table.settings == game and same(solve.table, reference.table)
 
 # ---------------------------------------------------------------------------
 # The tree and the layout
@@ -254,7 +395,7 @@ def _nodes(node: Node, seen: dict[int, Node]) -> dict[int, Node]:
             _nodes(node.child, seen)
     return seen
 
-@pytest.mark.parametrize("settings", [SHORT, DOUBLE, DEEP], ids=["short", "double", "deep"])
+@pytest.mark.parametrize("settings", [SHORT, DOUBLE, DEEP, GameSettings(ante=5, stack=40, sizes=SIZED.sizes)], ids=["short", "double", "deep", "sized"])
 def test_the_graders_tree_carries_the_games_own_stakes(settings):
     game = minidrawmaha_game(settings)
     assert [node.public[1] for node in game.decisions] == [
@@ -358,7 +499,7 @@ class OrderBlind(Mapping):
 # 2 chips behind: the only bet is the shove, the smallest tree a stack makes
 # (29 public points). Payoffs, card removal at the draw and the key maps all
 # have to be this game's for the two meters to agree.
-TINY = GameSettings(ante=1, stack=3)
+TINY = GameSettings.pot_limit(ante=1, stack=3)
 
 FULL_GRADE = os.environ.get("MINIDRAWMAHA_FULL_GRADE") == "1"
 
@@ -454,11 +595,11 @@ def test_a_lockstep_checkpoint_records_its_game_and_refuses_another(tmp_path):
     path = tmp_path / "resume.npz"
     save_lockstep(solve, path)
     with np.load(path, allow_pickle=False) as saved:
-        assert saved["settings"].tolist() == [1, 8]
+        assert saved["settings"].tolist() == [1, 8, *[100] * 8] == list(SHORT.record())
     resumed = load_lockstep(path, table=PackedTable.listed(keys), deal=Dealer(SHORT), **run)
     assert same(resumed.table, solve.table)
     # The same rows under another game's name: the widths fit, the game does not.
-    other = GameSettings(ante=2, stack=16)
+    other = GameSettings.pot_limit(ante=2, stack=16)
     renamed = [
         type(key)(player=key.player, hole=key.hole, discarded=key.discarded, board=key.board,
                   draws=key.draws, betting=key.betting, settings=other)
@@ -512,7 +653,7 @@ def test_a_baseline_store_records_its_game_and_refuses_another(tmp_path, scheme)
     assert Baseline.load(tmp_path / "store.npz", table).values[0] == store.values[0]
     # The 8-chip tree with every chip doubled: every scheme's store is the
     # same size, so nothing but the recorded game can tell the two apart.
-    twin = PackedTable.whole_game(GameSettings(ante=2, stack=16))
+    twin = PackedTable.whole_game(GameSettings.pot_limit(ante=2, stack=16))
     assert new_baseline(scheme, twin).values.size == store.values.size
     with pytest.raises(ValueError, match=r"store is of the game \(ante 1, stack 8\)"):
         Baseline.load(tmp_path / "store.npz", twin)

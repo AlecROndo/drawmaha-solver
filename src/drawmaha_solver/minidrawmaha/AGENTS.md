@@ -4,9 +4,9 @@ Three subpackages, and one module that stays alone on purpose:
 
 - `rules/` — what the game is, with no solver in it. `cards` (the 15-card
   deck and the joint canonical suit relabelling), `hands` (both halves of the
-  pot as score tuples), `settings` (the ante and the stack as one frozen
-  `GameSettings`, and `POT_LIMIT_26`, the game every committed result was
-  solved at), `game` (the hand as a state machine, `InfoSet`,
+  pot as score tuples), `settings` (the ante, the stack and each seat's bet and
+  raise size in each round as one frozen `GameSettings`, and `POT_LIMIT_26`,
+  the game every committed result was solved at), `game` (the hand as a state machine, `InfoSet`,
   `canonical_picture`, `Dealer`), `enumeration` (every infoset, 6,220,050 of
   them at 26 chips, reached through the 141 public points), and `features`
   (rung 4's 136-float view of an infoset, built from these rules alone).
@@ -51,7 +51,9 @@ Three subpackages, and one module that stays alone on purpose:
 ## Facts the code does not show on sight
 
 - **No function under `rules/`, the solver or `exploitability.py` has a
-  default game.** The ante and the stack are a `GameSettings`, carried by
+  default game.** The ante, the stack and the eight bet and raise sizes
+  (`sizes[seat][round]`, whole percents of the pot, 10 to 100; a raise is at
+  least the bet it answers unless all-in) are a `GameSettings`, carried by
   every `MiniState` and `InfoSet` and required by every function built from
   the public tree, which is also what keys its cache (`public_tree`,
   `layout`, the grader's tree, the baseline's public nodes). A walk never
@@ -87,8 +89,8 @@ Three subpackages, and one module that stays alone on purpose:
   (seed, t, seat, k) and never on W. The tests hold both; keep them true.
 - **Checkpoints are flat `.npz` files written with `allow_pickle=False`**, and
   record the rule, the averaging columns they banked and the game
-  (`settings`: ante, stack); a resume refuses a different W, rule or game by
-  name. A file with no `settings` entry was written before settings existed
+  (`settings`: ante, stack and the eight sizes, ten ints); a resume refuses
+  a different W, rule or game by name. A file with no `settings` entry was written before settings existed
   and is the 26-chip game (`settings.recorded`).
 - **The release asset** (tag `rung3-lcfr-2m`, file `strategy-lcfr-2m.npz`) is
   the rung's answer. Its digest is pinned in `answer/strategy.py`, catalogued

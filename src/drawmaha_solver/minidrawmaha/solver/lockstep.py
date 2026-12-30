@@ -418,7 +418,7 @@ def save_lockstep(solve: LockstepSolve, path: Path) -> None:
     The arrays are `mccfr.save_solve`'s, so the grader reads either; there is
     no RNG state (the streams are counter-based) and `workers` is recorded,
     because W hands per iteration is part of what the run is, and so is the
-    table's game (`settings`: ante, stack), which a resume refuses to change.
+    table's game (`settings`: ante, stack and sizes), which a resume refuses to change.
     Raises on an empty table, which has nothing to restore.
     """
     if not solve.table:

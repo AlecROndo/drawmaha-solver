@@ -56,15 +56,21 @@ opens in whichever of four (pot, stacks) states round 1 left behind, so the
 infoset key needs no explicit chip counts — the lines determine them, given
 the game.
 
-**The ante and the stack are not constants of this file.** They arrive as a
-`GameSettings`, carried by every `MiniState` and every `InfoSet` and handed to
-the free functions that replay a betting line (`chip_state`,
-`betting_legal_actions`). Nothing here defaults to a game: a state built
-without settings is a `TypeError`, so no caller can end up replaying the
-26-chip game's money under another game's cards. The numbers in the paragraph
-above are that 26-chip game, `settings.POT_LIMIT_26`; a shorter stack ends
-the war a level sooner and a deeper one a level later, and the tree changes
-with it.
+**The ante, the stack and the bet sizes are not constants of this file.**
+They arrive as a `GameSettings`, carried by every `MiniState` and every
+`InfoSet` and handed to the free functions that replay a betting line
+(`chip_state`, `betting_legal_actions`). Nothing here defaults to a game: a
+state built without settings is a `TypeError`, so no caller can end up
+replaying the 26-chip game's money under another game's cards. The numbers in
+the paragraph above are that 26-chip game, `settings.POT_LIMIT_26`, where
+every bet and raise is the pot; a shorter stack ends the war a level sooner
+and a deeper one a level later, and the tree changes with it.
+
+In any other game the one bet action, still called `POT`, puts in the
+actor's own size: each seat has a bet size and a raise size for each of the
+two rounds, a whole percent of the pot from 10 to 100, and a raise is at
+least the bet it answers unless it is all-in (`_bet_size`). A smaller size
+makes a longer raise war, so the sizes change the tree as the stack does.
 
 A node is one of three kinds — `DECISION`, `CHANCE`, `TERMINAL` — and that
 trichotomy is what a tree walker branches on. States are frozen: `apply` and
@@ -106,7 +112,7 @@ _DECK_SET = frozenset(DECK)
 # The shape of a hand
 # ---------------------------------------------------------------------------
 
-# The ante and the stack are `GameSettings`, not constants here: see the module
+# The ante, the stack and the bet sizes are `GameSettings`, not constants here: see the module
 # docstring. Everything below is the same in every game this rung can play.
 
 N_ROUNDS = 2
@@ -142,7 +148,7 @@ class Action(IntEnum):
 
     FOLD = 0
     CHECK_CALL = 1  # check when nothing is owed, call when something is
-    POT = 2  # bet or raise the pot, capped at the stack
+    POT = 2  # bet or raise the actor's size for the round, capped at the stack: the pot in the 26-chip game, whence the name
 
     THROW_NONE = 3  # 0b000 — stand pat, and the deck does not act at all
     THROW_LOW = 4  # 0b001
@@ -289,16 +295,39 @@ class ChipState:
         """What `player` must put in to match the other, this round."""
         return self.in_round[1 - player] - self.in_round[player]
 
-def _pot_size(*, pot: int, owed: int, behind: int) -> int:
-    """Chips a pot-sized bet or raise puts in, all-in capped.
+def _bet_size(*, pot: int, owed: int, behind: int, percent: int) -> int:
+    """Chips a bet or raise of `percent` of the pot puts in, all-in capped.
 
-    Facing nothing, a pot bet is the pot. Facing `owed`, the raise is the pot
-    *after* the call plus the call itself — `min(pot + owed, behind - owed)` on
-    top of matching — which is the standard pot-limit rule and the source of the
-    2 -> 8 -> 26 ladder. The cap is the stack, so there is no explicit raise
-    count anywhere in this file.
+    `pot` is every chip in the middle, `owed` what the actor must match,
+    `behind` what the actor has left, all in whole chips; `percent` is the
+    actor's own size for this round, 10 to 100 (`settings.Sizes`): its bet
+    size facing nothing, its raise size facing a bet.
+
+    Facing nothing, the bet is that share of the pot, rounded to the nearest
+    chip (half up) and never less than one. Facing `owed`, the raise is that
+    share of the pot *after* the call, put in on top of the call, and at
+    least `owed` again: heads-up, what is owed is exactly the bet or raise
+    being answered, so this is the usual minimum raise ("at least double").
+    Either is cut to what the actor has behind, and an all-in may therefore
+    raise by less than the minimum.
+
+    At 100 percent both lines are the standard pot-limit rule,
+    `owed + min(pot + owed, behind - owed)`, which is the 26-chip game's
+    2 -> 8 -> 26 ladder; the minimum never binds there. The cap is the
+    stack, so there is no explicit raise count anywhere in this file.
     """
-    return owed + min(pot + owed, behind - owed)
+    # Written with comparisons and a branch for the pot, not `min`, `max`
+    # and one formula: this runs for every bet of every replay, several
+    # replays a node, and the 26-chip game should not pay for sizes it does
+    # not use. `(100 * x + 50) // 100` is `x`, so the branch changes nothing.
+    if owed == 0:
+        bet = pot if percent == 100 else (percent * pot + 50) // 100 or 1
+        return bet if bet < behind else behind
+    lift = pot + owed if percent == 100 else (percent * (pot + owed) + 50) // 100
+    if lift < owed:
+        lift = owed
+    room = behind - owed
+    return owed + (lift if lift < room else room)
 
 def chip_state(betting: tuple[tuple[Action, ...], ...], settings: GameSettings) -> ChipState:
     """Replay the betting of `settings`'s game and report where the chips ended up.
@@ -317,9 +346,10 @@ def _replay(
 ) -> ChipState:
     """Walk the betting once, optionally checking each action as it goes.
 
-    The only place the ante and the stack are read: the pot opens at two
-    antes and each seat at `stack - ante` behind, and every later number
-    follows from the actions.
+    The only place the settings are read: the pot opens at two antes and
+    each seat at `stack - ante` behind, a bet or raise is the actor's own
+    size for the round (`sizes[seat][round]`, through `_bet_size`), and
+    every later number follows from the actions.
 
     The chips and the rules are the same walk: what a player may do depends on
     what is owed and what is behind, and both of those are only known by having
@@ -330,6 +360,7 @@ def _replay(
     because its bet sizes were constants; here legality depends on the stacks.
     """
     ante = settings.ante
+    sizes = settings.sizes
     pot = 2 * ante
     committed = [ante, ante]
     behind = [settings.stack - ante, settings.stack - ante]
@@ -351,7 +382,15 @@ def _replay(
             if action is Action.CHECK_CALL:
                 put = min(owed, behind[player])
             else:
-                put = _pot_size(pot=pot, owed=owed, behind=behind[player])
+                # The actor's own size for this round: its bet size when
+                # nothing is owed, its raise size otherwise.
+                size = sizes[player][index]
+                put = _bet_size(
+                    pot=pot,
+                    owed=owed,
+                    behind=behind[player],
+                    percent=size.raise_percent if owed else size.bet_percent,
+                )
             in_round[player] += put
             committed[player] += put
             behind[player] -= put

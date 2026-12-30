@@ -659,7 +659,7 @@ def _require_same_run(
         )
 
 # Present in every checkpoint of a mini-drawmaha table written since settings
-# existed: the game's (ante, stack). Absent from every one written before,
+# existed: the game's ante, stack and eight sizes. Absent from every one written before,
 # which was the 26-chip game, and from another game's table (Leduc's dict).
 _SETTINGS_KEY = "settings"
 
@@ -712,7 +712,7 @@ def require_one_game(table: Table, deal: RootSampler) -> None:
         raise ValueError(f"the table is of the game ({held}), and the deal is of the game ({dealt})")
 
 def settings_entry(table: Table) -> dict[str, np.ndarray]:
-    """The `settings` entry a checkpoint of `table` carries, as `np.savez` keywords: `(ante, stack)` int64, or nothing.
+    """The `settings` entry a checkpoint of `table` carries, as `np.savez` keywords: its ten ints (`GameSettings.record`) as int64, or nothing.
 
     Empty for a table with no game, so that such a checkpoint is byte for
     byte what it was before settings existed.
