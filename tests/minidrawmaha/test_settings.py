@@ -39,6 +39,7 @@ from drawmaha_solver.leduc import exploitability as leduc_meter
 from drawmaha_solver.minidrawmaha.exploitability import (
     Node,
     best_response_value,
+    exploitability,
     minidrawmaha_game,
 )
 from drawmaha_solver.minidrawmaha.rules.cards import DECK, parse_cards
@@ -59,6 +60,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
 )
 from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26, GameSettings
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, new_baseline
+from drawmaha_solver.minidrawmaha.solver.infoset_table import current_strategy
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
     load_lockstep,
     new_lockstep,
@@ -268,6 +270,16 @@ def test_the_graders_tree_carries_the_games_own_stakes(settings):
             assert node.stake == float(chips.committed[1 - node.fold_winner])
     assert max(node.pot for node in terminals) == 2.0 * settings.stack
 
+def test_a_strategy_of_one_game_is_refused_by_another_games_grade():
+    # The hazard the settings are in the key to close: both games have these
+    # betting lines, and a table keyed without its game would be read here and
+    # graded against the 8-chip game's pots.
+    todays = current_strategy(PackedTable.whole_game(POT_LIMIT_26))
+    with pytest.raises(ValueError, match="missing"):
+        exploitability(todays, game=minidrawmaha_game(SHORT))
+    with pytest.raises(ValueError, match="missing"):
+        best_response_value(todays, responder=0, game=minidrawmaha_game(SHORT))
+
 def test_the_graders_card_tables_are_built_once_for_every_game():
     first, second = minidrawmaha_game(SHORT), minidrawmaha_game(POT_LIMIT_26)
     assert first.showdown is second.showdown and first.levels is second.levels
@@ -407,6 +419,11 @@ def test_with_no_table_a_run_allocates_its_dealers_game():
 def test_a_deal_that_names_no_game_must_be_handed_its_table():
     with pytest.raises(ValueError, match="names no game"):
         new_solve(0, deal=lambda rng: None)
+
+def test_a_parallel_run_of_a_table_that_names_no_game_needs_its_keys():
+    solve = new_lockstep(0, workers=2, table=PackedTable.listed([]), deal=Dealer(SHORT))
+    with pytest.raises(ValueError, match="names no game"):
+        ParallelLockstep(solve)
 
 def test_two_processes_equal_two_walks_in_one_process_on_the_second_game():
     seed, workers, iterations = 5, 2, 6

@@ -730,8 +730,8 @@ def require_same_game(saved: np.lib.npyio.NpzFile, table: Table) -> None:
     shape (an ante of 2 and a stack of 52 is the 26-chip tree with every chip
     doubled), and then one game's regrets would train on under another's
     payoffs without a word. A file with no `settings` entry is read as the
-    26-chip game (`settings.recorded`). A table that is no one game's is not
-    checked.
+    26-chip game (`settings.recorded`). A table for which `table_settings`
+    answers None (another game altogether, or no keys) is not checked.
     """
     asked = table_settings(table)
     if asked is None:

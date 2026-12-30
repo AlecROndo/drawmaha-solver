@@ -223,6 +223,13 @@ class ParallelLockstep:
     def __init__(self, solve: LockstepSolve, *, keys: Sequence[InfoSet] | None = None):
         if not isinstance(solve.table, PackedTable):
             raise TypeError("a parallel run needs a PackedTable")
+        if keys is None and solve.table.settings is None:
+            # With no keys a worker rebuilds the whole game from the table's
+            # settings. Refused here, in the parent, where the traceback
+            # names the caller and not a spawned process.
+            raise ValueError(
+                "the table names no game for the workers to rebuild; pass the `keys` it was listed with"
+            )
         if solve.friction is not None:
             # The workers would need the reference in shared memory, and a reset
             # between phases; the friction experiment runs in one process instead.
