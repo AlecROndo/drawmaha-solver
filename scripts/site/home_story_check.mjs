@@ -9,7 +9,7 @@
  *
  * - two captions are ever on screen together, a step's caption is not whole at its middle, or the figure's
  *   training step moves while the scroll is inside a step's rest;
- * - Tab from the top never reaches "Open the solver", or reaching it leaves it out of sight;
+ * - Tab from the top never reaches "Open the research", or reaching it leaves it out of sight;
  * - reduced motion switched on while the page is open leaves the figure moving, stops the scroll from setting its
  *   moment, or switching it off again does not restart it;
  * - with the strategy files unreachable, no Worker, a Worker that crashes, or no script at all, the page still
@@ -119,16 +119,16 @@ try {
     await inPage(send, page, scrollToInPage, 0)
     await sleep(500)
     let now = await look(page), presses = 0
-    while (now.focus !== 'Open the solver' && presses < 30) {
+    while (now.focus !== 'Open the research' && presses < 30) {
       for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }, page)
       presses += 1
       now = await look(page)
     }
     await sleep(1500)
     now = await look(page)
-    if (now.focus !== 'Open the solver') failures.push(`${presses} presses of Tab from the top never reached "Open the solver" (focus is on "${now.focus}")`)
-    else if (!(now.caps[4] > 0.99) || !now.focusInView) failures.push(`"Open the solver" has the focus but cannot be seen (its caption's opacity is ${now.caps[4]?.toFixed(2)}, in view: ${now.focusInView})`)
-    report('Tab reaches "Open the solver" and brings its step into view', failures)
+    if (now.focus !== 'Open the research') failures.push(`${presses} presses of Tab from the top never reached "Open the research" (focus is on "${now.focus}")`)
+    else if (!(now.caps[4] > 0.99) || !now.focusInView) failures.push(`"Open the research" has the focus but cannot be seen (its caption's opacity is ${now.caps[4]?.toFixed(2)}, in view: ${now.focusInView})`)
+    report('Tab reaches "Open the research" and brings its step into view', failures)
   }
 
   // ---- reduced motion, switched while the page is open ----

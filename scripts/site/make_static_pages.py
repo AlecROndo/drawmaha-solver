@@ -481,7 +481,7 @@ def race_chart() -> str:
 
 # ===================================================================== chrome
 
-NAV = (("solver", "Solver", "/solver"), ("research", "Research", "/research"), ("play", "Play", "/play"),
+NAV = (("research", "Research", "/research"), ("solver", "Solver", "/solver"), ("play", "Play", "/play"),
        ("benchmarks", "Benchmarks", "/benchmarks"), ("rules", "Rules", "/rules"), ("wiki", "Wiki", "/wiki"))
 
 

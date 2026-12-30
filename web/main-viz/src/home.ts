@@ -33,7 +33,7 @@ function placeCaptions(p: number): void {
 
 /**
  * In: a caption's step. Out: nothing; the page is scrolled to the middle of that step unless it is already resting there.
- * Focus reaching a link in a caption that is not on screen (Tab to "Open the solver" from the top) calls this,
+ * Focus reaching a link in a caption that is not on screen (Tab to "Open the research" from the top) calls this,
  * so what has the focus can always be seen.
  */
 function bringStep(step: number): void {
