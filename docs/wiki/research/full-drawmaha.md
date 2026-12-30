@@ -3,7 +3,7 @@ title: Full Drawmaha, the target game
 description: The game the project exists to solve, what changes from mini-drawmaha, and how a solve will be graded once no exact grader can run.
 ---
 
-Everything so far — four solved games and two solves of mini-drawmaha — exists so that a method can meet full Drawmaha already checked. This page states the target, measures how much bigger it is than anything solved, and lays out what the solve needs that mini-drawmaha did not. Nothing here is built yet except the range interface at [`/solver`](/solver), which runs on the full game with an illustrative action mix.
+Everything so far — four solved games and two solves of mini-drawmaha — exists so that a method can meet full Drawmaha already checked. This page states the target, measures how much bigger it is than anything solved, and lays out what the solve needs that mini-drawmaha did not. Nothing here is built yet except the range interface at [`/explorer`](/explorer), which runs on the full game with an illustrative action mix.
 
 ## The game: a bomb pot with one draw and a pot that pays twice
 
@@ -42,7 +42,7 @@ Suit isomorphism helps, but less than it seems: the 2,598,960 five-card holdings
 - **The algorithm.** External-sampling Deep CFR with linear weighting, ÷ √pot regret targets, reservoir memories and a from-scratch refit — the configuration the [run log](wiki:research/run-log) converged on. The rule that came out of rungs 3 and 4 holds: anything sampled uses linear weighting, and DCFR or CFR+ need a reason to be tried again ([regret rules](wiki:theory/regret-rules)).
 - **Π as the answer.** Mini-drawmaha could keep an exact average in a table; the full game cannot. The policy net Π — fit at each mark on the stored strategy samples — is the only average it can keep, and on mini-drawmaha Π was always more exploitable than the exact average (0.103 against 0.068 at 20M hands). How good Π can be made is a full-game question that mini-drawmaha can still answer cheaply.
 - **The rule that a grader never shares code with what it grades.** At full scale the grader is an exploiter rather than a walk, but it must still be written against the rules alone.
-- **The range interface.** [`/solver`](/solver) already samples 50,000 five-card holdings for a flop, classifies each twice (the five cards alone, and the best two with the board), and draws the range as a grid of inner rows × outer columns. The composition is real to sampling error; the action mix is a smooth function of each hand's two equities and is labelled illustrative. [`web/solver-viz/src/engine/policy.ts`](repo:web/solver-viz/src/engine/policy.ts) is the one file that changes when the network exists.
+- **The range interface.** [`/explorer`](/explorer) already samples 50,000 five-card holdings for a flop, classifies each twice (the five cards alone, and the best two with the board), and draws the range as a grid of inner rows × outer columns. The composition is real to sampling error; the action mix is a smooth function of each hand's two equities and is labelled illustrative. [`web/solver-viz/src/engine/policy.ts`](repo:web/solver-viz/src/engine/policy.ts) is the one file that changes when the network exists.
 
 ## Full Drawmaha pipeline
 
@@ -69,6 +69,6 @@ Full Drawmaha has no design document yet. The rung-4 spec, [`docs/superpowers/sp
 :::cards
 - [Where the project stands](wiki:research/status) What is solved today.
 - [Open questions](wiki:research/open-questions) The decisions the full game forces.
-- [The range interface](/solver) The full game's interface, built ahead of its network.
+- [The range interface](/explorer) The full game's interface, built ahead of its network.
 - [The rules](/rules) Drawmaha, one hand read two ways.
 :::

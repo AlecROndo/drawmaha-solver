@@ -3,8 +3,11 @@ import re
 import shlex
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 VERCEL_JSON = REPO_ROOT / "vercel.json"
+WEB = REPO_ROOT / "web"
 
 # ---------------------------------------------------------------------------
 # The deploy config's one load-bearing, invisible field
@@ -36,8 +39,8 @@ def test_framework_detection_is_pinned_off():
     assert config["framework"] is None
 
 
-def test_the_cover_page_is_served_from_the_filesystem():
-    # The cover page used to be a python function behind a "/" -> "/api/index"
+def test_the_homepage_is_served_from_the_filesystem():
+    # The homepage used to be a python function behind a "/" -> "/api/index"
     # rewrite. It is public/index.html now and the function is gone, so a "/"
     # rewrite coming back (say, from a merge) would point the root at nothing.
     # The Rules tab is the other half: a bare file is not an extensionless
@@ -51,17 +54,23 @@ def test_the_cover_page_is_served_from_the_filesystem():
 def test_the_product_paths_reach_their_pages():
     # The nav speaks the product's names (Research, Solver, Benchmarks, Play,
     # Rules) over files that kept their build paths. Benchmarks and Releases are
-    # static pages like Rules. Research is the research map, a static page
-    # under web/research-studies/ (the page that was study A); the tab used to
-    # open the rung-3 app's write-up, and a merge that brings that rewrite back
-    # puts the old page behind the Research tab again with every build green.
+    # static pages like Rules. The solver and the research page are two of
+    # web/main-viz's three pages; both addresses opened something else before
+    # (the range explorer, the research map), and a merge that brings an old
+    # rewrite back puts the old page behind the nav again with every build green.
     # A missing rewrite here is a nav item that 404s while every app still builds.
     rewrites = {r["source"]: r["destination"] for r in _vercel_config()["rewrites"]}
     assert rewrites.get("/benchmarks") == "/benchmarks.html"
     assert rewrites.get("/releases") == "/releases.html"
     assert rewrites.get("/wiki") == "/wiki.html"
-    assert rewrites.get("/research") == "/research-studies/a.html", "/research must open the research map"
-    assert (REPO_ROOT / "web" / "research-studies" / "a.html").is_file(), "the research map's page is gone"
+    for page in ("solver", "research"):
+        assert rewrites.get(f"/{page}") == f"/{page}.html", f"/{page} must open web/main-viz's {page}.html"
+        assert (WEB / "main-viz" / f"{page}.html").is_file(), f"web/main-viz/{page}.html is gone"
+    # The explorer lived at /solver, a directory, so /solver/ was an address people have.
+    assert rewrites.get("/solver/") == "/solver.html"
+    assert rewrites.get("/explorer") == "/explorer/index.html", "/explorer must open the range explorer"
+    # The research map's two drawings keep their own address.
+    assert rewrites.get("/research-studies") == "/research-studies/index.html"
     # The write-up, Learn and Play are the three tabs of the rung-3 app, which
     # reads location.pathname to open the right one.
     for path in ("/mini-drawmaha", "/learn", "/play"):
@@ -74,7 +83,7 @@ def test_every_path_the_rung3_app_writes_is_rewritten_to_it():
     # it writes that vercel.json does not rewrite to the app works until the
     # reader reloads or shares the address, and then opens another page or a
     # 404. `/research` is the case this guards: it was the write-up's path and
-    # is the research map's now.
+    # is the research page's now.
     source = (HOST_SRC / "learn.ts").read_text()
     table = re.search(r"const PATH_OF: Record<TabId, string> = \{([^}]*)\}", source)
     assert table, "src/learn.ts no longer declares PATH_OF, the path each tab is served at"
@@ -93,22 +102,28 @@ def test_static_output_is_served_from_public():
     # serves filesystem-first once no framework preset outranks it.
     assert _vercel_config()["outputDirectory"] == "public"
 
-def test_every_rung_the_build_script_emits_has_a_rewrite():
-    # scripts/site/vercel_build.sh builds `rungs=(rung0 rung1)` into public/<rung>,
-    # but a directory is not a URL: /rung0 with no trailing slash needs an
-    # explicit rewrite to its index.html. Adding a rung to the script without
-    # adding its rewrite here is the next version of this same silent break.
-    build_script = (REPO_ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
+def _rungs() -> list[str]:
+    """The build script's rungs=(...) list: the apps served at their own name."""
     # Matched, not split: `split("rungs=(")[1]` raises IndexError before the
     # assert below can fire, so renaming the variable in the shell script would
     # fail this test with a traceback about list indices instead of the message
     # written for exactly that case. shlex, not str.split, so the idiomatic
     # `rungs=("rung0" "rung1")` yields rung0 rather than a quote-wrapped token
     # that then fails the rewrite lookup on a config that is actually correct.
+    build_script = (REPO_ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
     declaration = re.search(r"^rungs=\(([^)]*)\)", build_script, re.MULTILINE)
     assert declaration, "could not find a rungs=(...) list in scripts/site/vercel_build.sh"
     rungs = shlex.split(declaration.group(1))
     assert rungs, "the rungs=(...) list in scripts/site/vercel_build.sh is empty"
+    return rungs
+
+
+def test_every_rung_the_build_script_emits_has_a_rewrite():
+    # scripts/site/vercel_build.sh builds `rungs=(rung0 rung1 ...)` into public/<rung>,
+    # but a directory is not a URL: /rung0 with no trailing slash needs an
+    # explicit rewrite to its index.html. Adding a rung to the script without
+    # adding its rewrite here is the next version of this same silent break.
+    rungs = _rungs()
 
     rewrites = {r["source"]: r["destination"] for r in _vercel_config()["rewrites"]}
     for rung in rungs:
@@ -116,22 +131,24 @@ def test_every_rung_the_build_script_emits_has_a_rewrite():
 
 
 # ---------------------------------------------------------------------------
-# rung3 builds before solver, so what it imports from solver-viz needs only react
+# What an app imports from solver-viz may need no package of solver-viz's
 # ---------------------------------------------------------------------------
 #
-# /rung3's Learn tab imports the range interface from web/solver-viz/src, and
-# scripts/site/vercel_build.sh runs `npm ci && npm run build` app by app in the
-# rungs=(...) order, so when rung3-viz builds, solver-viz/node_modules does not
-# exist yet. `react` is the one package those modules import, and rung3-viz
-# resolves it from its own node_modules (vite.config.ts `dedupe`,
-# tsconfig.app.json `paths`). Any other package imported by a solver-viz module
-# reachable from rung3 resolves nowhere on Vercel and fails the deploy, while
-# every local check passes because both apps were installed first.
+# Two apps import from web/solver-viz/src: /rung3's Learn takes the range
+# explorer's model, and web/main-viz takes the mini game's rules and its reader of the
+# exported strategies. scripts/site/vercel_build.sh runs `npm ci && npm run
+# build` app by app, so when rung3-viz builds, solver-viz/node_modules does not
+# exist yet, and main-viz must not lean on it either: each app builds alone.
+# `react` is the one package rung3 may reach, resolved from its own
+# node_modules (vite.config.ts `dedupe`, tsconfig.app.json `paths`); main-viz
+# has no React and may reach none. Any other package imported by a solver-viz
+# module reachable from them resolves nowhere on Vercel and fails the deploy,
+# while every local check passes because all the apps were installed first.
 
-WEB = REPO_ROOT / "web"
 HOST_SRC = WEB / "rung3-viz" / "src"
 GUEST_SRC = WEB / "solver-viz" / "src"
-RESOLVED_BY_THE_HOST = {"react", "react/jsx-runtime"}
+# Each app that imports from solver-viz, with the packages it resolves for it.
+RESOLVED_BY = {"rung3-viz": {"react", "react/jsx-runtime"}, "main-viz": set()}
 # Every way a module names another, with comments stripped first so prose
 # cannot name one. `from '…'` is matched wherever it sits, not only on a line
 # that starts with `import`, so a wrapped `import {\n a,\n} from 'pkg'` counts;
@@ -199,26 +216,16 @@ def _sources(root: Path) -> list[Path]:
     return [p for p in root.rglob("*") if p.suffix in (".ts", ".tsx", ".css") and ".test." not in p.name]
 
 
-def test_rung3_builds_before_solver_in_the_build_script():
-    build_script = (REPO_ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
-    declaration = re.search(r"^rungs=\(([^)]*)\)", build_script, re.MULTILINE)
-    assert declaration, "could not find a rungs=(...) list in scripts/site/vercel_build.sh"
-    rungs = shlex.split(declaration.group(1))
-    assert rungs.index("rung3") < rungs.index("solver"), (
-        "if solver now builds first the import rule below is no longer load-bearing; keep it anyway, "
-        "it is what lets each app build alone"
-    )
-
-
-def test_what_rung3_imports_from_solver_viz_imports_only_react():
+@pytest.mark.parametrize("host", RESOLVED_BY)
+def test_what_an_app_imports_from_solver_viz_needs_no_package_of_its_own(host: str):
     reached: set[Path] = set()
     queue = [
         _resolve(importer, spec)
-        for importer in _sources(HOST_SRC)
+        for importer in _sources(WEB / host / "src")
         for spec in _imports(importer)
         if spec.startswith(".") and "solver-viz" in spec
     ]
-    assert queue, "rung3-viz no longer imports anything from solver-viz; retire this test with the Learn tab"
+    assert queue, f"{host} no longer imports anything from solver-viz; take it out of RESOLVED_BY"
     packages: dict[str, Path] = {}
     while queue:
         path = queue.pop()
@@ -231,8 +238,8 @@ def test_what_rung3_imports_from_solver_viz_imports_only_react():
                 queue.append(_resolve(path, spec))
             else:
                 packages.setdefault(spec, path)
-    foreign = {spec: str(path.relative_to(WEB)) for spec, path in packages.items() if spec not in RESOLVED_BY_THE_HOST}
+    foreign = {spec: str(path.relative_to(WEB)) for spec, path in packages.items() if spec not in RESOLVED_BY[host]}
     assert not foreign, (
-        f"solver-viz modules reachable from rung3-viz import {foreign}; rung3-viz builds before "
+        f"solver-viz modules reachable from {host} import {foreign}; {host} may build before "
         "solver-viz/node_modules exists on Vercel, so these resolve to nothing there"
     )

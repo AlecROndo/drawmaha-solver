@@ -18,7 +18,7 @@ The repository keeps three kinds of writing, and knowing which is which saves re
 | Know why a design decision was made | `docs/superpowers/specs/` for designs, `docs/superpowers/plans/` for the dated plan each PR was built from |
 | Change mini-drawmaha's deck, draw cap, betting tree or infoset key | the rung 3 plan, which lives outside the repo on Alec's machine (`~/Desktop/Claude/poker/rung3-delta/rung3-delta-plan.md`, §3 rules, §4 census) |
 | Read the literature the solver draws on | the ML survey in `paper/` (`paper/drawmaha-ml-survey.pdf`) and the nine notes in `docs/research/` — see [Literature](wiki:research/literature) |
-| See how `/solver`'s panes were placed | `docs/research/range-ui-studies/` |
+| See how `/explorer`'s panes were placed | `docs/research/range-ui-studies/` |
 | Read a code walkthrough of a merged PR | `docs/notes/walkthrough-pr61-mps-refit.md`, `docs/notes/walkthrough-pr62-regret-rule-screen.md` |
 | Know what a committed figure is and which command writes it | `figures/AGENTS.md` and the rung's section of `README.md` |
 | Run something on Modal | the launcher's docstring under `scripts/`, and [Modal](wiki:ops/modal); it costs money |

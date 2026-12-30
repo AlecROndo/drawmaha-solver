@@ -7,9 +7,13 @@
       name="description"
       content="Interactive visualizer: CFR solving Leduc poker. Walk the betting line one station at a time, rewind it without losing your place, and read what each rank's whole range does at every node — 288 information sets, range versus range."
     />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Leduc poker · Benchmarks · Drawmaha Solver</title>
+    <!-- A page change keeps the old page up until this app has drawn its bar, so no blank page shows between two. -->
+    <link rel="expect" href="#bar" blocking="render" />
+    <!-- The bar's strand, the one copy every page of the site loads; the app's own dev server does not serve it. -->
+    <script type="module" src="/drift.js" vite-ignore></script>
   </head>
   <body>
     <div id="root"></div>

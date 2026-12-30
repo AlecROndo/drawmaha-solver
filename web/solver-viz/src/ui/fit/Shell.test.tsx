@@ -91,7 +91,7 @@ describe('denseRows: the matrix drops a cell\'s second line when its rows are sh
   it('is dense exactly when a row is shorter than a cell\'s three lines need', () => {
     expect(denseRows(CELL_NEEDS_PX)).toBe(false)
     expect(denseRows(CELL_NEEDS_PX - 1)).toBe(true)
-    // the scrolling page's fixed 72 px cell
+    // the stacked page's fixed 72 px cell
     expect(denseRows(72)).toBe(false)
   })
 

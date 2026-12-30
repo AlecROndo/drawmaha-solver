@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { SUITS, sym } from '../minidraw'
-import { CardGlyph } from './PlayPanel'
+import { type Manifest, freshSession, playAct } from '../play'
+import { CardGlyph, PlayPanel } from './PlayPanel'
 
 /** A card is rank × 3 + suit, so 4h is 2 × 3 + 2 = 8. */
 const index = (rank: string, suit: string) => '23456'.indexOf(rank) * SUITS.length + SUITS.indexOf(suit)
@@ -42,16 +43,50 @@ test('face down and not-yet-dealt are empty labelled images; small only adds a c
 })
 
 /** The one mapping the markup tests cannot see: which ink each suit wears, on the theme's face and in this sheet's line of type. */
-test('the theme and the sheet give each suit the same ink on the face and in text: call-green, check-blue, oxblood', () => {
+test('the theme and the sheet give each suit the same ink on the face and in text: clubs ink, diamonds and hearts the wine', () => {
   const theme = readFileSync(new URL('../theme.css', import.meta.url), 'utf8')
   const sheet = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+  /** The token a selector's own rule colours it with, alone or in a list; null where the suit keeps the card's ink. */
   const ink = (css: string, selector: string) => {
-    const m = css.match(new RegExp(`${selector.replace(/[.$]/g, '\\$&')} \\{\\s*color: var\\((--[a-z0-9-]+)\\);`))
-    return m ? m[1] : `no rule for ${selector}`
+    for (const [, list, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g))
+      if (list.split(',').some((s) => s.trim() === selector)) return body.match(/(?:^|\s)color: var\((--[a-z0-9-]+)\)/)?.[1] ?? null
+    return null
   }
-  // the pip is the card's direct child: `> i`, never ` i` (tests/test_ui_standard.py holds that side)
-  const faces = ['c', 'd', 'h'].map((k) => ink(theme, `.cardface.su-${k} > i`))
+  expect(ink(theme, '.cardface')).toBe('--ink')
+  const faces = ['c', 'd', 'h'].map((k) => ink(theme, `.cardface.su-${k}`))
   const names = ['c', 'd', 'h'].map((k) => ink(sheet, `.ctext.su-${k}`))
-  expect(faces).toEqual(['--act-call', '--act-check', '--accent'])
+  expect(faces).toEqual([null, '--suit-red', '--suit-red'])
   expect(names).toEqual(faces)
+})
+
+/** The page at a sitting, as markup. */
+const page = (session: Parameters<typeof PlayPanel>[0]['session'], manifest: Manifest | null) =>
+  renderToStaticMarkup(<PlayPanel session={session} setSession={() => {}} pack={{ manifest, loaded: manifest ? 1 : 0, error: null }} />)
+const pack = (name: string) => JSON.parse(readFileSync(new URL(`../../public/deals/${name}`, import.meta.url), 'utf8'))
+/** How many places the table has: rows, cards, the row of actions, the coach. */
+const places = (html: string) => ['class="seat"', 'pcard cardface', 'class="acts"', 'class="turn"', 'coach panel'].map((c) => html.split(c).length - 1)
+
+test('the table has the same places before the deal, during a hand and after it, so nothing shifts as a hand moves on', () => {
+  const dealt = freshSession(pack('pack-00.json'), () => 0.5)
+  const same = [3, 8, 1, 1, 1]
+  expect(places(page(freshSession([]), null))).toEqual(same)
+  expect(places(page(dealt, pack('index.json')))).toEqual(same)
+  expect(places(page(playAct(dealt, 'c', () => 0.5), pack('index.json')))).toEqual(same)
+})
+
+test("the solver's cards and mix stay down until the hand is over, then both holdings show", () => {
+  let s = freshSession(pack('pack-00.json'), () => 0.5)
+  const manifest = pack('index.json')
+  for (let step = 0; s.hand!.result === null; step++) {
+    const html = page(s, manifest)
+    expect(html.split('a card, face down').length - 1).toBe(3)
+    expect(html).toContain(`Roll ${s.hand!.pendingRoll}.`)
+    const drawing = html.includes('The draw')
+    s = playAct(s, drawing ? 'n' : 'c', () => 0.5)
+    expect(step).toBeLessThan(6)
+  }
+  const html = page(s, manifest)
+  expect(html).not.toContain('a card, face down')
+  expect(html).toContain('Deal the next hand')
+  expect(html).toContain('Settled hands')
 })

@@ -1,6 +1,6 @@
 /**
  * The head of the centre column, over the grid: who is acting and on what
- * in one serif line with its detail beside it, then the whole range's mix
+ * in one line with its detail beside it, then the whole range's mix
  * as one bar with a key whose entries are buttons.
  *
  * The head's controls are the way into the secondary views: the mix bar

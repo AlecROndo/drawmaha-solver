@@ -1,87 +1,84 @@
 import { FROZEN } from '../research'
+import { Draw, Plot, Readout } from './Plot'
+import { linScale } from './scales'
 
 /**
- * Two seats, two best responses. Exploitability is the mean of what a
- * perfect P0 wins against the strategy's P1 and what a perfect P1 wins
- * against its P0. The game is not symmetric — P1 acts last in both rounds
- * and at the draw — so the two halves are read against the seats' own
- * values in self-play, not against zero: a perfect P0 still LOSES 0.034 a
- * hand, because the seat is worth −0.091 to begin with.
+ * Two seats, two best responses, on one line of chips. Exploitability is the
+ * mean of what a perfect P0 wins against the strategy's P1 and what a perfect
+ * P1 wins against its P0. The game is not symmetric (P1 acts last in both
+ * rounds and at the draw), so the two are read against the seats' own values
+ * in self-play, not against zero: a perfect P0 still loses 0.034 a hand,
+ * because the seat is worth −0.091 to begin with.
  */
-
-const W = 860
-const H = 120
-const M = { l: 30, r: 30 }
-const X_MIN = -0.2
-const X_MAX = 0.45
-const x = (v: number) => M.l + ((v - X_MIN) / (X_MAX - X_MIN)) * (W - M.l - M.r)
 
 const signed = (v: number, d = 3) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`
 
-export function SeatsChart() {
-  const v0 = FROZEN.value_p0
-  const v1 = -FROZEN.value_p0
-  const br0 = FROZEN.br0
-  const br1 = FROZEN.br1
-  const gain0 = br0 - v0
-  const gain1 = br1 - v1
+const SEATS = [
+  { seat: 'P0', own: FROZEN.value_p0, best: FROZEN.br0, y: 40 },
+  { seat: 'P1', own: -FROZEN.value_p0, best: FROZEN.br1, y: 100 },
+]
+const AXIS = 140
 
+export function SeatsChart() {
+  const gain = SEATS.map((s) => s.best - s.own)
   return (
     <>
-      <svg className="chart seats" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Seat values and best responses on a number line">
-        {[-0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4].map((v) => (
-          <g key={v}>
-            <line x1={x(v)} x2={x(v)} y1={22} y2={H - 26} stroke={v === 0 ? 'var(--ink-3)' : 'var(--grid)'} />
-            <text x={x(v)} y={H - 10} textAnchor="middle" fontSize="11" fill="var(--ink-3)">
-              {v === 0 ? '0' : signed(v, 1)}
-            </text>
-          </g>
-        ))}
-        {/* P0's row */}
-        <text x={M.l} y={38} fontSize="10.5" fill="var(--ink-3)">
-          P0
-        </text>
-        <line x1={x(v0)} x2={x(br0)} y1={46} y2={46} stroke="var(--seat-p0)" strokeWidth={2} />
-        <circle cx={x(v0)} cy={46} r={4.5} fill="var(--paper)" stroke="var(--seat-p0)" strokeWidth={1.6} />
-        <circle cx={x(br0)} cy={46} r={4.5} fill="var(--seat-p0)" />
-        <text x={x(v0)} y={35} textAnchor="middle" fontSize="10.5" fill="var(--seat-p0)">
-          self-play {signed(v0)}
-        </text>
-        <text x={x(br0) + 8} y={50} fontSize="10.5" fill="var(--seat-p0)">
-          best response {signed(br0)} · gains {signed(gain0)}
-        </text>
-        {/* P1's row */}
-        <text x={M.l} y={72} fontSize="10.5" fill="var(--ink-3)">
-          P1
-        </text>
-        <line x1={x(v1)} x2={x(br1)} y1={80} y2={80} stroke="var(--seat-p1)" strokeWidth={2} />
-        <circle cx={x(v1)} cy={80} r={4.5} fill="var(--paper)" stroke="var(--seat-p1)" strokeWidth={1.6} />
-        <circle cx={x(br1)} cy={80} r={4.5} fill="var(--seat-p1)" />
-        <text x={x(v1)} y={69} textAnchor="middle" fontSize="10.5" fill="var(--seat-p1)">
-          self-play {signed(v1)}
-        </text>
-        <text x={x(br1) + 8} y={84} fontSize="10.5" fill="var(--seat-p1)">
-          best response {signed(br1)} · gains {signed(gain1)}
-        </text>
-      </svg>
-      <dl className="readout">
-        <div>
-          <dt>exploitability</dt>
-          <dd>{FROZEN.exploitability.toFixed(4)}</dd>
-        </div>
-        <div>
-          <dt>= (BR₀ + BR₁) / 2</dt>
-          <dd>
-            ({signed(br0)} {br1 >= 0 ? '+' : '−'} {Math.abs(br1).toFixed(3)}) / 2
-          </dd>
-        </div>
-        <div>
-          <dt>= mean gain over the seats</dt>
-          <dd>
-            ({signed(gain0)} + {signed(gain1)}) / 2
-          </dd>
-        </div>
-      </dl>
+      <Plot
+        measure="value of the seat, chips per hand"
+        more="ring: self-play, dot: best response · a shorter line is better"
+        label="Each seat's value in self-play and a perfect adversary's result in it, on a line of chips per hand"
+        h={170}
+      >
+        {(w) => {
+          const narrow = w < 560
+          const x = linScale(-0.32, 0.42, 0, w)
+          const own = narrow ? 'self' : 'self-play'
+          const best = narrow ? 'best' : 'best response'
+          return (
+            <>
+              <path className="c-axis" d={`M0 ${AXIS}H${w}`} />
+              <path className="c-axis" d={`M${x(0)} 8V${AXIS}`} />
+              {(narrow ? [-0.2, 0, 0.2] : [-0.2, 0, 0.2, 0.4]).map((v) => (
+                <g key={v}>
+                  <path className="c-axis" d={`M${x(v)} ${AXIS}v5`} />
+                  <text className="c-tick" x={x(v)} y={AXIS + 20} textAnchor="middle">
+                    {v === 0 ? '0' : signed(v, 1)}
+                  </text>
+                </g>
+              ))}
+              {SEATS.map((s, i) => (
+                <g key={s.seat} className="r-subject">
+                  <text className="c-group" x={0} y={narrow ? s.y - 14 : s.y + 4}>
+                    {s.seat}
+                  </text>
+                  <Draw>
+                    <path className="c-line" d={`M${x(s.own) + 4} ${s.y}H${x(s.best)}`} />
+                    <circle className="c-ring" cx={x(s.own)} cy={s.y} r={4} />
+                    <circle className="c-dot" cx={x(s.best)} cy={s.y} r={4} />
+                  </Draw>
+                  <text className="c-tick c-halo" x={x(s.own) - 12} y={s.y + 4} textAnchor="end">
+                    {own} {signed(s.own)}
+                  </text>
+                  <text className="c-tick c-halo" x={x(s.best) + 12} y={s.y + 4}>
+                    {best} {signed(s.best)}
+                  </text>
+                  <text className="c-value c-halo" x={(x(s.own) + x(s.best)) / 2} y={s.y - 14} textAnchor="middle">
+                    gains {signed(gain[i])}
+                  </text>
+                </g>
+              ))}
+            </>
+          )
+        }}
+      </Plot>
+      <Readout
+        live={false}
+        rows={[
+          { name: 'exploitability', value: FROZEN.exploitability.toFixed(4) },
+          { name: '(BR₀ + BR₁) / 2', value: `(${signed(SEATS[0].best)} ${SEATS[1].best >= 0 ? '+' : '−'} ${Math.abs(SEATS[1].best).toFixed(3)}) / 2` },
+          { name: 'mean gain', value: `(${signed(gain[0])} + ${gain[1].toFixed(3)}) / 2` },
+        ]}
+      />
     </>
   )
 }

@@ -1,0 +1,113 @@
+/*
+ * Every value the three pages share. Home, solver and research import this file first and
+ * use nothing that is not named here. Colours were checked under normal vision, deuteranopia and protanopia.
+ */
+
+@font-face { font-family: "Onest"; src: url("./fonts/Onest-VF.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("./fonts/DMMono-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("./fonts/DMMono-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+/* 25 glyphs only: the suits, four arrows, a caret, ≤, a tick, and Π Σ α β ε μ π σ ∈ ∏ √ ∞ for the research text. Onest and DM Mono have none of them. No subscript o (U+2092): write <sub>o</sub>. */
+@font-face { font-family: "Noto Sans Math"; src: url("./fonts/NotoSansMath-symbols.woff2") format("woff2"); font-display: swap; unicode-range: U+2190-2193, U+2264, U+25BE, U+2660, U+2663, U+2665-2666, U+2713, U+03A0, U+03A3, U+03B1-03B2, U+03B5, U+03BC, U+03C0, U+03C3, U+2208, U+220F, U+221A, U+221E; }
+
+:root {
+  /* ground and ink */
+  --ground: #ffffff;          /* the page: white, as on the home */
+  --panel: #ffffff;           /* sheets, cells' frames, menus */
+  --cell: #eef1f5;            /* the neutral inside of a solver cell, chart plot areas */
+  --hair: #dfe4ea;            /* 1 px rules */
+  --hair-strong: #c3cbd6;     /* rules that must be seen: control borders, registration crosses */
+  --ink: #10141a;             /* text, lit cards, primary button */
+  --ink-2: #46505e;           /* body text */
+  --muted: #5b6675;           /* labels; 5.5:1 on ground */
+  --faint: #8a94a3;           /* the second line of a headline, disabled text; never body copy */
+
+  /* the accent is the gradient: pulses on home, links, focus, selection. Never an action. */
+  --accent: #2456d6;
+  --accent-press: #1b44ad;
+  --accent-wash: #e9effd;
+
+  /* actions: the same three in cells, blocks, path, lists and the home figure's outputs */
+  --bet: #cb4527;             /* bet, raise, all-in */
+  --check: #0f7f72;           /* check, call */
+  --fold: #2b3550;            /* fold */
+  --bet-wash: #fbe9e4;
+  --check-wash: #e1f2ef;
+  --fold-wash: #e4e7ee;
+  /* the draw step's own pair, so the step type visibly changes */
+  --draw: #007ab0;            /* draw one */
+  --pat: #5a2410;             /* stand pat */
+  --draw-wash: #e0f1f8;
+  --pat-wash: #efe6e2;
+  /* the red suits on the solver's cards: a wine, 46 or more from bet red in normal and red-green colour-blind sight */
+  --suit-red: #8a1748;
+  /* text on a filled action colour */
+  --on-action: #ffffff;
+
+  /* research statuses, drawn as a word plus a mark, never colour alone */
+  --settled: #10141a;
+  --win: #0f7f72;
+  --null: #5b6675;
+  --negative: #cb4527;
+
+  /* type: Onest for words, DM Mono for labels, numerals and cards */
+  --sans: "Onest", "Noto Sans Math", system-ui, sans-serif;
+  --mono: "DM Mono", "Noto Sans Math", ui-monospace, monospace;
+  /* large numbers: DM Mono's zero is slashed and reads as struck out at size, and it has no plain one. Onest's is plain. */
+  --num: "Onest", system-ui, sans-serif;
+  --t-display: 600 56px/1.02 var(--sans);   /* home headline; letter-spacing -0.045em */
+  --t-h1: 600 36px/1.08 var(--sans);        /* page titles; -0.035em */
+  --t-h2: 600 24px/1.15 var(--sans);        /* section and experiment titles; -0.025em */
+  --t-h3: 600 17px/1.25 var(--sans);        /* -0.015em */
+  --t-body: 400 15px/1.55 var(--sans);
+  --t-small: 400 13px/1.45 var(--sans);
+  --t-label: 500 12px/1.2 var(--mono);      /* uppercase, +0.08em */
+  --t-mono: 400 13px/1.4 var(--mono);
+  --t-num-xl: 600 44px/1 var(--num);       /* the solver's action totals, the home outputs; -0.04em */
+  --t-num-l: 600 24px/1 var(--num);
+  --track-display: -0.045em;
+  --track-label: 0.08em;
+
+  /* space: a 4 px step */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px; --s-9: 112px;
+  --page-pad: 48px;
+  --nav-h: 56px;
+
+  /* shape */
+  --r-1: 2px;                 /* cells, chips, cards */
+  --r-2: 3px;                 /* buttons, fields, panels */
+  --line: 1px;
+  --focus: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent);
+  --shadow-menu: 0 1px 0 var(--hair), 0 12px 32px -12px rgba(16, 20, 26, 0.22);
+  --shadow-press: inset 0 -2px 0 rgba(16, 20, 26, 0.18);
+
+  /* motion */
+  --d-press: 120ms;
+  --d-hover: 160ms;
+  --d-state: 220ms;           /* cells, bars, menus, panel content */
+  --d-sheet: 320ms;
+  --d-page: 460ms;            /* a page change: the new page coming up, the blue rule gliding (the theme's --t-page) */
+  --d-page-out: 280ms;        /* the old page letting go, sooner than the new one arrives */
+  --d-draw: 700ms;            /* a chart line drawing itself, once */
+  --d-pulse: 340ms;           /* a gradient wave crossing one layer of lines; three layers, output to cards */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --page-pad: 20px;
+    --nav-h: 48px;
+    --t-display: 600 34px/1.04 var(--sans);
+    --t-h1: 600 28px/1.1 var(--sans);
+    --t-h2: 600 20px/1.2 var(--sans);
+    --t-num-xl: 600 28px/1 var(--num);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: var(--t-body); color: var(--ink-2); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: var(--accent); color: #fff; }
+:focus { outline: none; }
+:focus-visible { box-shadow: var(--focus); border-radius: var(--r-2); }

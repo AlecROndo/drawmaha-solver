@@ -36,7 +36,7 @@ Three subpackages, and one module that stays alone on purpose:
   LCFR average, a release asset pinned by SHA-256), `analysis`
   (`minidraw-analysis`, writes `figures/rung3/`), `play` (`minidraw-play`),
   `deal_pack` (`minidraw-deals`, the `/rung3` trainer's pack), `range_export`
-  (`minidraw-ranges`, the `/solver` export), `releases` (the catalogue both
+  (`minidraw-ranges`, the `/explorer` export), `releases` (the catalogue both
   exporters read: every released strategy, its digest, and where its grade
   is recorded), and `marks` (the grading of one kept mark of a rung-4 run
   into its exact average, Π and current iterate, given the learner and the
@@ -71,7 +71,7 @@ Three subpackages, and one module that stays alone on purpose:
   different W or rule by name.
 - **The release asset** (tag `rung3-lcfr-2m`, file `strategy-lcfr-2m.npz`) is
   the rung's answer. Its digest is pinned in `answer/strategy.py`, catalogued
-  in `answer/releases.py` and recorded again in the `/solver` export
+  in `answer/releases.py` and recorded again in the `/explorer` export
   `web/solver-viz/public/mini/index.json`; re-freezing the strategy changes
   all three in one PR. The `/rung3` trainer's pack
   (`web/rung3-viz/public/deals/index.json`) records the digest of the

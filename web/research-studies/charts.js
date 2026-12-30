@@ -35,7 +35,7 @@
   /* the drawing's width and each kind's plot height, in px. The pane sets a chart at this width, one px to one, so the type below is the size it is read at */
   const SIZE = { width: 640, linePlot: 216, barsPlot: 168 };
 
-  /* every piece of text a chart sets: Geist throughout, its size, its line height and its weight */
+  /* every piece of text a chart sets: Onest throughout, its size, its line height and its weight */
   const TYPE = {
     caption: { px: 12.5, lh: 16, weight: 400 },
     axis: { px: 12.5, lh: 16, weight: 400 },
@@ -181,10 +181,10 @@
    * middle and the label's box is no wider than it needs to be.
    */
   function balance(text, type, maxWidth) {
-    const fill = (width) => L.wrap(text, type.px, 'sans', type.weight, width);
+    const fill = (width) => L.wrap(text, type.px, type.weight, width);
     const filled = fill(maxWidth);
     if (filled.length < 2) return filled;
-    for (let width = L.textWidth(text, type.px, 'sans', type.weight) / filled.length; width < maxWidth; width += 3) {
+    for (let width = L.textWidth(text, type.px, type.weight) / filled.length; width < maxWidth; width += 3) {
       const lines = fill(width);
       if (lines.length <= filled.length) return lines;
     }
@@ -207,7 +207,7 @@
   function label(kind, text, { x, y, anchor = 'start', maxWidth = Infinity }) {
     const type = TYPE[kind.endsWith('tick') ? 'tick' : kind];
     const lines = balance(text, type, maxWidth);
-    const w = Math.ceil(Math.max(...lines.map((line) => L.textWidth(line, type.px, 'sans', type.weight))));
+    const w = Math.ceil(Math.max(...lines.map((line) => L.textWidth(line, type.px, type.weight))));
     const left = anchor === 'start' ? x : anchor === 'middle' ? x - w / 2 : x - w;
     return { kind, text: String(text), lines, x: left, y, w, h: lines.length * type.lh, anchor, px: type.px, lh: type.lh, weight: type.weight };
   }
@@ -321,7 +321,7 @@
     const names = sorted.map((s) => label('series', s.name, { x: 0, y: 0, maxWidth: 0.31 * width }));
     const reaches = sorted.map((s) => s.points[s.points.length - 1][0] >= xAxis.hi);
     const roomFor = names.filter((name, i) => reaches[i] || !margin || margin.includes(i));
-    const tickWidth = Math.max(...yAxis.ticks.map((v) => L.textWidth(fmt(v), TYPE.tick.px, 'sans')));
+    const tickWidth = Math.max(...yAxis.ticks.map((v) => L.textWidth(fmt(v), TYPE.tick.px)));
     const plot = { x: Math.ceil(tickWidth) + 10, y: caption.h + 14, h: SIZE.linePlot };
     plot.w = width - plot.x - 14 - Math.max(...roomFor.map((name) => name.w)) - 2;
     const px = scaler(figure.x.scale, xAxis.lo, xAxis.hi, plot.x, plot.x + plot.w);
@@ -430,7 +430,7 @@
       let x = 0;
       top += 8;
       figure.series.forEach((s) => {
-        const w = L.textWidth(s.name, TYPE.legend.px, 'sans');
+        const w = L.textWidth(s.name, TYPE.legend.px);
         if (x > 0 && x + 16 + w > width) {
           x = 0;
           top += TYPE.legend.lh + 4;
@@ -447,7 +447,7 @@
     const lo = Math.min(...values);
     const hi = Math.max(...values);
     const yAxis = figure.y.scale === 'log' ? logAxis(lo, hi, { pad: true, dense: true, foot: true }) : linearAxis(lo, hi, { enclose: true, zero: true });
-    const tickWidth = Math.max(...yAxis.ticks.map((v) => L.textWidth(fmt(v), TYPE.tick.px, 'sans')));
+    const tickWidth = Math.max(...yAxis.ticks.map((v) => L.textWidth(fmt(v), TYPE.tick.px)));
     const below = lo < 0 && figure.y.scale !== 'log';
     /* room over the plot for the value on its tallest bar, and under it for the value on a bar that points down */
     const plot = { x: Math.ceil(tickWidth) + 10, y: top + 8 + TYPE.value.lh + 4, h: SIZE.barsPlot };
@@ -458,7 +458,7 @@
 
     const band = plot.w / categories.length;
     const n = figure.series.length;
-    const widest = (digits) => Math.max(...values.map((v) => L.textWidth(valueFormat(values, digits)(v), TYPE.value.px, 'sans', TYPE.value.weight)));
+    const widest = (digits) => Math.max(...values.map((v) => L.textWidth(valueFormat(values, digits)(v), TYPE.value.px, TYPE.value.weight)));
     const room = (0.94 * band) / n;
     const digits = [3, 2].find((d) => widest(d) + 3 <= room);
     if (!digits) {

@@ -7,120 +7,173 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Releases · Drawmaha Solver</title>
 <meta name="description" content="The frozen strategies drawmaha.app ships, each with its release tag, its grade and the command that exports it.">
-<meta name="theme-color" content="#f7f5f0">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
 <style>
 /* Page layout only; the chrome, the tokens and the type come from /theme.css. */
 main { padding-bottom: 0; }
-.num { font-variant-numeric: tabular-nums; }
-.muted { color: var(--ink-3); }
-.more { color: var(--ink); font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--rule-2); transition: color 0.15s, border-color 0.15s; }
-.more:hover { color: var(--accent); border-color: var(--accent); }
-.prose a, .fig-cap a, td a.in, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-tint); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
-.prose a:hover, .fig-cap a:hover, td a.in:hover, .note a:hover { text-decoration-color: var(--accent); }
-code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: 3px; color: var(--ink); }
-.band { margin-top: 112px; }
-.split-aside h2 { margin-top: 0; }
-.split-aside p.more-row { margin-top: 20px; }
-/* charts: ink, the accent for the finding, muted ink; a dash for a fourth series */
-.ch-grid { stroke: var(--rule); stroke-width: 1; }
-.ch-base { stroke: var(--rule-2); stroke-width: 1; }
-.ch-ax { fill: var(--ink-3); font-size: 11px; }
-.ch-row { fill: var(--ink); font-size: 13px; }
-.ch-val { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
-.ch-line { fill: none; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
-.ch-line.ch-heavy { stroke-width: 2.5; }
-.ch-pt { stroke: var(--paper); stroke-width: 1.5; }
-.ch-lbl { font-size: 12px; font-weight: 600; }
-.ch-end { fill: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
-.ch-guide { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 4; }
-.t-acc { stroke: var(--accent); } .t-ink { stroke: var(--ink); } .t-mut { stroke: var(--ink-3); }
-.f-acc { fill: var(--accent); } .f-ink { fill: var(--ink); } .f-mut { fill: var(--ink-3); } .f-chk { fill: var(--act-check); } .f-rule { fill: var(--rule-2); }
-/* a grade in a table: the number in the serif, what it is in beneath */
-.grade b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.1; color: var(--ink); }
-.grade span { display: block; margin-top: 5px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
-table.hair tr.dim .grade b { color: var(--ink-3); }
-table.hair td.k a { text-decoration: none; }
-table.hair td.k a:hover { color: var(--accent); }
+.prose a, .fig-cap a, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+.prose a:hover, .fig-cap a:hover, .note a:hover { text-decoration-color: var(--accent); }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
 /* cards */
-.cards { display: flex; gap: 8px; align-items: center; }
-.pc { --w: 46px; } /* the theme's .cardface, the bleed pip, at the page's size */
-.pc.out { opacity: 0.4; }
-/* a mix bar: check / fold in blue, bet in the accent */
-.mix { display: flex; height: 8px; gap: 2px; }
-.mix i { display: block; height: 100%; }
-.mix .c { background: var(--act-check); }
-.mix .b { background: var(--accent); }
-.key { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
-.key::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
-.key.c { color: var(--act-check); } .key.b { color: var(--accent); }
-.key span { color: var(--ink-2); }
-@media (max-width: 1024px) {
-  .band { margin-top: 72px; }
+.pc { --w: 46px; } /* the theme's .cardface at the page's size */
+
+:root { --edge: max(var(--gutter), calc((100vw - 1760px) / 2)); --faint: #8a94a3; }
+main.wrap { max-width: none; padding: 48px var(--edge) 0; }
+footer .wrap { max-width: none; padding: 0 var(--edge); }
+h1 { font-size: 56px; line-height: 1.06; letter-spacing: -0.045em; }
+h1 span { color: var(--faint); }
+h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; }
+.eyebrow { margin-bottom: 16px; }
+.sec { padding-top: 96px; }
+.body { max-width: 640px; margin: 16px 0 0; color: var(--ink-2); }
+.arrow { display: inline-block; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 3px; transition: color 0.15s, border-color 0.15s; }
+.arrow.on::after { content: ' →'; }
+.arrow:hover { color: var(--accent); border-color: var(--accent); }
+.c-label { font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.c-label b { color: var(--ink); font-weight: 500; }
+.mono { font: 400 12px/1.5 var(--mono); color: var(--ink-3); margin: 0; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a moving figure (web/cover/*-figure.js): held back until its module has laid it out, so the plain list under it does not flash */
+.js [data-figure]:not([data-live]) { visibility: hidden; }
+/* the chart language */
+.chart { min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 400 12px/1 var(--mono); }
+.chart .c-phone { display: none; }
+.c-title { margin: 0 0 14px; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+.c-title b { font-weight: 400; color: var(--ink); }
+.c-axis { fill: none; stroke: var(--rule-2); }
+.c-grid { stroke: var(--rule); }
+.c-tick { fill: var(--ink-3); }
+.c-line { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.c-trace { fill: none; stroke: var(--rule-2); stroke-linejoin: round; }
+.c-pt { fill: var(--paper); stroke: var(--c); }
+.c-dot, .c-bar { fill: var(--c); }
+.c-end { fill: var(--c); }
+.c-end tspan { fill: var(--ink); font-weight: 500; }
+.c-guide { fill: none; stroke: var(--ink); stroke-dasharray: 3 4; }
+.c-at { stroke: var(--ink-3); visibility: hidden; }
+.r-subject { --c: var(--series-1); }
+.r-second { --c: var(--series-2); }
+.r-control { --c: var(--series-3); }
+.r-third { --c: var(--series-4); }
+.c-line.r-control { stroke-dasharray: 5 4; }
+.c-line.r-third { stroke-dasharray: 1.5 3.5; }
+/* a chart draws once as it comes into view; only the script hides it, so with none, or on paper, it is whole */
+.c-draw { clip-path: inset(-8px); transition: clip-path 700ms var(--ease-out); }
+.c-draw.is-waiting { clip-path: inset(-8px 100% -8px -8px); }
+@media print { .c-draw.is-waiting { clip-path: none; } }
+@media (prefers-reduced-motion: reduce) { .c-draw { transition: none; } }
+@media (max-width: 768px) {
+  main.wrap { padding-top: 32px; }
+  h1 { font-size: 36px; }
+  h2 { font-size: 26px; }
+  .sec { padding-top: 64px; }
+  .chart .c-desk { display: none; }
+  .chart .c-phone { display: block; }
 }
 
-.rel { margin-top: 40px; }
-table.releases td { font-size: 14px; }
-table.releases td .sub { display: block; margin-top: 4px; font-size: 13px; color: var(--ink-3); max-width: 34ch; }
-table.releases td.k .sub { font-weight: 400; }
-table.releases td .asset { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--ink-3); }
-/* the code voice, chosen rather than fallen back on: Plex Mono 400 (self-hosted beside the chip's 600) at 13 px */
-code { font-family: var(--mono); font-size: 13px; }
-table.releases code { white-space: nowrap; }
-table.releases td.tag, table.releases td.date { white-space: nowrap; }
-table.releases .ship { display: block; width: max-content; margin-bottom: 4px; }
-table.releases th:nth-child(1) { width: 30%; } table.releases th:nth-child(4) { width: 15%; }
-.rel .note { margin-top: 24px; max-width: 760px; }
+.head { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 48px; align-items: end; margin-bottom: 48px; }
+.head .lede { max-width: 62ch; margin: 0; }
+/* right of the lede, where the head is empty on a wide window: one faint plane of the home figure (/drift.js draws it) */
+.head { position: relative; }
+.head .drift-layer { position: absolute; right: 0; bottom: -6px; width: 200px; height: 104px; }
+@media (max-width: 1399px) { .head .drift-layer { display: none; } }
+/* one release, one row; the last column holds the disclosure's handle, set on the row itself */
+.rel, .rel-heads { display: grid; grid-template-columns: 470fr 150fr 330fr 250fr 144fr; align-items: baseline; }
+.rel-heads { padding-bottom: 10px; border-bottom: 1px solid var(--ink); font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); }
+.rel { position: relative; padding: 22px 0; border-bottom: 1px solid var(--rule); font-size: 13px; line-height: 1.45; scroll-margin-top: 80px; }
+.rel h2 { margin: 0 0 6px; font: 500 17px/1.25 var(--mono); letter-spacing: 0; }
+.rel p { margin: 0; max-width: 44ch; color: var(--ink-3); }
+.rel .when { font: 400 13px/1.4 var(--mono); }
+.score { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: baseline; row-gap: 8px; padding-right: 32px; }
+.score b { font: 600 24px/1 var(--sans); letter-spacing: -0.03em; color: var(--ink); }
+.score small { font-size: 13px; color: var(--ink-3); }
+.track { grid-column: 1 / -1; height: 3px; background: var(--paper-2); }
+.track i { display: block; height: 100%; background: var(--ink); }
+.ships a { display: block; width: max-content; color: var(--accent); text-decoration: none; }
+.ships a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ships span { color: var(--ink-3); }
+.more-file { grid-column: 1 / -1; }
+.file { position: absolute; right: 0; top: 22px; padding: 8px 0; list-style: none; cursor: pointer; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); transition: color 0.15s, transform var(--t-press) var(--ease-out); }
+.file::-webkit-details-marker { display: none; }
+.file::after { content: 'File +'; }
+[open] > .file::after { content: 'Close −'; }
+.file:hover { color: var(--ink); }
+.file:active { transform: translateY(1px); }
+.file:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more-file dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 0; margin: 16px 0 0; padding: 16px 24px; border-radius: var(--r-2); background: var(--paper-2); font: 400 13px/1.4 var(--mono); }
+.more-file[open] dl { animation: open-file 220ms var(--ease-out); }
+@keyframes open-file { from { opacity: 0; transform: translateY(-4px); } }
+.more-file dt { color: var(--ink-3); }
+.more-file dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.more-file dd a { color: var(--accent); text-underline-offset: 3px; }
+.after { display: grid; grid-template-columns: repeat(2, minmax(0, 520px)); gap: 48px; margin-top: 48px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.after p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .file:active { transform: none; }
+  .more-file[open] dl { animation: none; }
+}
+@media (max-width: 1400px) {
+  .rel, .rel-heads { grid-template-columns: minmax(0, 1fr) 124px 328px 180px 90px; }
+}
 @media (max-width: 1024px) {
-  table.releases { display: block; overflow-x: auto; }
+  .head, .after { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .rel-heads { display: none; }
+  .rel { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .rel h2 { padding-right: 88px; }
+  .score { padding-right: 0; }
+  .more-file dl { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 14px 16px; }
+  .more-file dd + dt { margin-top: 10px; }
 }
 </style>
+<script type="module" src="/drift.js"></script>
 </head>
 <body>
-<header class="top">
+<header class="top" id="bar">
   <div class="wrap">
-    <a class="chip-home" href="/" aria-label="Drawmaha home"><canvas aria-hidden="true"></canvas><span class="word">Drawmaha <small>Solver</small></span></a>
+    <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+    <span class="drift" aria-hidden="true"></span>
     <nav class="nav" aria-label="Site">
-      <a class="navbtn" href="/research">Research</a>
       <a class="navbtn" href="/solver">Solver</a>
-      <a class="navbtn" href="/benchmarks">Benchmarks</a>
+      <a class="navbtn" href="/research">Research</a>
       <a class="navbtn" href="/play">Play</a>
+      <a class="navbtn" href="/benchmarks">Benchmarks</a>
       <a class="navbtn" href="/rules">Rules</a>
       <a class="navbtn" href="/wiki">Wiki</a>
+      <i class="navrule" aria-hidden="true"></i>
     </nav>
-    <a class="btn primary" href="/solver">Open the solver</a>
   </div>
 </header>
 <main class="wrap">
 
-<header class="page-head">
-  <div class="page-head-copy">
-    <p class="eyebrow">Releases</p>
-    <h1>Every released strategy, graded.</h1>
-    <p class="lede">Each release is a frozen strategy published as a GitHub release asset and fetched by its SHA-256. Its grade is the exact best response's verdict, read from the committed file the catalogue names.</p>
-  </div>
-</header>
-<section class="rel">
-  <table class="hair releases"><thead><tr><th>Release</th><th>Published</th><th>Tag</th><th>Exploitability</th><th>Shipped to</th><th>Exported by</th></tr></thead>
-  <tbody><tr><td class="k"><code>deep-pot-pi</code><span class="sub">Deep CFR, 4 × 256 net, the policy net Π at iteration 200, regret targets ÷ √pot</span><span class="asset">deep-pot0.5-256x4-s16000-lr5e-4-t200-pi.npz</span></td><td class="date num">2026-10-28</td><td class="tag"><a class="in" href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-pot0.5-t200">rung4-deep-pot0.5-t200</a></td><td class="grade num"><b>0.116</b><span>chips per hand at 2 million hands per seat</span></td><td><span class="muted">no page; published only</span></td><td><span class="muted">—</span></td></tr><tr><td class="k"><code>deep-pot-exact</code><span class="sub">Deep CFR, 4 × 256 net, the exact average at iteration 200, regret targets ÷ √pot</span><span class="asset">deep-pot0.5-256x4-s16000-lr5e-4-t200-exact.npz</span></td><td class="date num">2026-10-28</td><td class="tag"><a class="in" href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-pot0.5-t200">rung4-deep-pot0.5-t200</a></td><td class="grade num"><b>0.086</b><span>chips per hand at 2 million hands per seat</span></td><td><a class="in ship" href="/play">Play</a></td><td><code>uv run minidraw-deals</code></td></tr><tr><td class="k"><code>deep-pi</code><span class="sub">Deep CFR, 4 × 256 net, the policy net Π at iteration 500</span><span class="asset">deep-256x4-s16000-lr5e-4-t500-pi.npz</span></td><td class="date num">2026-10-26</td><td class="tag"><a class="in" href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-t500">rung4-deep-t500</a></td><td class="grade num"><b>0.136</b><span>chips per hand at 5 million hands per seat</span></td><td><a class="in ship" href="/solver">Range explorer</a><a class="in ship" href="/learn">Learn</a></td><td><code>uv run minidraw-ranges --release deep-pi</code></td></tr><tr><td class="k"><code>deep-exact</code><span class="sub">Deep CFR, 4 × 256 net, the exact average at iteration 500</span><span class="asset">deep-256x4-s16000-lr5e-4-t500-exact.npz</span></td><td class="date num">2026-10-26</td><td class="tag"><a class="in" href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-t500">rung4-deep-t500</a></td><td class="grade num"><b>0.108</b><span>chips per hand at 5 million hands per seat</span></td><td><a class="in ship" href="/solver">Range explorer</a><a class="in ship" href="/learn">Learn</a></td><td><code>uv run minidraw-ranges --release deep-exact</code></td></tr><tr><td class="k"><code>tabular</code><span class="sub">Tabular LCFR, the linear average at 2,000,000 iterations</span><span class="asset">strategy-lcfr-2m.npz</span></td><td class="date num">2026-10-02</td><td class="tag"><a class="in" href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung3-lcfr-2m">rung3-lcfr-2m</a></td><td class="grade num"><b>0.061</b><span>chips per hand at 20 million hands per seat</span></td><td><a class="in ship" href="/solver">Range explorer</a><a class="in ship" href="/learn">Learn</a></td><td><code>uv run minidraw-ranges --release tabular</code></td></tr></tbody></table>
-  <p class="note">The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
-  <p class="note">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/mini-drawmaha#ch-07">the write-up</a> traces the gap to Π's fit.</p>
-</section>
+<div class="head">
+  <span class="drift-layer" aria-hidden="true"></span>
+  <h1>Releases</h1>
+  <p class="lede">Every released strategy, graded. Each release is a frozen strategy published as a GitHub release asset and fetched by its SHA-256. Its grade is the exact best response's verdict, read from the committed file the catalogue names.</p>
+</div>
+<div class="rel-heads" aria-hidden="true"><span>Release</span><span>Published</span><span>Exploitability, lower is better ↓</span><span>Shipped to</span></div>
+<article class="rel" id="deep-pot-pi"><div><h2>deep-pot-pi</h2><p>Deep CFR, 4 × 256 net, the policy net Π at iteration 200, regret targets ÷ √pot</p></div><p class="when">2026-10-28</p><div class="score"><b>0.116</b><small>chips/hand at 2M hands per seat</small><span class="track"><i style="width:84.9%"></i></span></div><div class="ships"><span>no page; published only</span></div><details class="more-file"><summary class="file"><span class="unseen">deep-pot-pi: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-pot0.5-t200">rung4-deep-pot0.5-t200</a></dd><dt>File</dt><dd>deep-pot0.5-256x4-s16000-lr5e-4-t200-pi.npz</dd><dt>Grade read from</dt><dd>figures/rung4/pot_0.5-256x4-s16000-lr5e-4.json · deep/00200/pi</dd><dt>Exported by</dt><dd>not exported to a page</dd></dl></details></article><article class="rel" id="deep-pot-exact"><div><h2>deep-pot-exact</h2><p>Deep CFR, 4 × 256 net, the exact average at iteration 200, regret targets ÷ √pot</p></div><p class="when">2026-10-28</p><div class="score"><b>0.086</b><small>chips/hand at 2M hands per seat</small><span class="track"><i style="width:63.0%"></i></span></div><div class="ships"><a href="/play">Play →</a></div><details class="more-file"><summary class="file"><span class="unseen">deep-pot-exact: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-pot0.5-t200">rung4-deep-pot0.5-t200</a></dd><dt>File</dt><dd>deep-pot0.5-256x4-s16000-lr5e-4-t200-exact.npz</dd><dt>Grade read from</dt><dd>figures/rung4/pot_0.5-256x4-s16000-lr5e-4.json · deep/00200/exact</dd><dt>Exported by</dt><dd>uv run minidraw-deals</dd></dl></details></article><article class="rel" id="deep-pi"><div><h2>deep-pi</h2><p>Deep CFR, 4 × 256 net, the policy net Π at iteration 500</p></div><p class="when">2026-10-26</p><div class="score"><b>0.136</b><small>chips/hand at 5M hands per seat</small><span class="track"><i style="width:100.0%"></i></span></div><div class="ships"><a href="/explorer">Range explorer →</a><a href="/learn">Learn →</a></div><details class="more-file"><summary class="file"><span class="unseen">deep-pi: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-t500">rung4-deep-t500</a></dd><dt>File</dt><dd>deep-256x4-s16000-lr5e-4-t500-pi.npz</dd><dt>Grade read from</dt><dd>figures/rung4/sweep_256x4-s16000-lr5e-4.json · deep/00500/pi</dd><dt>Exported by</dt><dd>uv run minidraw-ranges --release deep-pi</dd></dl></details></article><article class="rel" id="deep-exact"><div><h2>deep-exact</h2><p>Deep CFR, 4 × 256 net, the exact average at iteration 500</p></div><p class="when">2026-10-26</p><div class="score"><b>0.108</b><small>chips/hand at 5M hands per seat</small><span class="track"><i style="width:79.2%"></i></span></div><div class="ships"><a href="/explorer">Range explorer →</a><a href="/learn">Learn →</a></div><details class="more-file"><summary class="file"><span class="unseen">deep-exact: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-t500">rung4-deep-t500</a></dd><dt>File</dt><dd>deep-256x4-s16000-lr5e-4-t500-exact.npz</dd><dt>Grade read from</dt><dd>figures/rung4/sweep_256x4-s16000-lr5e-4.json · deep/00500/exact</dd><dt>Exported by</dt><dd>uv run minidraw-ranges --release deep-exact</dd></dl></details></article><article class="rel" id="tabular"><div><h2>tabular</h2><p>Tabular LCFR, the linear average at 2,000,000 iterations</p></div><p class="when">2026-10-02</p><div class="score"><b>0.061</b><small>chips/hand at 20M hands per seat</small><span class="track"><i style="width:45.0%"></i></span></div><div class="ships"><a href="/explorer">Range explorer →</a><a href="/learn">Learn →</a></div><details class="more-file"><summary class="file"><span class="unseen">tabular: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung3-lcfr-2m">rung3-lcfr-2m</a></dd><dt>File</dt><dd>strategy-lcfr-2m.npz</dd><dt>Grade read from</dt><dd>figures/rung3/answer_sheet.json · frozen_strategy</dd><dt>Exported by</dt><dd>uv run minidraw-ranges --release tabular</dd></dl></details></article>
+<div class="after">
+  <p>The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
+  <p class="prose">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/mini-drawmaha#ch-07">the write-up</a> traces the gap to Π's fit.</p>
+</div>
 
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-cols">
       <div class="foot-about">
-        <a class="chip-end" href="/" aria-label="Drawmaha home"><canvas aria-hidden="true"></canvas></a>
         <p>A research project by Alec Ondo. A heads-up pot-limit Drawmaha solver, built one solved game at a time, each graded against a known answer. Python, NumPy and torch; training on Modal; the site on Vercel. The code, the graders and the data behind every figure are public.</p>
       </div>
       <div>
         <h4>Product</h4>
         <ul>
-          <li><a href="/solver">Range explorer</a></li>
+          <li><a href="/explorer">Range explorer</a></li>
           <li><a href="/play">Play the solver</a></li>
           <li><a href="/rules">Rules of Drawmaha</a></li>
           <li><a href="/releases">Releases</a></li>
@@ -151,13 +204,5 @@ table.releases th:nth-child(1) { width: 30%; } table.releases th:nth-child(4) { 
     </div>
   </div>
 </footer>
-<script src="/chip.js"></script>
-<script>
-(function () {
-  var colours = { mark: '#c8102e', ink: '#141414' };
-  mountChip(document.querySelector('.chip-home canvas'), { font: 1.5, mark: colours.mark, ink: colours.ink });
-  mountChip(document.querySelector('.chip-end canvas'), { font: 1.5, speed: 0.32, mark: colours.mark, ink: colours.ink });
-})();
-</script>
 </body>
 </html>

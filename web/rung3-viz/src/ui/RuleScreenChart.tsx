@@ -1,111 +1,72 @@
 import { RULE_SCREEN, SIGN_FLIPS } from '../deep'
 import { UNIFORM_RANDOM, perHundred } from '../research'
-import { linScale, logScale } from './scales'
+import type { Ink } from './chart'
+import { Axes, Bars, Draw, Ends, Guide, Line, Plot, endsPad } from './Plot'
+import { logScale } from './scales'
 
 /**
- * The per-sample regret rules under a net, two panels. Left: the exact
+ * The per-sample regret rules under a net, two charts. First: the exact
  * average of the 4 × 256 net under linear, DCFR and CFR+ weighting against
- * iteration, log axes. Right: the mechanism — the share of seat 0's bad
- * cells (negative under linear weights) that each rule turns positive, by
- * mark. Regret matching plays every positive cell.
+ * iteration. Second, the mechanism: the share of seat 0's bad cells (negative
+ * under linear weights) that each rule turns positive, by mark, with what the
+ * rule kept of the negative regret mass written beside it. Regret matching
+ * plays every positive cell.
  */
 
-const W = 860
-const H = 300
-const PANEL = { l: 54, r: 24, t: 26, b: 40 }
-const HALF = W / 2
-const RULE_INK = { linear: 'var(--rule-lcfr)', dcfr: 'var(--rule-dcfr)', cfrplus: 'var(--rule-cfrplus)' } as const
-const RULE_WORD = { linear: 'linear', dcfr: 'DCFR, per sample', cfrplus: 'CFR+, per sample' } as const
+const RULES: { rule: keyof typeof RULE_SCREEN; name: string; ink: Ink }[] = [
+  { rule: 'cfrplus', name: 'CFR+', ink: 'control' },
+  { rule: 'dcfr', name: 'DCFR', ink: 'control-solid' },
+  { rule: 'linear', name: 'linear', ink: 'subject' },
+]
+const RANDOM = perHundred(UNIFORM_RANDOM.exploitability)
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`
 
 export function RuleScreenChart() {
-  const x = logScale(10, 100, PANEL.l, HALF - PANEL.r)
-  const y = logScale(10, 600, H - PANEL.b, PANEL.t)
-  const rules = ['linear', 'dcfr', 'cfrplus'] as const
-  const ts = [10, 20, 50]
-  const xb = linScale(0, ts.length, HALF + PANEL.l, W - PANEL.r)
-  const yb = linScale(0, 0.45, H - PANEL.b, PANEL.t)
-  const band = (xb(1) - xb(0)) / 1
-  const barW = band / 3.2
-  const flips = (rule: 'dcfr' | 'cfrplus', t: number) => SIGN_FLIPS[rule].find((f) => f.t === t && f.seat === 0)!
+  const lines = RULES.map((r) => {
+    const pts = RULE_SCREEN[r.rule].map((p) => ({ t: p.t, v: perHundred(p.exact) }))
+    return { ...r, pts, last: pts.at(-1)!, end: { name: r.name, value: pts.at(-1)!.v.toFixed(1), ink: r.ink } }
+  })
+  const atEnd = lines.filter((l) => l.last.t === 100)
+  const short = lines.filter((l) => l.last.t < 100)
+  const flips = [10, 20, 50].flatMap((t) =>
+    (['dcfr', 'cfrplus'] as const).map((rule, i) => ({ rule, first: i === 0, ...SIGN_FLIPS[rule].find((f) => f.t === t && f.seat === 0)! })),
+  )
+  const most = Math.max(...flips.map((f) => f.flipped))
   return (
-    <>
-      <div className="legend">
-        {rules.map((r) => (
-          <span key={r} className="item">
-            <span className="swatch" style={{ background: r === 'dcfr' ? `repeating-linear-gradient(90deg, ${RULE_INK[r]} 0 4px, transparent 4px 7px)` : RULE_INK[r] }} />
-            {RULE_WORD[r]}
-          </span>
-        ))}
-      </div>
-      <svg className="chart rulescreen" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Per-sample regret rules under a net: exploitability by iteration, and the share of bad cells turned positive">
-        <text x={PANEL.l} y={PANEL.t - 10} fontSize="10.5" fill="var(--ink-3)">
-          exact average, 4 × 256 · chips / 100 hands, log
-        </text>
-        {[10, 100].map((v) => (
-          <g key={v}>
-            <line x1={PANEL.l} x2={HALF - PANEL.r} y1={y(v)} y2={y(v)} stroke="var(--grid)" />
-            <text x={PANEL.l - 8} y={y(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {v}
-            </text>
-          </g>
-        ))}
-        {[10, 20, 50, 100].map((t) => (
-          <text key={t} x={x(t)} y={H - 16} textAnchor="middle" fontSize="11" fill="var(--ink-3)">
-            t = {t}
-          </text>
-        ))}
-        <line x1={PANEL.l} x2={HALF - PANEL.r} y1={y(perHundred(UNIFORM_RANDOM.exploitability))} y2={y(perHundred(UNIFORM_RANDOM.exploitability))} stroke="var(--ink-3)" strokeDasharray="4 4" />
-        <text x={HALF - PANEL.r} y={y(perHundred(UNIFORM_RANDOM.exploitability)) - 5} textAnchor="end" fontSize="10.5" fill="var(--ink-3)">
-          random {perHundred(UNIFORM_RANDOM.exploitability).toFixed(0)}
-        </text>
-        {rules.map((r) => {
-          const pts = RULE_SCREEN[r]
+    <div className="stack">
+      <Plot measure="exploitability, chips per 100 hands" better="lower" more="both axes log" label="Per-sample regret rules under a net: exploitability by iteration" h={290}>
+        {(w) => {
+          const box = { l: 44, t: 8, r: w - endsPad([...atEnd.map((l) => l.end), { name: 'random', value: RANDOM.toFixed(0) }]), b: 260 }
+          const x = logScale(10, 100, box.l, box.r)
+          const y = logScale(10, 500, box.b, box.t)
           return (
-            <g key={r}>
-              <path d={pts.map((p, i) => `${i ? 'L' : 'M'} ${x(p.t).toFixed(1)} ${y(perHundred(p.exact)).toFixed(1)}`).join(' ')} fill="none" stroke={RULE_INK[r]} strokeWidth={r === 'linear' ? 2.2 : 1.6} strokeDasharray={r === 'dcfr' ? '6 4' : undefined} />
-              {pts.map((p) => (
-                <circle key={p.t} cx={x(p.t)} cy={y(perHundred(p.exact))} r={3} fill={RULE_INK[r]} />
-              ))}
-              <text x={x(pts.at(-1)!.t) + (r === 'linear' ? 8 : -8)} y={y(perHundred(pts.at(-1)!.exact)) + (r === 'cfrplus' ? -6 : r === 'dcfr' ? 14 : 4)} textAnchor={r === 'linear' ? 'start' : 'end'} fontSize="11" fill={RULE_INK[r]}>
-                {perHundred(pts.at(-1)!.exact).toFixed(1)}
-              </text>
-            </g>
+            <>
+              <Axes box={box} x={{ ticks: [10, 20, 50].map((t) => ({ x: x(t), text: `t = ${t}` })), end: 't = 100' }} y={[100, 10].map((v) => ({ y: y(v), text: String(v) }))} grid={[y(100)]} />
+              <Guide from={[box.l, y(RANDOM)]} to={[box.r, y(RANDOM)]} />
+              <Draw>
+                {lines.map((l) => (
+                  <Line key={l.rule} ink={l.ink} pts={l.pts.map((p) => [x(p.t), y(p.v)] as const)} />
+                ))}
+              </Draw>
+              <Ends x={x(short[0].last.t)} ends={short.map((l) => ({ ...l.end, name: w < 560 ? l.name : `${l.name}, per sample`, y: y(l.last.v) }))} />
+              <Ends x={box.r} ends={[{ name: 'random', value: RANDOM.toFixed(0), ink: 'control', y: y(RANDOM) }, ...atEnd.map((l) => ({ ...l.end, y: y(l.last.v) }))]} />
+            </>
           )
-        })}
-        {/* right: flipped share */}
-        <text x={HALF + PANEL.l} y={PANEL.t - 10} fontSize="10.5" fill="var(--ink-3)">
-          seat 0: bad cells turned positive, by mark
-        </text>
-        {[0.1, 0.2, 0.3, 0.4].map((v) => (
-          <g key={v}>
-            <line x1={HALF + PANEL.l} x2={W - PANEL.r} y1={yb(v)} y2={yb(v)} stroke="var(--grid)" />
-            <text x={HALF + PANEL.l - 8} y={yb(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {Math.round(v * 100)}%
-            </text>
-          </g>
-        ))}
-        {ts.map((t, i) => (
-          <g key={t}>
-            <text x={xb(i) + band / 2} y={H - 16} textAnchor="middle" fontSize="11" fill="var(--ink-3)">
-              t = {t}
-            </text>
-            {(['dcfr', 'cfrplus'] as const).map((r, j) => {
-              const f = flips(r, t)
-              const bx = xb(i) + band / 2 + (j - 1) * barW + barW * 0.1
-              return (
-                <g key={r}>
-                  <rect x={bx} y={yb(f.flipped)} width={barW * 0.8} height={yb(0) - yb(f.flipped)} fill={r === 'dcfr' ? 'var(--paper-3)' : RULE_INK[r]} stroke={r === 'dcfr' ? RULE_INK[r] : 'none'} strokeDasharray={r === 'dcfr' ? '3 2' : undefined}>
-                    <title>{`${RULE_WORD[r]}, t = ${t}: ${(f.flipped * 100).toFixed(1)}% of bad cells flipped; ${(f.negativeKept * 100).toFixed(1)}% of negative regret mass kept`}</title>
-                  </rect>
-                  <text x={bx + barW * 0.4} y={yb(f.flipped) - 5} textAnchor="middle" fontSize="10.5" fill="var(--ink)">
-                    {Math.round(f.flipped * 100)}%
-                  </text>
-                </g>
-              )
-            })}
-          </g>
-        ))}
-      </svg>
-    </>
+        }}
+      </Plot>
+      <Bars
+        measure="seat 0's bad cells turned positive, %"
+        better="lower"
+        label="The share of seat 0's bad cells each rule turns positive, by iteration"
+        step={24}
+        rows={flips.map((f) => ({
+          group: f.first ? `t = ${f.t}` : undefined,
+          name: f.rule === 'dcfr' ? 'DCFR' : 'CFR+',
+          f: f.flipped / most,
+          value: pct(f.flipped),
+          note: `keeps ${pct(f.negativeKept)} of the negative mass`,
+        }))}
+      />
+    </div>
   )
 }

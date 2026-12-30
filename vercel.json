@@ -21,7 +21,15 @@
     },
     {
       "source": "/solver",
-      "destination": "/solver/index.html"
+      "destination": "/solver.html"
+    },
+    {
+      "source": "/solver/",
+      "destination": "/solver.html"
+    },
+    {
+      "source": "/explorer",
+      "destination": "/explorer/index.html"
     },
     {
       "source": "/rung2",
@@ -53,7 +61,7 @@
     },
     {
       "source": "/research",
-      "destination": "/research-studies/a.html"
+      "destination": "/research.html"
     },
     {
       "source": "/mini-drawmaha",

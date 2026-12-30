@@ -7,8 +7,8 @@
  * lift, the draw table, the held hand's own answers, the head's words).
  *
  * It is a hook and not part of a component because more than one page draws
- * it: the scrolling three-column tool (`MiniRange.tsx`) and the one-window
- * layouts (`fit/MiniFit.tsx`) are arrangements of the same numbers, and an
+ * it: `/explorer`'s one window (`fit/MiniFit.tsx`) and Learn
+ * (`rung3-viz/src/ui/learn/`) are arrangements of the same numbers, and an
  * arrangement that computed its own could disagree with its neighbour.
  * Nothing here draws.
  *
@@ -119,8 +119,8 @@ const spotKey = (s: MiniSpot | null): string => (s === null ? '' : JSON.stringif
 
 /**
  * `strategy`: which export the ranges are read from; `base`: where the
- * exports live, with its trailing slash (this app's base URL, or `/solver/`
- * when `/rung3` hosts the view), read once when the view mounts.
+ * exports live, with its trailing slash (this app's base URL, or `/explorer/`
+ * when Learn reads it), read once when the view mounts.
  * Returns the model: the state with its setters, and every derived figure
  * the panels draw, null or empty while the export or the range is loading.
  * Called once by whichever page is showing; the panels read it and never
@@ -128,6 +128,8 @@ const spotKey = (s: MiniSpot | null): string => (s === null ? '' : JSON.stringif
  */
 export function useMiniRange(strategy: StrategyId, base: string) {
   const [set] = useState(() => new Strategies(base))
+  // One more try is one more run of every fetch below; what already loaded is kept.
+  const [attempt, setAttempt] = useState(0)
   const [manifests, setManifests] = useState<Partial<Record<StrategyId, MiniIndex>>>({})
   useEffect(() => {
     let live = true
@@ -141,15 +143,17 @@ export function useMiniRange(strategy: StrategyId, base: string) {
     return () => {
       live = false
     }
-  }, [set])
+  }, [set, attempt])
 
   // The data shown is the chosen strategy's; while the next loads, the last stays up and the status line says so.
   const [data, setData] = useState<MiniData | null>(null)
   const [shown, setShown] = useState<StrategyId | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [dataError, setDataError] = useState<string | null>(null)
+  const [rangeError, setRangeError] = useState<string | null>(null)
+  const loadError = dataError ?? rangeError
   useEffect(() => {
     let live = true
-    setLoadError(null)
+    setDataError(null)
     set
       .data(strategy)
       .then((d) => {
@@ -157,11 +161,11 @@ export function useMiniRange(strategy: StrategyId, base: string) {
         setData(d)
         setShown(strategy)
       })
-      .catch((e: unknown) => live && setLoadError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => live && setDataError(e instanceof Error ? e.message : String(e)))
     return () => {
       live = false
     }
-  }, [set, strategy])
+  }, [set, strategy, attempt])
   const switching = shown !== strategy
 
   const [line, setLine] = useState<MiniLine>({ board1: parseMini('4h'), r1: '', draws: [], board2: null, r2: '' })
@@ -198,6 +202,7 @@ export function useMiniRange(strategy: StrategyId, base: string) {
   const [computing, setComputing] = useState(false)
   const key = spotKey(spot)
   useEffect(() => {
+    setRangeError(null)
     if (!data || !spot) return
     let live = true
     setComputing(true)
@@ -211,7 +216,7 @@ export function useMiniRange(strategy: StrategyId, base: string) {
       }
     })().catch((e: unknown) => {
       if (live) {
-        setLoadError(e instanceof Error ? e.message : String(e))
+        setRangeError(e instanceof Error ? e.message : String(e))
         setComputing(false)
       }
     })
@@ -220,7 +225,7 @@ export function useMiniRange(strategy: StrategyId, base: string) {
     }
     // `key` stands in for `spot`, which is a fresh object every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, key, held])
+  }, [data, key, held, attempt])
 
   // Ranges computed under another export are stale the moment the switch flips: the status line and the numbers must agree.
   const current = ranges && ranges.data === data && spotKey(ranges.spot) === key ? ranges : null
@@ -348,9 +353,8 @@ export function useMiniRange(strategy: StrategyId, base: string) {
 
   return {
     manifests,
-    data,
-    shown,
     loadError,
+    retry: () => setAttempt((n) => n + 1),
     switching,
     line,
     onLine,

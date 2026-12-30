@@ -7,9 +7,13 @@
       name="description"
       content="The Drawmaha solver's range interface: pick a flop, see everything you could be holding as a map of the two halves of the pot, and what is done with each region — the grid, the strength ribbon, the ledger, the deck and the draw board."
     />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Range explorer · Drawmaha Solver</title>
+    <!-- A page change keeps the old page up until this app has drawn its bar, so no blank page shows between two. -->
+    <link rel="expect" href="#bar" blocking="render" />
+    <!-- The bar's strand, the one copy every page of the site loads; the app's own dev server does not serve it. -->
+    <script type="module" src="/drift.js" vite-ignore></script>
   </head>
   <body>
     <div id="root"></div>

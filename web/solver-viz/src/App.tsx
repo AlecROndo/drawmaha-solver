@@ -69,12 +69,11 @@ export default function App() {
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
-  // `body.rx-fit` is what locks the window to the tool (index.css); `wide` is the
-  // widening /rung3's Learn tab also sets. Layout effects, so the page is locked
-  // before its first paint rather than laid out as a document and then again.
+  // `body.rx-fit` widens the page past the theme's column and locks the window to the
+  // tool (index.css). A layout effect, so the page is locked before its first paint rather than laid out as a document and then again.
   useLayoutEffect(() => {
-    document.body.classList.add('wide', 'rx-fit')
-    return () => document.body.classList.remove('wide', 'rx-fit')
+    document.body.classList.add('rx-fit')
+    return () => document.body.classList.remove('rx-fit')
   }, [])
   const show = (next: View) => {
     setView(next)
@@ -125,7 +124,7 @@ export default function App() {
         </div>
         {about && <About game={game} onClose={() => setAbout(false)} />}
 
-        {game === 'full' ? <FullRange tab={tab} /> : <MiniRange tab={tab} strategy={strategy} onStrategy={(s) => show({ ...view, strategy: s })} fit />}
+        {game === 'full' ? <FullRange tab={tab} /> : <MiniRange tab={tab} strategy={strategy} />}
       </main>
       <Footer />
     </>

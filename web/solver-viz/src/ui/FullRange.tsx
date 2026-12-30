@@ -301,14 +301,14 @@ export function FullRange({ tab }: { tab: TabId }) {
       ribbon={
         board && (
           <Tile name="ribbon" title="Strength ribbon">
-            <Ribbon bins={ribbonBins} classes={FULL_GAME.rows.map((r, i) => ({ label: r.label, cell: (full ? whole : view).rows[i] }))} rview={rview} onView={setRview} percentile={rview === 'class' ? null : handPct} fill />
+            <Ribbon bins={ribbonBins} classes={FULL_GAME.rows.map((r, i) => ({ label: r.label, cell: (full ? whole : view).rows[i] }))} rview={rview} onView={setRview} percentile={rview === 'class' ? null : handPct} />
           </Tile>
         )
       }
       plane={
         board && (
           <Tile name="plane" title="The two equities">
-            <Plane cells={plane} bins={PLANE_BINS} hand={handPoint} fill />
+            <Plane cells={plane} bins={PLANE_BINS} hand={handPoint} />
           </Tile>
         )
       }

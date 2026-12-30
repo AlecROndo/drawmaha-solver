@@ -7,9 +7,13 @@
       name="description"
       content="Mini-drawmaha solved by sampled CFR. The four regret rules raced to 20 million hands per seat, what the frozen strategy does in round one and at the draw, and a table where you play it heads-up with a coach watching."
     />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Research · Drawmaha Solver</title>
+    <!-- A page change keeps the old page up until this app has drawn its bar, so no blank page shows between two. -->
+    <link rel="expect" href="#bar" blocking="render" />
+    <!-- The bar's strand, the one copy every page of the site loads; the app's own dev server does not serve it. -->
+    <script type="module" src="/drift.js" vite-ignore></script>
   </head>
   <body>
     <div id="root"></div>

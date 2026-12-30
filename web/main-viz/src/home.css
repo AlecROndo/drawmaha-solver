@@ -1,0 +1,84 @@
+/* The home page's layout: a sticky stage one screen tall, the words in a column on the left, the figure on the right. */
+html { scroll-behavior: auto; }
+
+:root { --edge: max(var(--page-pad), calc((100vw - 1680px) / 2)); --k: 1; }
+/* large screens: the words grow with the window and the whole composition holds a centred width */
+@media (min-width: 1700px) and (min-height: 1000px) { :root { --k: 1.2; } }
+@media (min-width: 2100px) and (min-height: 1200px) { :root { --k: 1.4; } }
+
+/* one screen for the stage and a screen and a half of scroll for each of the four passages between its five steps */
+.track { height: 700vh; }
+.stick { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.frame { position: absolute; left: calc(50% - 30px); right: var(--edge); top: calc(var(--nav-h) + 20px); bottom: 52px; pointer-events: none; }
+
+/* every caption sits in the same place, in the upper part of the left half; the script shows one at a time from the scroll position */
+.cap { position: absolute; z-index: 2; zoom: var(--k); left: calc(var(--edge) / var(--k)); top: calc((var(--nav-h) + 13vh) / var(--k)); width: min(600px, calc((47vw - var(--edge)) / var(--k))); font-size: 17px; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+.cap-hero { width: min(680px, calc((48vw - var(--edge)) / var(--k))); opacity: 1; pointer-events: auto; }
+.cap-real { top: calc((var(--nav-h) + 7vh) / var(--k)); }
+.cap .eyebrow { margin: 0 0 22px; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+.cap h1 { margin: 0 0 var(--s-5); font: var(--t-display); font-size: min(64px, 4.3vw); line-height: 1.06; letter-spacing: var(--track-display); color: var(--ink); }
+.cap h1 span { color: var(--faint); }
+/* at the largest size the centred composition leaves the headline less room than its two lines need at 64 px */
+@media (min-width: 2100px) and (min-height: 1200px) { .cap h1 { font-size: 58px; } }
+.cap h2 { margin: 0 0 var(--s-5); font: var(--t-h1); font-size: min(46px, 3.4vw); letter-spacing: -0.04em; color: var(--ink); text-wrap: balance; }
+.cap p { margin: 0; max-width: 48ch; }
+.cap .hint { margin-top: var(--s-6); white-space: nowrap; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+.cap .blue { color: var(--accent); }
+.actions { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; margin-top: var(--s-5) !important; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-4); background: var(--ink); color: var(--panel); border-radius: var(--r-2); font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; text-decoration: none; }
+
+/* the last beat: the three real grades */
+.cap-real > p { margin-bottom: var(--s-5); }
+.grades { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; gap: var(--s-4); }
+.grades li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 6px; }
+.grades .g-name { font: var(--t-h3); letter-spacing: -0.015em; color: var(--ink); }
+.grades .g-name small { display: block; font: var(--t-small); letter-spacing: 0; color: var(--muted); }
+.grades .g-num { font: var(--t-num-l); letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.grades .g-bar { grid-column: 1 / -1; height: 3px; background: var(--cell); }
+.grades .g-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left center; transform: scaleX(0); transition: transform var(--d-draw) var(--ease-out); }
+.stick[data-stage="4"] .g-bar i { transform: scaleX(var(--v)); }
+.axis { font: var(--t-mono); font-size: 12px; color: var(--muted); margin-bottom: 0 !important; }
+
+/* short laptops: the last beat keeps its three grades and drops each one's second line */
+@media (max-height: 760px) {
+  .cap-real { top: calc((var(--nav-h) + 4vh) / var(--k)); }
+  .grades { gap: var(--s-3); }
+  .grades .g-name small { display: none; }
+}
+/* narrow windows: the words go on top, the figure under them */
+@media (max-width: 900px) {
+  .cap, .cap-hero, .cap-real { top: calc(var(--nav-h) + 20px); width: auto; right: var(--page-pad); font-size: 15px; }
+  .cap h1 { margin-bottom: var(--s-3); font-size: 34px; }
+  .cap h2 { font: var(--t-h2); letter-spacing: -0.025em; margin-bottom: var(--s-2); }
+  .cap .eyebrow { margin-bottom: var(--s-3); }
+  .cap .hint, .cap-real .grades .g-name small, .grades .g-bar { display: none; }
+  .frame { left: 8px; right: 8px; top: calc(var(--nav-h) + 250px); bottom: 96px; }
+  .grades { gap: 6px; }
+  .grades .g-name { font: var(--t-small); color: var(--ink); }
+  .grades .g-num { font: 600 15px/1.2 var(--num); }
+  .cap-real > p { margin-bottom: var(--s-3); }
+  /* the last step's caption is the tallest: its words are set a little smaller and the figure starts under its button */
+  .cap-real > p[class^="when-"]:not(.eyebrow) { font-size: 14px; line-height: 1.45; }
+  .cap-real .actions { margin-top: var(--s-3) !important; }
+  .stick[data-stage="4"] .frame { top: calc(var(--nav-h) + 345px); }
+}
+@media (max-width: 380px) { .cap h1 { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { .grades .g-bar i { transition: none; } }
+
+/* the closing line fades in under the last caption, inside the last screen */
+.foot { margin: 0; position: absolute; z-index: 2; left: var(--edge); bottom: 18px; width: calc(44% - var(--edge)); font: var(--t-mono); font-size: 12px; color: var(--muted); opacity: 0; }
+@media (max-width: 900px) { .foot { display: none; } }
+
+/* The page without its figure: script is off (`html` never gets `.js`), or the table or the training worker
+   failed (`.no-figure`, set by home.ts). No scroll story is left to tell, so the track collapses to the opening
+   words and the grades, and the sentences that describe a running demonstration give way to ones that say it did not start. */
+.when-off { display: none; }
+.grades .g-off { display: block; font: var(--t-small); color: var(--muted); }
+:is(html:not(.js), html.no-figure) .track { height: auto; }
+:is(html:not(.js), html.no-figure) .stick { position: static; height: auto; min-height: 100svh; overflow: visible; display: grid; align-content: start; gap: var(--s-8); padding: calc(var(--nav-h) + 12vh) var(--edge) var(--s-8); }
+:is(html:not(.js), html.no-figure) :is(.frame, .cap:not(.cap-hero, .cap-real), .when-on) { display: none; }
+:is(html:not(.js), html.no-figure) :is(.cap, .foot) { position: static; zoom: 1; width: auto; max-width: 640px; opacity: 1; pointer-events: auto; }
+:is(html:not(.js), html.no-figure) .when-off { display: block; }
+:is(html:not(.js), html.no-figure) .g-bar i { transform: scaleX(var(--v)); }
+html:not(.js) :is(.grades, .axis) { display: none; }
+.cap-real noscript p { margin-bottom: var(--s-5); }

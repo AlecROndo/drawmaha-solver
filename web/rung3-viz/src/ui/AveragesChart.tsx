@@ -1,95 +1,55 @@
-import { useState } from 'react'
-
-import { RAW, OBJECTIVES, OBJECTIVE_NAME, type Objective } from '../deep'
+import { OBJECTIVES, OBJECTIVE_NAME, RAW } from '../deep'
+import { OBJ_INK, OBJ_WORD } from '../inks'
 import { perHundred } from '../research'
+import { Axes, Columns, Draw, Ends, Line, Marker, Plot, Readout, endsPad, usePick } from './Plot'
 import { fmtHands, logScale } from './scales'
 
 /**
- * The three averages of one arm, mark by mark: the exact own-reach average,
- * Π fit fresh on the policy memory, and the current iterate. Hover or arrow
- * a mark to read each object's grade and both seats' best responses.
+ * The three averages of one arm, mark by mark: the exact own-reach average, Π
+ * fit fresh on the policy memory, and the current iterate. The readout gives
+ * each object's grade and both seats' best responses.
  */
-
-const W = 860
-const H = 300
-const M = { l: 58, r: 110, t: 22, b: 34 }
-const x = logScale(10, 500, M.l, W - M.r)
-const y = logScale(8, 80, H - M.b, M.t)
-const INK: Record<Objective, string> = { exact: 'var(--obj-exact)', pi: 'var(--obj-pi)', current: 'var(--obj-current)' }
 
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(3)}`
 
 export function AveragesChart() {
-  const [at, setAt] = useState(RAW.marks.length - 1)
-  const mark = RAW.marks[at]
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') setAt((i) => Math.max(0, i - 1))
-    if (e.key === 'ArrowRight') setAt((i) => Math.min(RAW.marks.length - 1, i + 1))
-  }
-  const path = (o: Objective) => RAW.marks.map((m, i) => `${i ? 'L' : 'M'} ${x(m.t).toFixed(1)} ${y(perHundred(m[o].exploitability)).toFixed(1)}`).join(' ')
+  const marks = RAW.marks
+  const pick = usePick(marks.length)
+  const mark = marks[pick.at]
+  const lines = OBJECTIVES.map((o) => {
+    const pts = marks.map((m) => perHundred(m[o].exploitability))
+    return { o, pts, end: { name: OBJ_WORD[o], value: pts.at(-1)!.toFixed(1), ink: OBJ_INK[o] } }
+  })
   return (
     <>
-      <svg className="chart averages" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Three graded objects of one Deep CFR arm against iteration" tabIndex={0} onKeyDown={onKey}>
-        {[10, 20, 50].map((v) => (
-          <g key={v}>
-            <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} stroke="var(--grid)" />
-            <text x={M.l - 8} y={y(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {v}
-            </text>
-          </g>
-        ))}
-        {RAW.marks.map((m) => (
-          <g key={m.t}>
-            <line x1={x(m.t)} x2={x(m.t)} y1={M.t} y2={H - M.b} stroke="var(--grid)" />
-            <text x={x(m.t)} y={H - 12} textAnchor="middle" fontSize="11" fill="var(--ink-3)">
-              {fmtHands(m.hands)}
-            </text>
-          </g>
-        ))}
-        <text x={4} y={M.t - 8} fontSize="10" fill="var(--ink-3)">
-          chips / 100 hands
-        </text>
-        <text x={W - M.r + 30} y={H - 12} fontSize="10" fill="var(--ink-3)">
-          hands / seat
-        </text>
-        {OBJECTIVES.map((o) => (
-          <path key={o} d={path(o)} fill="none" stroke={INK[o]} strokeWidth={o === 'exact' ? 2.2 : 1.5} strokeDasharray={o === 'current' ? '6 4' : undefined} />
-        ))}
-        {OBJECTIVES.map((o) => (
-          <text key={o} x={x(500) + 8} y={y(perHundred(RAW.marks.at(-1)![o].exploitability)) + (o === 'exact' ? 10 : o === 'pi' ? -3 : 4)} fontSize="11" fill={INK[o]}>
-            {o === 'exact' ? 'exact' : o === 'pi' ? 'Π' : 'current'} {perHundred(RAW.marks.at(-1)![o].exploitability).toFixed(1)}
-          </text>
-        ))}
-        <line x1={x(mark.t)} x2={x(mark.t)} y1={M.t} y2={H - M.b} stroke="var(--ink)" strokeOpacity={0.6} />
-        {OBJECTIVES.map((o) => (
-          <circle key={o} cx={x(mark.t)} cy={y(perHundred(mark[o].exploitability))} r={o === 'exact' ? 4 : 3} fill={INK[o]} />
-        ))}
-        {RAW.marks.map((m, i) => {
-          const cx = x(m.t)
-          const left = i === 0 ? M.l : (x(RAW.marks[i - 1].t) + cx) / 2
-          const right = i === RAW.marks.length - 1 ? W - M.r : (x(RAW.marks[i + 1].t) + cx) / 2
-          return <rect key={m.t} x={left} y={M.t} width={right - left} height={H - M.t - M.b} fill="transparent" onMouseEnter={() => setAt(i)} onFocus={() => setAt(i)} />
-        })}
-      </svg>
-      <dl className="readout">
-        <div>
-          <dt>iteration · hands per seat</dt>
-          <dd>
-            {mark.t} · {mark.hands.toLocaleString()}
-          </dd>
-        </div>
-        {OBJECTIVES.map((o) => (
-          <div key={o}>
-            <dt style={{ color: INK[o] }}>{OBJECTIVE_NAME[o]}</dt>
-            <dd>
-              {perHundred(mark[o].exploitability).toFixed(1)}{' '}
-              <small>
-                BR₀ {signed(mark[o].br0)} · BR₁ {signed(mark[o].br1)}
-              </small>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Plot measure="exploitability, chips per 100 hands" better="lower" more="both axes log" label="Three graded objects of one Deep CFR arm against hands per seat" h={350} pick={pick}>
+        {(w) => {
+          const box = { l: 44, t: 8, r: w - endsPad(lines.map((l) => l.end)), b: 320 }
+          const x = logScale(marks[0].hands, marks.at(-1)!.hands, box.l, box.r)
+          const y = logScale(8, 80, box.b, box.t)
+          return (
+            <>
+              <Axes box={box} x={{ ticks: [1e5, 1e6].map((h) => ({ x: x(h), text: fmtHands(h) })), end: '5M hands per seat' }} y={[50, 10].map((v) => ({ y: y(v), text: String(v) }))} grid={[y(50), y(10)]} />
+              <Marker x={x(mark.hands)} box={box} />
+              <Draw>
+                {[...lines].reverse().map((l) => (
+                  <Line key={l.o} ink={l.end.ink} pts={l.pts.map((v, i) => [x(marks[i].hands), y(v)] as const)} at={pick.at} />
+                ))}
+              </Draw>
+              <Ends x={box.r} ends={lines.map((l) => ({ ...l.end, y: y(l.pts.at(-1)!) }))} floor={box.b} />
+              <Columns xs={marks.map((m) => x(m.hands))} box={box} pick={pick} />
+            </>
+          )
+        }}
+      </Plot>
+      <Readout
+        title={`At ${mark.hands.toLocaleString()} hands, iteration ${mark.t}`}
+        rows={lines.map((l) => ({
+          name: OBJECTIVE_NAME[l.o],
+          value: l.pts[pick.at].toFixed(1),
+          note: `BR₀ ${signed(mark[l.o].br0)} · BR₁ ${signed(mark[l.o].br1)}`,
+        }))}
+      />
     </>
   )
 }

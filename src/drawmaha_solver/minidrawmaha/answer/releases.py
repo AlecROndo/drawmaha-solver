@@ -1,8 +1,8 @@
 """The released strategies: which frozen files the site ships, and where each one's grade is recorded.
 
 Two exporters put a frozen strategy in front of a browser. `range_export`
-cuts one by public decision point for `/solver` (and `/rung3`'s Learn tab,
-which reads the same exports); `deal_pack` deals a few hundred hands in
+cuts one by public decision point for `/explorer` (`/solver` and `/learn`
+read the same exports); `deal_pack` deals a few hundred hands in
 advance for `/rung3`'s Play tab with the strategy's mix at every node. Both
 need the same three things said about the strategy they ship, and this
 module is the one place they are said:
@@ -20,11 +20,11 @@ module is the one place they are said:
   two pages can share the words they say about a strategy.
 
 The catalogue (`RELEASES`) holds every released strategy, whichever page
-ships it. A release with a `directory` is exported to `/solver` under
+ships it. A release with a `directory` is exported to `/explorer` under
 `web/solver-viz/public/<directory>/`; one without is shipped another way —
 today the deal pack — and `minidraw-ranges` refuses to export it without an
-explicit `--out`, so the switch on `/solver` never grows a strategy by
-accident. The three `/solver` exports share their key tables and point walk
+explicit `--out`, so the switch on `/explorer` never grows a strategy by
+accident. The three `/explorer` exports share their key tables and point walk
 byte for byte and differ only in the chunks; that is what lets the switch
 change the strategy under a spot, and it holds for any strategy of the same
 rules, exported or packed.
@@ -50,7 +50,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
 # installed editable, so this file sits under `src/` in the checkout.
 REPO = Path(__file__).resolve().parents[4]
 
-# Where `/solver`'s exports land, relative to the repo root the CLI is run from.
+# Where `/explorer`'s exports land, relative to the repo root the CLI is run from.
 PUBLIC = Path("web/solver-viz/public")
 
 GITHUB_RELEASES = "https://github.com/AlecROndo/drawmaha-solver/releases/download"
@@ -84,13 +84,13 @@ class Release:
 
     @property
     def exported(self) -> bool:
-        """Whether `/solver` carries this strategy behind its switch."""
+        """Whether `/explorer` carries this strategy behind its switch."""
         return self.directory is not None
 
     @property
     def out(self) -> Path:
         if self.directory is None:
-            raise ValueError(f"release {self.name} is not exported to /solver; it has no directory")
+            raise ValueError(f"release {self.name} is not exported to /explorer; it has no directory")
         return PUBLIC / self.directory
 
 

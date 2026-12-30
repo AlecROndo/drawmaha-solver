@@ -336,7 +336,7 @@ def test_a_strategy_that_is_no_release_needs_an_out_directory(standin, tmp_path)
 
 
 def test_only_the_pack_s_own_release_lands_in_the_shipped_directory_unasked(standin, tmp_path, monkeypatch):
-    """A pack of `/solver`'s or any other release must be told where to go, so the committed pack is replaced on purpose."""
+    """A pack of `/explorer`'s or any other release must be told where to go, so the committed pack is replaced on purpose."""
     other = replace(RELEASES["deep-pot-pi"], sha256=sha256_of(standin), grade_file="figures/rung4/pot_0.5-256x4-s16000-lr5e-4.json")
     monkeypatch.setattr(deal_pack, "RELEASES", {other.name: other})
     with pytest.raises(SystemExit):

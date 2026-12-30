@@ -1,94 +1,59 @@
 import type { Engine } from '../sim/engine'
 import { averageStrategy } from '../sim/ledger'
-import { Chip } from './Chip'
-import { fmt, fmtIter, fmtSigned, fmtVec } from './format'
-import { Figure } from './site'
+import { actionName, fmt, fmtIter, fmtSigned, fmtVec } from './format'
 
 /**
- * The most recent round's arithmetic, line by line. Full trace in step mode; a
- * compact last-round summary while running, because at ten thousand rounds a
- * second the table would only be a blur.
+ * The last round's arithmetic. One line while running, because at ten thousand
+ * rounds a second a table would only be a blur; paused, every step of it.
  */
 export function TracePanel({ engine, running }: { engine: Engine; running: boolean }) {
   const round = engine.lastRound
-  const mode = engine.config.mode
-  const oppLabel = mode === 'vs-you' ? 'you played' : 'opponent played'
-  const selfLabel = mode === 'vs-you' ? 'bot sampled' : 'sampled'
+  if (round === null) {
+    return (
+      <p className="step mono">No rounds played yet. The first one writes out its arithmetic here, line by line.</p>
+    )
+  }
+
+  const vsYou = engine.config.mode === 'vs-you'
+  const L = engine.ledgers[0]
+  const positive = L.R.map((r) => Math.max(r, 0))
+  const { trace } = round
+  const mine = actionName(round.playerAction)
+  const theirs = actionName(round.oppAction)
+
+  const rows: [string, string][] = [
+    [`round ${fmtIter(round.t)}`, `${vsYou ? 'bot ' : ''}sampled a = ${mine}, ${vsYou ? 'you' : 'opponent'} played b = ${theirs}`],
+    ['utility u = PAYOFF[:, b]', `${fmtVec(trace.utility, 0, true)}, what rock, paper, scissors each score against b`],
+    ['acting strategy σ', fmtVec(trace.sigma)],
+    ['expected utility ⟨σ, u⟩', fmtSigned(trace.expectedUtility)],
+    ['regret increments u − ⟨σ, u⟩', fmtVec(trace.increments, 3, true)],
+    ['new cumulative R', fmtVec(L.R)],
+    ['next σ = R⁺ / ΣR⁺', `R⁺ = ${fmtVec(positive)}, ΣR⁺ = ${fmt(positive.reduce((a, b) => a + b))} → ${fmtVec(round.nextSigma)}`],
+    ['average S / n', `${fmtVec(averageStrategy(L))} over n = ${fmtIter(L.n)}`],
+  ]
 
   return (
-    <Figure
-      n="Figure 4"
-      id="fig-4"
-      wide
-      title="One round moves each regret by u − ⟨σ, u⟩"
-      sub={
-        <>
-          The baseline is the strategy's expected utility against the revealed throw, not the sampled
-          throw's payoff. Pause, then press <kbd>→</kbd> to walk one round.
-        </>
-      }
-      label="Update trace"
-    >
-      {round === null ? (
-        <p className="trace-empty">No rounds played yet. Step ×1 plays one and writes out its arithmetic here.</p>
-      ) : running ? (
-        <p className="trace-compact">
-          round {fmtIter(round.t)} · <Chip a={round.playerAction} /> vs <Chip a={round.oppAction} />{' '}
-          · ⟨σ, u⟩ = {fmtSigned(round.trace.expectedUtility)} · ΔR ={' '}
-          {fmtVec(round.trace.increments, 3, true)} · avg ={' '}
-          {fmtVec(averageStrategy(engine.ledgers[0]))}
-        </p>
-      ) : (
-        <table className="trace">
+    <>
+      <p className="step mono">
+        <b>round {fmtIter(round.t)}</b> · {mine} vs {theirs} · ⟨σ, u⟩ = {fmtSigned(trace.expectedUtility)} · ΔR ={' '}
+        {fmtVec(trace.increments, 3, true)} · avg = {fmtVec(averageStrategy(L))}
+        <br />
+        One round moves each regret by u − ⟨σ, u⟩: the baseline is the strategy's expected utility against the revealed
+        throw, not the sampled throw's payoff.
+        {running && ' Pause and press → to follow one update, line by line.'}
+      </p>
+      {!running && (
+        <table className="trace mono" aria-label="The last round's arithmetic, step by step">
           <tbody>
-            <tr>
-              <td className="lbl">round {fmtIter(round.t)}</td>
-              <td>
-                {selfLabel} a = <Chip a={round.playerAction} />, {oppLabel} b ={' '}
-                <Chip a={round.oppAction} />
-              </td>
-            </tr>
-            <tr>
-              <td className="lbl">utility u = PAYOFF[:, b]</td>
-              <td>
-                {fmtVec(round.trace.utility, 0, true)} — what rock, paper, scissors each score
-                against b
-              </td>
-            </tr>
-            <tr>
-              <td className="lbl">acting strategy σ</td>
-              <td>{fmtVec(round.trace.sigma)}</td>
-            </tr>
-            <tr>
-              <td className="lbl">expected utility ⟨σ, u⟩</td>
-              <td>{fmtSigned(round.trace.expectedUtility)}</td>
-            </tr>
-            <tr>
-              <td className="lbl">regret increments u − ⟨σ, u⟩</td>
-              <td>{fmtVec(round.trace.increments, 3, true)}</td>
-            </tr>
-            <tr>
-              <td className="lbl">new cumulative R</td>
-              <td>{fmtVec(engine.ledgers[0].R)}</td>
-            </tr>
-            <tr>
-              <td className="lbl">next σ = R⁺ / ΣR⁺</td>
-              <td>
-                R⁺ = {fmtVec(engine.ledgers[0].R.map((r) => Math.max(r, 0)))}, ΣR⁺ ={' '}
-                {fmt(engine.ledgers[0].R.reduce((s, r) => s + Math.max(r, 0), 0))} →{' '}
-                {fmtVec(round.nextSigma)}
-              </td>
-            </tr>
-            <tr>
-              <td className="lbl">average S / n</td>
-              <td>
-                {fmtVec(averageStrategy(engine.ledgers[0]))} over n ={' '}
-                {fmtIter(engine.ledgers[0].n)}
-              </td>
-            </tr>
+            {rows.map(([name, value]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{value}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       )}
-    </Figure>
+    </>
   )
 }
