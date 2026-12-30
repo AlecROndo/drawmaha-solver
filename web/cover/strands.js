@@ -10,9 +10,10 @@
  * figure modules read them from there.
  */
 
-/** The inks of the mock-ups' `f-*` classes. Planes and strands are greys of the ink, grid lines alternate a cool and a warm hair. */
+/** The inks of the mock-ups' `f-*` classes. Planes and strands are greys of the ink, grid lines alternate a cool and a warm hair; `grain` is the ink with a hint of blue, for the grains alone. */
 export const INK = {
   ink: '16, 20, 26',
+  grain: '12, 20, 34',
   plane: '#9aa3af',
   grid: '#e6e9ee',
   warm: '#e9e1d4',
@@ -21,6 +22,18 @@ export const INK = {
 }
 
 const TAU = Math.PI * 2
+/** How far a grain's colour is pushed from its own grey: 1 is the page's colour as it is. */
+const CHROMA = 1.15
+
+/**
+ * In: a colour `[r, g, b]` (0..255), such as an action block's background. Out: `[r, g, b]`, the same hue
+ * with a little more chroma: each channel `CHROMA` times as far from the colour's grey (its luma), kept in 0..255.
+ * Purpose: a 1 px grain shows less of its colour than a block does, so the bar's falling grains wear this, as the homepage's do; without it they read greyer than the blocks they fall to.
+ */
+export function vivid(rgb) {
+  const grey = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+  return rgb.map((c) => Math.max(0, Math.min(255, Math.round(grey + (c - grey) * CHROMA))))
+}
 /** How many opacity steps grains are sorted into: each step is one fill. */
 const LEVELS = 12
 /** Samples kept along a strand; between two of them a grain is placed by a straight blend. */
@@ -86,7 +99,7 @@ export function strand(start, ...curves) {
  * `ink` (its own opacity, 0.45..1) and `pace` (0..1, its place between the slowest and fastest speed).
  * Purpose: every figure's grains come from here, evenly filled along a strand and the same on every load; the count is always a quantity the caller read from the page.
  */
-export function makeGrains(n, salt, { spread = 4, small = 0.45, large = 0.9 } = {}) {
+export function makeGrains(n, salt, { spread = 4, small = 0.55, large = 1.1 } = {}) {
   const g = { n, rest: new Float32Array(n), off: new Float32Array(n), r: new Float32Array(n), ink: new Float32Array(n), pace: new Float32Array(n) }
   for (let i = 0; i < n; i++) {
     // where a grain rests is spread evenly along the strand; everything else about it is scattered,

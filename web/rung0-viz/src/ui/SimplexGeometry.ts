@@ -52,12 +52,12 @@ export function cornerShare(z: number): number {
 
 /**
  * In: a grain's index in the run. Out: `[dx, dy, r]`: a fixed offset within ±0.8 px and a radius
- * of 0.5 to 1.1 px, the same on every redraw so a grain never shimmers while the run adds others.
+ * of 0.6 to 1.34 px, the same on every redraw so a grain never shimmers while the run adds others.
  */
 export function grainOf(i: number): [number, number, number] {
   const f = (x: number) => x - Math.floor(x)
   const a = f((i + 1) * 0.6180339887), b = f((i + 1) * 0.7548776662)
-  return [(a - 0.5) * 1.6, (b - 0.5) * 1.6, 0.5 + a * 0.6]
+  return [(a - 0.5) * 1.6, (b - 0.5) * 1.6, 0.6 + a * 0.74]
 }
 
 /**

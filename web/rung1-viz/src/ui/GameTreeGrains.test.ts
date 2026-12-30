@@ -75,7 +75,8 @@ describe('a grain', () => {
       expect(g.rest).toBeGreaterThanOrEqual(0)
       expect(g.rest).toBeLessThan(1)
       expect(Math.abs(g.across)).toBeLessThanOrEqual(10.8)
-      expect(g.r).toBeLessThanOrEqual(1)
+      expect(g.r).toBeGreaterThanOrEqual(0.55)
+      expect(g.r).toBeLessThanOrEqual(1.22)
     }
   })
 

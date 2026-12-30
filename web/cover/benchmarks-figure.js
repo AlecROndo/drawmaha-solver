@@ -149,7 +149,7 @@ export function mountBenchmarksFigure(host) {
         batch.add(at[0] + at[2] * g.off[i] * k, at[1] + at[3] * g.off[i] * k, g.r[i] * grow, g.ink[i] * Math.min(1, s / 8))
       }
     })
-    batch.fill(ctx, INK.ink)
+    batch.fill(ctx, INK.grain)
     planes.forEach((p) => drawNode(ctx, p.centre[0], p.centre[1], Math.max(k, 0.75)))
     return moving
   }
