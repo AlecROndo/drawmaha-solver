@@ -55,7 +55,7 @@ hold the archive to it.
   `/benchmarks-figure.js` (both use `/strands.js`). The generator writes the
   words, cards and numbers as plain markup; the module lays them out and draws
   the strands. If it does not load, the plain markup shows.
-- on every page, `/drift.js`: the strand in the top bar, from the wordmark to
+- on every page, `/drift.js`: the strand in the top bar, from the byline to
   the current item (it also uses `/strands.js`), and on Releases and the wiki
   one faint plane in a clear margin (`.drift-layer`). If it does not load,
   the bar is the same bar without it.
@@ -110,7 +110,7 @@ cp web/rung0-viz/src/theme.css "$tmp/theme.css"
 f=web/rung0-viz/node_modules/@fontsource   # after `npm install` in web/rung0-viz
 for w in 400 500 600; do cp $f/onest/files/onest-latin-$w-normal.woff2 "$tmp/fonts/"; done
 for w in 400 500; do cp $f/dm-mono/files/dm-mono-latin-$w-normal.woff2 "$tmp/fonts/"; done
-cp web/main-viz/src/fonts/NotoSansMath-symbols.woff2 "$tmp/fonts/"
+cp web/main-viz/src/fonts/{NotoSansMath-symbols,Signature}.woff2 "$tmp/fonts/"
 (cd "$tmp" && python3 -m http.server 8790)
 ```
 

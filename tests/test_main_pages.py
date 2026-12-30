@@ -168,3 +168,18 @@ def test_the_homepage_without_its_figure_claims_no_training() -> None:
     assert re.search(r"html:not\(\.js\), html\.no-figure\) [^{]*\.when-on[^{]*\{ display: none; \}", sheet), "home.css no longer hides the running demonstration's sentences when there is no figure"
     assert 'classList.add("js")' in page.split("</head>")[0], "nothing tells the sheet that script is running, so every visitor gets the page without its figure"
     assert "<noscript>" in page
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_the_top_bar_is_signed_once_beside_the_wordmark(name: str) -> None:
+    """Each page's bar carries the byline right after the wordmark, and no page's own sheet uses its class.
+
+    `.signed` belongs to the chrome: a page that reuses the name would move or
+    restyle the byline on that page alone.
+    """
+    page = (APP / name).read_text()
+    byline = '<span class="signed"><small>made by</small> Alec Ondo</span>'
+    assert page.count('class="signed"') == 1
+    assert re.search(r'class="word"[^>]*>drawmaha</a>\s*' + re.escape(byline), page), f"{name} is not signed"
+    for sheet in (APP / "src").rglob("*.css"):
+        assert sheet.name == "chrome.css" or ".signed" not in sheet.read_text(), f"{sheet.name} restyles the byline"

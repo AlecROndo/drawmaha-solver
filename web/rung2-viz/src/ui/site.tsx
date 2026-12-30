@@ -44,6 +44,9 @@ export function TopBar({ here }: { here: Surface }) {
         <a className="word" href={HOME || '/'} aria-label="drawmaha, home">
           drawmaha
         </a>
+        <span className="signed">
+          <small>made by</small> Alec Ondo
+        </span>
         <span className="drift" aria-hidden="true" />
         <nav className="nav" aria-label="Site">
           {NAV.map((item) => (

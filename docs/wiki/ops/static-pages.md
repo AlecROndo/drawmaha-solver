@@ -54,7 +54,7 @@ Rules shows one holding read two ways, and Benchmarks shows its four games as fo
 | every `#anchor` into a page lands on an id that page has | anchors break invisibly when a heading is renamed |
 | nothing loads from another host | no CDN; the site works from its own origin |
 | `fonts.css` declares exactly the files the build copies, and the faces the apps bundle | a declared font that is never served falls back silently |
-| each page links the theme and the fonts and carries the wordmark once | the chrome comes from one place |
+| each page links the theme and the fonts and carries the wordmark and the byline once | the chrome comes from one place |
 | no live source names the old chip, its scripts or the old faces | a leftover would load a file the build no longer serves |
 | every inline script parses | a syntax error kills the page's scripts with no build step to catch it |
 | the product pages never say "rung", "ladder" or "climb" | the method's words belong in the README and this wiki; the product pages speak the product's words |

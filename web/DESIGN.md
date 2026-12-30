@@ -52,7 +52,9 @@ and the chrome; each page's own sheet sets its frame and its headline.
   at `--track-label`: the eyebrow, a figure's number, a table's head, a
   button, the top bar. Capitals are for a label of a few words, never a
   sentence. The suits, arrows and Greek neither family has come from a
-  25-glyph subset of Noto Sans Math the theme declares itself.
+  25-glyph subset of Noto Sans Math the theme declares itself. One exception,
+  used once: the byline's name is in `Signature`, Poiret One cut down to the
+  capitals of "ALEC ONDO". Nothing else is set in it.
 - **The scale.** `h1` 56, `h2` 36, `h3` 17, a big number 44, all Onest 600
   and set tight; lede 17, body 15, captions 13, mono 12 or 13, labels 12. On a
   phone `h1` is 34 to 36 and `h2` 26 to 28. A headline's second line is
@@ -60,9 +62,11 @@ and the chrome; each page's own sheet sets its frame and its headline.
   introduction instead. The theme's own 36 / 24 is what the range explorer
   and the research map keep.
 - **The chrome.** The top bar is a 56 px sticky line across the window: the
-  wordmark `drawmaha` at left, the six sections at right in mono capitals, a
+  wordmark `drawmaha` at left with the byline "made by Alec Ondo" beside it
+  (`.signed`, not a link), the six sections at right in mono capitals, a
   blue rule under the current one, and no button. On a phone it is two rows
-  and does not stick. From the wordmark to the current item runs the bar's
+  and does not stick, the byline at the right end of the first; under 960 px
+  "made by" goes and the name stays. From the byline to the current item runs the bar's
   strand: one hairline with fine grains drifting along it
   (`web/cover/drift.js`), the homepage figure's material on every page, so
   that the solver or the wiki is seen at once to be the same site. It is out
@@ -241,7 +245,7 @@ strand, carries that material onto every page.
   (`node --test web/cover/figures.test.mjs` holds the static pages' two).
 
 The bar's strand (`web/cover/drift.js`) is the one figure every page has. It
-runs from the wordmark into the line the nav's rules are drawn on and ends at
+runs from the byline into the line the nav's rules are drawn on and ends at
 the current item, so what it says is where you are; its grains are the size
 of every other figure's (0.45 to 0.9 px), one to 12 px of strand, and count
 nothing, which is why no number stands beside them. Three things hang on it:

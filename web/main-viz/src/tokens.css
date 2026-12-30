@@ -8,6 +8,8 @@
 @font-face { font-family: "DM Mono"; src: url("./fonts/DMMono-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
 /* 25 glyphs only: the suits, four arrows, a caret, ≤, a tick, and Π Σ α β ε μ π σ ∈ ∏ √ ∞ for the research text. Onest and DM Mono have none of them. No subscript o (U+2092): write <sub>o</sub>. */
 @font-face { font-family: "Noto Sans Math"; src: url("./fonts/NotoSansMath-symbols.woff2") format("woff2"); font-display: swap; unicode-range: U+2190-2193, U+2264, U+25BE, U+2660, U+2663, U+2665-2666, U+2713, U+03A0, U+03A3, U+03B1-03B2, U+03B5, U+03BC, U+03C0, U+03C3, U+2208, U+220F, U+221A, U+221E; }
+/* the byline's face: Poiret One, cut down to the capitals of one name; nothing else is set in it */
+@font-face { font-family: "Signature"; src: url("./fonts/Signature.woff2") format("woff2"); font-display: block; }
 
 :root {
   /* ground and ink */

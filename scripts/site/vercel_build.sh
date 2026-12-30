@@ -57,7 +57,7 @@ copy_font() {
 }
 for weight in 400 500 600; do copy_font onest "$weight"; done
 for weight in 400 500; do copy_font dm-mono "$weight"; done
-cp web/main-viz/src/fonts/NotoSansMath-symbols.woff2 web/main-viz/src/fonts/*-OFL.txt public/fonts/
+cp web/main-viz/src/fonts/{NotoSansMath-symbols,Signature}.woff2 web/main-viz/src/fonts/*-OFL.txt public/fonts/
 for weight in 400 600; do copy_font ibm-plex-mono "$weight"; done
 copy_font instrument-serif 400
 

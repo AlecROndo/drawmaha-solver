@@ -6,6 +6,9 @@
 .top { position: fixed; z-index: 5; left: 0; right: 0; top: 0; height: var(--nav-h); background: var(--ground); border-bottom: 1px solid var(--hair); view-transition-name: nav; }
 .top .wrap { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); height: 100%; padding: 0 var(--page-pad); }
 .top .word { font: 600 17px/1 var(--sans); letter-spacing: -0.03em; color: var(--ink); text-decoration: none; }
+/* who made it, signed beside the wordmark; the auto margin keeps it there and the links at the right */
+.signed { margin: 0 auto 0 -16px; font: 400 17px/1 "Signature", var(--sans); text-transform: uppercase; white-space: nowrap; color: var(--ink); }
+.signed small { margin-right: 4px; font: 400 12px/1 var(--mono); text-transform: none; color: var(--muted); }
 .nav { display: flex; align-items: center; gap: var(--s-6); }
 .navbtn { position: relative; padding: 8px 0; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; text-decoration: none; color: var(--ink); transition: transform var(--d-press) var(--ease-out); }
 .navbtn:active { transform: translateY(1px); }
@@ -37,10 +40,15 @@ footer a:hover { color: var(--ink); }
 .foot-line { display: flex; justify-content: space-between; gap: var(--s-5); margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid var(--hair); font: 400 12px/1.4 var(--mono); color: var(--muted); }
 
 @media (max-width: 1024px) { .foot-cols { grid-template-columns: 1fr 1fr; } }
+/* the links need the room: the name alone signs the bar */
+@media (max-width: 960px) { .signed small { display: none; } }
 /* a phone: the wordmark over its six links, each 44 px to the finger */
 @media (max-width: 768px) {
   :root { --nav-h: 80px; }
   .top .wrap { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 0; }
+  /* at the right end of the wordmark's row */
+  .signed { position: absolute; right: var(--page-pad); top: 22px; }
+  .signed small { display: inline; }
   .nav { justify-content: space-between; gap: 0 var(--s-1); }
   .navbtn { padding: 14px 0; font-size: 11px; letter-spacing: 0.02em; }
   .navbtn::after { bottom: 9px; }

@@ -234,8 +234,8 @@ def test_the_fonts_it_loads_are_the_ones_the_build_serves() -> None:
         assert f"/fonts/{font}" in (ROOT / page).read_text(), f"{page} no longer loads {font}; stop copying it"
 
 
-def test_the_symbol_face_the_theme_declares_is_served_with_the_licences() -> None:
-    """The theme's one `@font-face` (suits, arrows, Greek) names a file in the repo that the build copies.
+def test_the_faces_the_theme_declares_are_served_with_the_licences() -> None:
+    """The theme's two `@font-face` rules (the symbols, and the byline's face) name files the build copies.
 
     Every surface links or bundles the theme, so a missing file would drop the
     suits to a system emoji face everywhere at once. The faces' OFL texts are
@@ -243,11 +243,12 @@ def test_the_symbol_face_the_theme_declares_is_served_with_the_licences() -> Non
     """
     theme = (ROOT / "web" / "rung0-viz" / "src" / "theme.css").read_text()
     named = re.findall(r"url\('/fonts/([\w-]+\.woff2)'\)", theme)
-    assert named == ["NotoSansMath-symbols.woff2"], f"the theme declares {named}"
+    assert named == ["NotoSansMath-symbols.woff2", "Signature.woff2"], f"the theme declares {named}"
     fonts = "web/main-viz/src/fonts"
     script = (ROOT / "scripts" / "site" / "vercel_build.sh").read_text()
-    assert f"cp {fonts}/{named[0]} {fonts}/*-OFL.txt public/fonts/" in script, "the build does not copy the symbol face"
-    assert (ROOT / fonts / named[0]).is_file()
+    faces = "{" + ",".join(name.removesuffix(".woff2") for name in named) + "}"
+    assert f"cp {fonts}/{faces}.woff2 {fonts}/*-OFL.txt public/fonts/" in script, "the build does not copy the theme's faces"
+    assert all((ROOT / fonts / name).is_file() for name in named)
     licences = {p.name for p in (ROOT / fonts).glob("*-OFL.txt")}
     assert len(licences) >= 3, f"a licence text is missing: {sorted(licences)}"
 
@@ -286,6 +287,7 @@ def test_each_page_links_the_theme_and_the_fonts(name: str, pages: dict[str, str
         assert asset in page, f"{name} does not load {asset}"
     assert "/fonts/" not in page, f"{name} names a font file directly; fonts.css is the one place"
     assert page.count('<a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>') == 1, f"{name} has no wordmark"
+    assert page.count('<span class="signed"><small>made by</small> Alec Ondo</span>') == 1, f"{name} is not signed once"
 
 
 APPS = ("rung0", "rung1", "rung2", "rung3", "solver")

@@ -28,7 +28,7 @@ The build command lives in a script because Vercel caps `buildCommand` at 256 ch
 
 1. **Builds each app.** It runs `npm ci && npm run build` in each `web/<app>-viz`. `main` (the homepage, the solver, the research page) goes to the root of `public/`, `rung0` to `rung3` go to `public/<app>`, and `solver` goes to `public/explorer`.
 2. **Copies the hero studies** to `public/hero`.
-3. **Copies the fonts.** Every app bundles the same `@fontsource` packages, so the script copies rung 0's woff2 files into the build's `fonts` folder: Onest 400, 500 and 600 and DM Mono 400 and 500, with a small Noto Sans Math subset for the suits, arrows and Greek, and the faces' licences. IBM Plex Mono and Instrument Serif are copied only for the archives, `/cover` and `/hero`.
+3. **Copies the fonts.** Every app bundles the same `@fontsource` packages, so the script copies rung 0's woff2 files into the build's `fonts` folder: Onest 400, 500 and 600 and DM Mono 400 and 500, with a small Noto Sans Math subset for the suits, arrows and Greek, the face of the byline, and the faces' licences. IBM Plex Mono and Instrument Serif are copied only for the archives, `/cover` and `/hero`.
 4. **Copies the shared assets**: rung 0's `theme.css` to `/theme.css`, plus `fonts.css` and `favicon.svg` from `web/cover/`.
 5. **Copies the static pages** from `web/cover/` to the root of `public/`, with the scripts that draw their moving figures. Vercel serves the root `index.html`, the homepage, at `/` without a rewrite, and the rewrites map `/solver`, `/research`, `/rules`, `/benchmarks`, `/releases`, `/wiki` and `/cover` to their files.
 

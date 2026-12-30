@@ -19,6 +19,7 @@ test('the top bar is the wordmark, then the six places in order, the current one
     ['word', 'https://drawmaha.app', 'drawmaha'],
     ...['Solver', 'Research', 'Play', 'Benchmarks', 'Rules', 'Wiki'].map((w) => ['navbtn', `https://drawmaha.app/${w.toLowerCase()}`, w]),
   ])
+  expect(html.match(/<span class="signed"><small>made by<\/small> Alec Ondo<\/span>/g)).toHaveLength(1)
   expect(html.match(/aria-current="page"/g)).toHaveLength(1)
   expect(html).toMatch(/href="https:\/\/drawmaha.app\/benchmarks"[^>]*aria-current="page"/)
   expect(html).not.toMatch(BANNED)

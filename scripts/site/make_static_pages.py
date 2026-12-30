@@ -497,6 +497,7 @@ def top_bar(here: str) -> str:
     return f"""<header class="top" id="bar">
   <div class="wrap">
     <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+    <span class="signed"><small>made by</small> Alec Ondo</span>
     <span class="drift" aria-hidden="true"></span>
     <nav class="nav" aria-label="Site">
 {items}

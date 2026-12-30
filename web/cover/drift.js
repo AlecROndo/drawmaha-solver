@@ -1,10 +1,10 @@
 /**
- * The bar's strand: one hairline from the wordmark to the page you are on, with fine ink grains
+ * The bar's strand: one hairline from the byline to the page you are on, with fine ink grains
  * drifting along it. It is the homepage figure's material (`web/main-viz/src/motion/figure.ts`,
  * `strands.js`) at its true grain size, on every page, so the solver or the wiki is seen at once to
  * belong to the site the homepage does; and it says where you are, because it ends at the blue rule.
  *
- * - It leaves the wordmark, bows a little and comes down into the line the nav's rules are drawn on,
+ * - It leaves the byline, bows a little and comes down into the line the nav's rules are drawn on,
  *   then runs along that line to the current item. On the homepage, which has no current item, it
  *   fades out on the way: it has nowhere to go yet.
  * - On a page change the bar holds still and the same strand flows on to the new item, in step with
@@ -74,16 +74,16 @@ export function pathOf(points) {
 }
 
 /**
- * In: where the strand starts (`x0`, `y0`: just right of the wordmark), the line the nav's rules are drawn on
+ * In: where the strand starts (`x0`, `y0`: just right of the byline), the line the nav's rules are drawn on
  * (`track` y), where the strand meets that line (`meet` x, just before the first item) and the bar's far end (`end` x).
- * Out: the strand's path across the whole bar: a soft bow out of the wordmark, down into the track with level
+ * Out: the strand's path across the whole bar: a soft bow out of the byline, down into the track with level
  * ends, then along it. Every page draws a stretch of this one path, so a page change only changes how far it reaches.
  */
 export function barPath(x0, y0, track, meet, end) {
   const span = meet - x0, points = []
   for (let i = 0; i <= 64; i++) {
     const t = i / 64, m = 1 - t
-    // a cubic curve: it leaves the wordmark rising a little and arrives on the track level
+    // a cubic curve: it leaves the byline rising a little and arrives on the track level
     points.push([x0 + span * (3 * m * m * t * 0.36 + 3 * m * t * t * 0.62 + t * t * t), m * m * m * y0 + 3 * m * m * t * (y0 - 12) + 3 * m * t * t * track + t * t * t * track])
   }
   points.push([Math.max(end, meet + 1), track])
@@ -152,7 +152,7 @@ export function mountDrift(host) {
 
   /** Reads the bar and the page, and lays the strand, the fall and their grains out again. */
   function measure() {
-    const box = host.getBoundingClientRect(), word = bar.querySelector('.word'), items = [...bar.querySelectorAll('.navbtn')]
+    const box = host.getBoundingClientRect(), word = bar.querySelector('.signed') ?? bar.querySelector('.word'), items = [...bar.querySelectorAll('.navbtn')]
     const here = bar.querySelector('.navbtn[aria-current="page"]')
     path = null
     // the fall is laid out with the page at its top, where the bar's rule stands over the actions; a scrolled page keeps the one it has
@@ -161,7 +161,7 @@ export function mountDrift(host) {
     if (!box.width || !word || !items.length) return
     size(box.width, box.height)
     const w = word.getBoundingClientRect(), first = items[0].getBoundingClientRect(), end = items[items.length - 1].getBoundingClientRect()
-    // the wordmark and the nav share a row: on a phone they are stacked, and the strand is not drawn
+    // the strand leaves the byline, which is signed beside the wordmark; on a phone the nav is a row of its own, and there is no strand
     if (first.left < w.right + 60) return
     const track = (here ?? items[0]).getBoundingClientRect().bottom - box.top - 3
     path = barPath(w.right - box.left + 12, (w.top + w.bottom) / 2 - box.top + 3, track, first.left - box.left - 10, end.right - box.left)
@@ -300,7 +300,7 @@ export function mountDrift(host) {
   bar.addEventListener('pointerenter', wake)
   addEventListener('pagehide', keep); addEventListener('pageshow', shown)
   measure()
-  // the strand starts where the last page's ended and flows on from there; a first page grows it out of the wordmark
+  // the strand starts where the last page's ended and flows on from there; a first page grows it out of the byline
   from = time.still ? null : last ?? { reach: 0, fade: 40 }
   time.wake()
   /** Ends it: no clock, no observer, no listener, no canvas left behind. */

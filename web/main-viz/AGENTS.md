@@ -121,6 +121,8 @@ root:
 `src/fonts/`: Onest (variable) and DM Mono 400 and 500, Latin subsets from
 Fontsource; two one-glyph files for the č of a cited name; and 25 symbols
 cut from Noto Sans Math (suits, arrows, Greek), which the whole site shares
-through `scripts/site/vercel_build.sh`. All are under the SIL Open Font
+through `scripts/site/vercel_build.sh`. `Signature.woff2` is the top bar's
+byline: Poiret One cut down to the capitals of "ALEC ONDO" and
+renamed, so nobody takes the cut file for the whole face. All are under the SIL Open Font
 License 1.1, each licence beside its files. Neither text face has suits or
 `→`; a new symbol has to be in the subset or it falls back to a system face.
