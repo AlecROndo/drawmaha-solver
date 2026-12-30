@@ -1,5 +1,5 @@
 /**
- * The strategies `/solver` can show for mini-drawmaha — one export each,
+ * The strategies `/explorer` can show for mini-drawmaha — one export each,
  * written by `minidraw-ranges --release <name>` into its own directory under
  * `public/` — and the words the page says about whichever one is loaded.
  *
@@ -30,7 +30,7 @@
 import { MiniData, type Fetcher, type MiniIndex } from './data'
 
 /**
- * The two blocks every manifest of a shipped strategy opens with — `/solver`'s
+ * The two blocks every manifest of a shipped strategy opens with — `/explorer`'s
  * `index.json` and `/rung3`'s deal-pack manifest alike, written by one Python
  * routine — so both pages describe a strategy in the same words.
  */
@@ -124,7 +124,7 @@ export class Strategies {
   private readonly manifests = new Map<StrategyId, Promise<MiniIndex>>()
   private readonly loaded = new Map<StrategyId, Promise<MiniData>>()
 
-  /** `base` is the app's base URL with its trailing slash (`/solver/`); the exports sit under it. */
+  /** `base` is the app's base URL with its trailing slash (`/explorer/`); the exports sit under it. */
   constructor(base: string, fetcher?: Fetcher) {
     this.base = base
     this.fetcher = fetcher

@@ -81,7 +81,7 @@ The exact average beats Π at every graded mark of every linear arm, so Π's fit
 
 - **Release the 0.068 object** for `/solver`, Learn and Play — the best graded Deep CFR strategy is sitting frozen under `runs/` unpublished.
 - **Move the floor.** A bigger net, a cross-entropy Π, ÷ √pot at the full learning rate, a second seed — the untried arms are listed in [open questions](wiki:research/open-questions).
-- **Full Drawmaha.** The engine, the encoder and an evaluation that works without an exact grader: a head-to-head checkpoint ladder plus a trained exploiter. [`/solver`](/solver) already runs on the full game with an illustrative action mix, built ahead of the network. See [full Drawmaha](wiki:research/full-drawmaha).
+- **Full Drawmaha.** The engine, the encoder and an evaluation that works without an exact grader: a head-to-head checkpoint ladder plus a trained exploiter. [`/explorer`](/explorer) already runs on the full game with an illustrative action mix, built ahead of the network. See [full Drawmaha](wiki:research/full-drawmaha).
 - **A PPO chapter**: train a PPO agent by self-play and measure what the CFR solution wins against it.
 - **A test job in CI.** The only workflow is an automated code review, so the ~1,600-test suite is run by hand.
 

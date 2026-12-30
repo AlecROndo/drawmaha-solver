@@ -30,7 +30,7 @@ explains; the numbers it quotes come from `figures/` and the README, which win.
 
 `docs/research/` holds the nine literature notes the survey in `paper/` was written
 from, and `docs/research/range-ui-studies/`, the ten design studies Alec placed
-`/solver`'s panes from (open it over HTTP from the repo root; its README says
+`/explorer`'s panes from (open it over HTTP from the repo root; its README says
 how). `docs/writeups/rung0-rps/` is the rung-0 writeup, Markdown, LaTeX and PDF,
 with the scripts that drew its figures. Neither is updated as the code moves.
 

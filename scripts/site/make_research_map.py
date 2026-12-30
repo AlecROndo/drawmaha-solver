@@ -2,11 +2,9 @@
 
     uv run python scripts/site/make_research_map.py
 
-The research map's pages under `web/research-studies/` (`a.html`, the site's
-Research page at `/research`, and `b.html`, the study kept beside it) are
-plain pages with no build step: they load `content-map.js` as a script and
-draw what it holds. That file is
-this script's output and is never edited by hand
+The Research page (`web/main-viz/research.html`) and the two drawings of the
+research map under `web/research-studies/` (`a.html`, `b.html`) all draw what
+`content-map.js` holds. That file is this script's output and is never edited by hand
 (`tests/test_research_map.py` regenerates it in memory and fails on any
 difference). Each research area is one module under
 `scripts/site/research_map/`, which reads its grade files and returns an

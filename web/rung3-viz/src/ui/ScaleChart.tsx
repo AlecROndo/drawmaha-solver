@@ -1,18 +1,13 @@
 import { DEALS, DECISION_NODES, FINAL_ITERATION, SIZES, WORKERS } from '../research'
+import { Bars } from './Plot'
 
 /**
- * How big the game is, on one log axis: the information sets of each rung
- * the ladder has climbed, mini-drawmaha's full decision tree, and how many
- * hands the race actually sampled against it. The sampler saw a few hundredths
- * of a percent of the tree per seat and still drove exploitability to 6 chips
- * per hundred hands — which is the whole case for sampling.
+ * How big the game is, on one log axis: the information sets of the three
+ * solved games, mini-drawmaha's deals and full decision tree, and how many
+ * hands the race actually sampled against it, both seats. The sampler saw a
+ * few hundredths of a percent of the tree and still drove exploitability to 6
+ * chips per hundred hands, which is the whole case for sampling.
  */
-
-const W = 860
-const H = 240
-const M = { l: 210, r: 70, t: 20, b: 36 }
-const X_MAX = 1e12
-const x = (v: number) => M.l + (Math.log10(Math.max(v, 1)) / Math.log10(X_MAX)) * (W - M.l - M.r)
 
 const say = (n: number): string => {
   if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`
@@ -22,41 +17,20 @@ const say = (n: number): string => {
 }
 
 export function ScaleChart() {
-  const sampled = FINAL_ITERATION * WORKERS * 2
-  const rows: { label: string; value: number; ink: string }[] = [
-    ...SIZES.map((s) => ({ label: `${s.game} · infosets`, value: s.infosets, ink: s.rung === 3 ? 'var(--rule-lcfr)' : 'var(--ink-3)' })),
-    { label: 'mini-drawmaha · deals', value: DEALS, ink: 'var(--ink-3)' },
-    { label: 'mini-drawmaha · tree nodes', value: DECISION_NODES, ink: 'var(--rule-cfrplus)' },
-    { label: 'hands sampled per rule', value: sampled, ink: 'var(--rule-lcfr)' },
+  const rows = [
+    ...SIZES.map((s) => ({ name: `${s.game}, infosets`, n: s.infosets, subject: s.rung === 3 })),
+    { name: 'mini-drawmaha, deals', n: DEALS, subject: false },
+    { name: 'mini-drawmaha, tree nodes', n: DECISION_NODES, subject: true },
+    { name: 'hands sampled per rule', n: FINAL_ITERATION * WORKERS * 2, subject: true },
   ]
-  const rh = (H - M.t - M.b) / rows.length
-
+  const most = Math.log10(Math.max(...rows.map((r) => r.n)))
   return (
-    <>
-      <svg className="chart scale" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Game sizes on a log axis">
-        {Array.from({ length: 7 }, (_, i) => i * 2).map((p) => (
-          <g key={p}>
-            <line x1={x(10 ** p)} x2={x(10 ** p)} y1={M.t} y2={H - M.b} stroke="var(--grid)" />
-            <text x={x(10 ** p)} y={H - M.b + 16} textAnchor="middle" fontSize="10.5" fill="var(--ink-3)">
-              10{String(p).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)])}
-            </text>
-          </g>
-        ))}
-        {rows.map((r, i) => {
-          const yMid = M.t + rh * i + rh / 2
-          return (
-            <g key={r.label}>
-              <text x={M.l - 10} y={yMid + 4} textAnchor="end" fontSize="10.5" fill="var(--ink-3)">
-                {r.label}
-              </text>
-              <rect x={M.l} y={yMid - 8} width={x(r.value) - M.l} height={16} fill={r.ink} fillOpacity={0.85} />
-              <text x={x(r.value) + 8} y={yMid + 4} fontSize="11" fill="var(--ink)">
-                {say(r.value)}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
-    </>
+    <Bars
+      measure="how many, counted from 1"
+      more="log axis, each step to the right is a multiple"
+      label="The size of each game on a log axis"
+      step={36}
+      rows={rows.map((r) => ({ name: r.name, f: Math.log10(r.n) / most, value: say(r.n), subject: r.subject }))}
+    />
   )
 }

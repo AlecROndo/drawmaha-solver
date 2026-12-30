@@ -1,0 +1,741 @@
+/*
+ * The write-up at /mini-drawmaha: a contents rail, the head beside the lead
+ * chart, and nine chapters whose figures keep their notes in the margin.
+ * `ui/WriteUp.tsx` imports it; every rule sits under `.writeup`, so nothing
+ * here reaches Learn or Play, which share the page. Colours are the theme's
+ * tokens. The one motion it owns is a chart's lines drawing in, once, 700 ms
+ * (`.c-draw`).
+ *
+ * The frame at 1440: 48 of page, a 212 rail, 32 of gap, then a column of
+ * 1100. Prose is 640 wide; a chart is up to 760, its notes in what is left.
+ */
+
+.writeup {
+  --edge: max(var(--gutter), calc((100vw - 1760px) / 2));
+  --col: 244px; /* where the text starts, from the page's edge: the rail and its gap */
+  --faint: #8a94a3; /* a headline's second line and a chapter's number in the rail; never body copy */
+
+  /* At the draw the three throws are the draw's blue at three depths, low to
+     top; standing pat has the draw's other colour (inks.ts). */
+  --throw-low: color-mix(in srgb, var(--act-draw) 42%, var(--paper));
+  --throw-mid: color-mix(in srgb, var(--act-draw) 70%, var(--paper));
+  --throw-top: var(--act-draw);
+
+  display: grid;
+  grid-template-columns: var(--col) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  max-width: 1760px;
+  margin: 0 auto;
+}
+
+/* the page runs the window's width, and its footer starts where its text does */
+main.on-research {
+  max-width: none;
+  padding: 0 max(var(--gutter), calc((100vw - 1760px) / 2)) 72px;
+}
+
+main.on-research + footer {
+  margin-top: 0;
+}
+
+main.on-research + footer .wrap {
+  max-width: none;
+  padding: 0 max(var(--gutter), calc((100vw - 1760px) / 2)) 0 calc(max(var(--gutter), calc((100vw - 1760px) / 2)) + 244px);
+}
+
+/* ---------- the rail ------------------------------------------------------- */
+
+.writeup .rail {
+  grid-row: 1 / 3;
+  top: var(--nav-h);
+  width: 212px;
+  max-height: calc(100vh - var(--nav-h));
+  padding: 48px 0 24px;
+}
+
+.writeup .rail .rail-area {
+  margin: 0 0 7px;
+  padding: 0 0 8px 16px;
+  border-bottom: 1px solid var(--rule-2);
+  box-shadow:
+    0 4px 0 0 var(--paper),
+    0 5px 0 0 var(--rule);
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.writeup .rail :is(ol, ul) + .rail-area,
+.writeup .rail .rail-area + .rail-area {
+  margin-top: 20px;
+}
+
+/* the title keeps its ink the whole way down: it is the page you are on */
+.writeup .rail .rail-area:first-child,
+.writeup .rail .rail-area[aria-current] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.writeup .rail a.rail-area::before {
+  top: 3px;
+}
+
+.writeup .rail li a {
+  white-space: nowrap;
+}
+
+.writeup .rail li i {
+  display: inline-block;
+  width: 26px;
+  font: 400 12px/1 var(--mono);
+  color: var(--ink-3);
+}
+
+/* ---------- the head ------------------------------------------------------- */
+
+.writeup .head {
+  display: grid;
+  grid-template-columns: min(520px, 47.3%) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  padding-top: 48px;
+}
+
+.writeup .head .eyebrow {
+  margin-bottom: 22px;
+}
+
+.writeup h1 {
+  margin: 0 0 24px;
+  font-size: 56px;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+
+.writeup h1 span {
+  display: block;
+  color: var(--faint);
+}
+
+.writeup .abstract {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.writeup .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 24px 0 0;
+  font: 400 13px/1.4 var(--mono);
+  color: var(--ink-3);
+}
+
+.writeup .three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: 72px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ink);
+}
+
+.writeup .three p {
+  margin: 0;
+  max-width: 300px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.writeup .three b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+/* ---------- chapters ------------------------------------------------------- */
+
+.writeup .doc {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.writeup .chapter,
+.writeup .methods {
+  padding-top: 112px;
+}
+
+.writeup .chapter > .eyebrow,
+.writeup .methods > .eyebrow {
+  margin: 0 0 16px;
+}
+
+.writeup h2 {
+  max-width: 760px;
+  margin: 0 0 16px;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.writeup h3 {
+  max-width: 640px;
+  margin: 40px 0 8px;
+}
+
+.writeup :is(.chapter, .methods) > p:not(.eyebrow) {
+  max-width: 640px;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.writeup :is(.chapter, .methods) > p + p:not(.eyebrow) {
+  margin-top: 16px;
+}
+
+.writeup .methods > .eyebrow + p:not(.eyebrow) {
+  margin-top: 0;
+}
+
+.writeup :is(.chapter, .methods) > p b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.writeup :is(.meta, .three, .doc) a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.writeup :is(.meta, .three, .doc) a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.writeup code {
+  font: 400 0.87em/1.4 var(--mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* formulas behind one ink rule, their names in a column where there are several */
+.writeup .eq {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  max-width: 640px;
+  margin: 16px 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--ink);
+  font: 400 13px/1.9 var(--mono);
+}
+
+.writeup .eq p {
+  display: contents;
+}
+
+.writeup .eq b {
+  padding-right: 24px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.writeup .eq code {
+  font: inherit;
+}
+
+/* what is and is not settled */
+.writeup table.settled {
+  max-width: 860px;
+  margin-top: 24px;
+  border-top: 1px solid var(--ink);
+}
+
+.writeup table.settled td {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.writeup table.settled td.k {
+  width: 180px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.writeup .methods ol {
+  max-width: 760px;
+  margin: 24px 0;
+  padding-left: 24px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.writeup .methods li + li {
+  margin-top: 8px;
+}
+
+/* ---------- a figure: the chart, its notes beside it ------------------------ */
+
+.writeup .figrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 26.55%, 320px);
+  gap: 48px;
+  align-items: start;
+  margin: 48px 0;
+}
+
+.writeup .figrow-chart {
+  min-width: 0;
+}
+
+.writeup .figrow figcaption {
+  display: grid;
+  gap: 16px;
+  max-width: 340px;
+}
+
+.writeup .figrow figcaption p {
+  margin: 0;
+}
+
+.writeup .figrow .tag {
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.writeup .figrow .tag b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.writeup .figrow .finding {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.writeup .figrow .cap {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.writeup .figrow .src {
+  font: 400 12px/1.5 var(--mono);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* the mark being read: a name and a value a row, in the mono */
+.writeup .read-slot:empty {
+  display: none;
+}
+
+.writeup .figrow .read-at {
+  margin: 0 0 8px;
+  font: 400 12px/1.4 var(--mono);
+  color: var(--ink);
+}
+
+.writeup .read {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font: 400 13px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.writeup .read > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.writeup .read dt {
+  color: var(--ink-3);
+}
+
+.writeup .read dd {
+  margin: 0;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.writeup .read dd.more {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+  color: var(--ink-3);
+}
+
+/* ---------- the one chart language (ui/Plot.tsx) ----------------------------- */
+
+.writeup .chart {
+  position: relative;
+  min-width: 0;
+}
+
+.writeup .stack {
+  display: grid;
+  gap: 40px;
+}
+
+.writeup .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: end;
+}
+
+.writeup .c-title {
+  margin: 0 0 12px;
+  font: 400 12px/1.4 var(--mono);
+  color: var(--ink-3);
+}
+
+.writeup .c-title b {
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.writeup .chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.writeup .chart svg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 8px;
+}
+
+/* a finger can still scroll the page over a chart it can read marks from */
+.writeup .chart svg[tabindex] {
+  touch-action: pan-y;
+}
+
+.writeup .r-subject {
+  --c: var(--ink);
+}
+
+.writeup :is(.r-control, .r-control-solid) {
+  --c: var(--ink-3);
+}
+
+.writeup .r-second {
+  --c: var(--accent);
+}
+
+.writeup .r-third {
+  --c: var(--act-draw);
+}
+
+.writeup .r-faint {
+  --c: var(--rule-2);
+}
+
+.writeup :is(.c-axis, .c-reg) {
+  fill: none;
+  stroke: var(--rule-2);
+  stroke-width: 1;
+}
+
+.writeup .c-grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.writeup .c-guide {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 1 4;
+}
+
+.writeup .c-marker {
+  stroke: var(--rule-2);
+  stroke-width: 1;
+}
+
+.writeup .c-here {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.writeup .chart text {
+  font: 400 12px/1 var(--mono);
+}
+
+.writeup .c-tick {
+  fill: var(--ink-3);
+}
+
+.writeup .c-strong,
+.writeup .c-group {
+  fill: var(--ink);
+}
+
+.writeup .c-end {
+  fill: var(--c);
+}
+
+.writeup .chart :is(.c-value, .c-end tspan) {
+  fill: var(--ink);
+  font-weight: 500;
+}
+
+.writeup .chart .c-value tspan {
+  fill: var(--ink-3);
+  font-weight: 400;
+}
+
+/* a label that crosses a line keeps its ground */
+.writeup .c-halo {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.writeup .c-line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.writeup .r-control .c-line {
+  stroke-dasharray: 5 4;
+}
+
+.writeup .r-control-solid .c-line {
+  stroke-width: 1;
+}
+
+.writeup .r-third .c-line {
+  stroke-dasharray: 1.5 3.5;
+}
+
+.writeup .c-pt {
+  fill: var(--paper);
+  stroke: var(--c);
+  stroke-width: 1;
+}
+
+.writeup .c-ring {
+  fill: var(--paper);
+  stroke: var(--c);
+  stroke-width: 1.5;
+}
+
+.writeup :is(.c-dot, .c-bar) {
+  fill: var(--c);
+}
+
+.writeup .c-hollow {
+  fill: var(--paper);
+  stroke: var(--c);
+  stroke-width: 1;
+}
+
+/* Lines and bars draw themselves in once, left to right, when the chart comes
+   into view (`Plot.tsx` sets and clears .is-waiting). */
+.writeup .c-draw {
+  clip-path: inset(-8px -8px -8px -8px);
+  transition: clip-path 700ms var(--ease-out);
+}
+
+.writeup .c-draw.is-waiting {
+  clip-path: inset(-8px 100% -8px -8px);
+  transition: none;
+}
+
+/* figures 5 and 6: a table a spot, each row's mix drawn under its numbers */
+.writeup .spots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.writeup .spot {
+  display: block;
+  font: 400 12px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.writeup .spot :is(thead, tbody) {
+  display: block;
+}
+
+.writeup .spot caption {
+  display: block;
+  padding: 0 0 10px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.writeup .spot tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--n), calc(136px / var(--n)));
+  align-items: baseline;
+  padding: 9px 0 0;
+}
+
+.writeup .spot thead tr {
+  align-items: end;
+  padding: 0 0 7px;
+  border-bottom: 1px solid var(--rule-2);
+}
+
+.writeup .spot :is(th, td) {
+  padding: 0;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.writeup .spot th {
+  color: var(--ink-3);
+}
+
+.writeup .spot th:first-child {
+  text-align: left;
+}
+
+.writeup .spot thead i {
+  display: block;
+  width: 24px;
+  height: 3px;
+  margin: 0 0 5px auto;
+}
+
+.writeup .spot td.mix {
+  grid-column: 1 / -1;
+  display: flex;
+  height: 8px;
+  margin-top: 5px;
+}
+
+/* ---------- narrower ------------------------------------------------------- */
+
+@media (max-width: 1240px) {
+  .writeup .figrow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .writeup .figrow figcaption {
+    max-width: 640px;
+  }
+
+  .writeup .figrow-chart {
+    max-width: 760px;
+  }
+}
+
+/* no room for a rail: the contents stand under the head, the chapters in two columns */
+@media (max-width: 1099px) {
+  .writeup {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  main.on-research + footer .wrap {
+    padding: 0 var(--gutter);
+  }
+
+  .writeup .head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: start;
+  }
+
+  .writeup .rail {
+    grid-row: 2;
+    width: auto;
+    max-height: none;
+    padding: 48px 0 0;
+  }
+
+  .writeup .rail ol {
+    columns: 2;
+  }
+
+  .writeup .doc {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .writeup .head {
+    gap: 32px;
+    padding-top: 32px;
+  }
+
+  .writeup h1 {
+    font-size: 34px;
+  }
+
+  .writeup h2 {
+    font-size: 28px;
+  }
+
+  .writeup .chapter,
+  .writeup .methods {
+    padding-top: 72px;
+  }
+
+  .writeup .three,
+  .writeup .spots,
+  .writeup .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .writeup .rail ol {
+    columns: 1;
+  }
+
+  .writeup .three {
+    gap: 32px;
+    margin-top: 40px;
+  }
+
+  .writeup .eq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .writeup table.settled td.k {
+    width: 96px;
+    white-space: normal;
+  }
+}
+
+@media print {
+  .writeup .c-draw.is-waiting {
+    clip-path: none;
+  }
+}
+
+/* Reduced motion: the script never holds a chart back, so it is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .writeup .c-draw {
+    transition: none;
+  }
+}

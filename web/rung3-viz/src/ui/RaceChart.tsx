@@ -1,211 +1,62 @@
-import { useState } from 'react'
-
-import {
-  CHECKPOINTS,
-  KEEPS_NEGATIVE,
-  RULES,
-  RULE_NAME,
-  UNIFORM_RANDOM,
-  WORKERS,
-  perHundred,
-  series,
-  type Rule,
-} from '../research'
 import { RULE_INK } from '../inks'
+import { CHECKPOINTS, RULES, RULE_NAME, UNIFORM_RANDOM, WORKERS, perHundred, series } from '../research'
+import { Axes, Columns, Draw, Ends, Guide, Line, Marker, Plot, Readout, endsPad, usePick } from './Plot'
+import { fmtHands, logScale } from './scales'
 
 /**
- * The race: exploitability against hands per seat, both axes log, one line
- * per regret rule. The two rules that keep negative regret (vanilla, LCFR)
- * pull away from the two that throw it away (CFR+, DCFR), which lie on top
- * of each other. Uniform random play is the dashed reference at the top,
- * and the dotted guide is 1/√N through vanilla's first point. Hover or arrow
- * a checkpoint to read the four numbers at that column.
+ * The race: exploitability against hands per seat, both axes log, one line a
+ * regret rule. The two rules that keep negative regret (vanilla, LCFR) pull
+ * away from the two that throw it away (CFR+, DCFR), which lie on top of each
+ * other. Uniform random play is the dotted line at the top, and the dotted
+ * slope is 1/√N through vanilla's first point.
  */
 
-const W = 860
-const H = 300
-const M = { l: 54, r: 112, t: 26, b: 34 }
-
-const X_MIN = 1e5
-const X_MAX = 2e7
-const logx = (hands: number) =>
-  M.l + (Math.log10(hands / X_MIN) / Math.log10(X_MAX / X_MIN)) * (W - M.l - M.r)
-
-/** Chips per hundred hands, log: 1 at the floor, 1000 at the ceiling. */
-const Y_TOP = 1000
-const Y_BOTTOM = 1
-const logy = (perHundredHands: number) => {
-  const clamped = Math.min(Math.max(perHundredHands, Y_BOTTOM), Y_TOP)
-  return M.t + (Math.log10(Y_TOP / clamped) / Math.log10(Y_TOP / Y_BOTTOM)) * (H - M.t - M.b)
-}
-
-const X_TICKS = [1e5, 1e6, 1e7]
-const Y_TICKS = [1, 10, 100, 1000]
-
-const hands = (n: number) => (n >= 1e6 ? `${n / 1e6}M` : `${n / 1e3}k`)
-
-const path = (rule: Rule) =>
-  series(rule)
-    .map((p, i) => `${i ? 'L' : 'M'} ${logx(p.hands)} ${logy(perHundred(p.exploitability))}`)
-    .join(' ')
+const HANDS = CHECKPOINTS.map((it) => it * WORKERS)
+const RANDOM = perHundred(UNIFORM_RANDOM.exploitability)
 
 export function RaceChart() {
-  const [at, setAt] = useState(CHECKPOINTS.length - 1)
-  const iteration = CHECKPOINTS[at]
-  const column = RULES.map((rule) => ({ rule, point: series(rule)[at] }))
-  const xAt = logx(iteration * WORKERS)
-
-  // the 1/√N guide, anchored at vanilla's first point
-  const first = series('vanilla')[0]
-  const guide = (handsAt: number) => perHundred(first.exploitability) * Math.sqrt(first.hands / handsAt)
-
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') setAt((i) => Math.max(0, i - 1))
-    if (e.key === 'ArrowRight') setAt((i) => Math.min(CHECKPOINTS.length - 1, i + 1))
-  }
-
+  const pick = usePick(CHECKPOINTS.length)
+  const lines = RULES.map((rule) => ({ rule, pts: series(rule).map((p) => perHundred(p.exploitability)) }))
+  const first = perHundred(series('vanilla')[0].exploitability)
+  const guide = (hands: number) => first * Math.sqrt(HANDS[0] / hands)
+  const named = [
+    { name: 'random', value: RANDOM.toFixed(0), ink: 'control' as const, v: RANDOM },
+    ...lines.map(({ rule, pts }) => ({ name: RULE_NAME[rule], value: pts.at(-1)!.toFixed(1), ink: RULE_INK[rule], v: pts.at(-1)! })),
+  ]
   return (
     <>
-      <div className="legend">
-        {RULES.map((rule) => (
-          <span key={rule} className="item">
-            <span className={`swatch ${rule}`} style={{ background: RULE_INK[rule] }} />
-            {RULE_NAME[rule]}
-            <small>{KEEPS_NEGATIVE[rule] ? ' · keeps negative regret' : ' · discards it'}</small>
-          </span>
-        ))}
-      </div>
-      <svg
-        className="chart race"
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label="Exploitability against hands per seat, four regret rules"
-        tabIndex={0}
-        onKeyDown={onKey}
-      >
-        {Y_TICKS.map((v) => (
-          <g key={v}>
-            <line x1={M.l} x2={W - M.r} y1={logy(v)} y2={logy(v)} stroke="var(--grid)" />
-            <text x={M.l - 8} y={logy(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {v}
-            </text>
-          </g>
-        ))}
-        {X_TICKS.map((v) => (
-          <g key={v}>
-            <line x1={logx(v)} x2={logx(v)} y1={M.t} y2={H - M.b} stroke="var(--grid)" />
-            <text x={logx(v)} y={H - 12} textAnchor="middle" fontSize="11" fill="var(--ink-3)">
-              {hands(v)}
-            </text>
-          </g>
-        ))}
-        <text x={W - M.r + 8} y={H - 12} fontSize="10" fill="var(--ink-3)">
-          hands / seat
-        </text>
-        <text x={4} y={M.t - 12} fontSize="10" fill="var(--ink-3)">
-          chips / 100 hands
-        </text>
-
-        {/* uniform random: the scale */}
-        <line
-          x1={M.l}
-          x2={W - M.r}
-          y1={logy(perHundred(UNIFORM_RANDOM.exploitability))}
-          y2={logy(perHundred(UNIFORM_RANDOM.exploitability))}
-          stroke="var(--ink-3)"
-          strokeDasharray="4 4"
-        />
-        <text
-          x={W - M.r + 8}
-          y={logy(perHundred(UNIFORM_RANDOM.exploitability)) + 4}
-          fontSize="10.5"
-          fill="var(--ink-3)"
-        >
-          random {perHundred(UNIFORM_RANDOM.exploitability).toFixed(0)}
-        </text>
-
-        {/* the 1/√N guide */}
-        <line
-          x1={logx(first.hands)}
-          y1={logy(guide(first.hands))}
-          x2={logx(X_MAX)}
-          y2={logy(guide(X_MAX))}
-          stroke="var(--ink-3)"
-          strokeDasharray="1.5 4"
-          strokeOpacity="0.8"
-        />
-        <text x={logx(4e5)} y={logy(guide(4e5)) + 14} fontSize="10.5" fill="var(--ink-3)">
-          1/√N
-        </text>
-
-        {RULES.map((rule) => (
-          <path
-            key={rule}
-            d={path(rule)}
-            fill="none"
-            stroke={RULE_INK[rule]}
-            strokeWidth={rule === 'lcfr' ? 2.2 : 1.6}
-            strokeDasharray={rule === 'dcfr' ? '6 4' : undefined}
-          />
-        ))}
-
-        {/* the selected checkpoint: a playhead and a dot per rule */}
-        <line x1={xAt} x2={xAt} y1={M.t} y2={H - M.b} stroke="var(--ink)" strokeWidth={1} />
-        {column.map(({ rule, point }) => (
-          <circle
-            key={rule}
-            cx={xAt}
-            cy={logy(perHundred(point.exploitability))}
-            r={rule === 'lcfr' ? 4 : 3}
-            fill={RULE_INK[rule]}
-          />
-        ))}
-        {/* direct labels at the right edge for the two clusters */}
-        <text x={logx(X_MAX) + 8} y={logy(perHundred(series('lcfr').at(-1)!.exploitability)) + 4} fontSize="11" fill={RULE_INK.lcfr}>
-          LCFR {perHundred(series('lcfr').at(-1)!.exploitability).toFixed(1)}
-        </text>
-        <text x={logx(X_MAX) + 8} y={logy(perHundred(series('vanilla').at(-1)!.exploitability)) - 6} fontSize="11" fill={RULE_INK.vanilla}>
-          vanilla {perHundred(series('vanilla').at(-1)!.exploitability).toFixed(1)}
-        </text>
-        <text x={logx(X_MAX) + 8} y={logy(perHundred(series('cfrplus').at(-1)!.exploitability)) + 4} fontSize="11" fill={RULE_INK.cfrplus}>
-          CFR+ · DCFR {perHundred(series('cfrplus').at(-1)!.exploitability).toFixed(0)}
-        </text>
-
-        {/* hover targets: one column per checkpoint */}
-        {CHECKPOINTS.map((it, i) => {
-          const x = logx(it * WORKERS)
-          const left = i === 0 ? M.l : (logx(CHECKPOINTS[i - 1] * WORKERS) + x) / 2
-          const right = i === CHECKPOINTS.length - 1 ? W - M.r : (logx(CHECKPOINTS[i + 1] * WORKERS) + x) / 2
+      <Plot measure="exploitability, chips per 100 hands" better="lower" more="both axes log" label="Exploitability of the four regret rules against hands per seat" h={370} pick={pick}>
+        {(w) => {
+          const box = { l: 44, t: 8, r: w - endsPad(named), b: 340 }
+          const x = logScale(HANDS[0], HANDS.at(-1)!, box.l, box.r)
+          const y = logScale(4, 500, box.b, box.t)
           return (
-            <rect
-              key={it}
-              x={left}
-              y={M.t}
-              width={right - left}
-              height={H - M.t - M.b}
-              fill="transparent"
-              onMouseEnter={() => setAt(i)}
-              onFocus={() => setAt(i)}
-            />
+            <>
+              <Axes box={box} x={{ ticks: [1e5, 1e6].map((h) => ({ x: x(h), text: fmtHands(h) })), end: '20M hands per seat' }} y={[100, 10].map((v) => ({ y: y(v), text: String(v) }))} grid={[y(100), y(10)]} />
+              <Guide from={[box.l, y(RANDOM)]} to={[box.r, y(RANDOM)]} />
+              <Guide from={[box.l, y(first)]} to={[box.r, y(guide(HANDS.at(-1)!))]} />
+              <text className="c-tick" x={x(3e5) - 8} y={y(guide(3e5)) + 18} textAnchor="end">
+                1/√N
+              </text>
+              <Marker x={x(HANDS[pick.at])} box={box} />
+              <Draw>
+                {lines.map(({ rule, pts }) => (
+                  <Line key={rule} ink={RULE_INK[rule]} pts={pts.map((v, i) => [x(HANDS[i]), y(v)] as const)} at={pick.at} />
+                ))}
+              </Draw>
+              <Ends x={box.r} ends={named.map((e) => ({ ...e, y: y(e.v) }))} floor={box.b} />
+              <Columns xs={HANDS.map(x)} box={box} pick={pick} />
+            </>
           )
-        })}
-      </svg>
-      <dl className="readout">
-        <div>
-          <dt>hands per seat</dt>
-          <dd>{(iteration * WORKERS).toLocaleString()}</dd>
-        </div>
-        {column.map(({ rule, point }) => (
-          <div key={rule}>
-            <dt style={{ color: RULE_INK[rule] }}>{RULE_NAME[rule]}</dt>
-            <dd>{perHundred(point.exploitability).toFixed(1)}</dd>
-          </div>
-        ))}
-        <div>
-          <dt>P0 value (LCFR)</dt>
-          <dd>{column[1].point.value_p0.toFixed(4)}</dd>
-        </div>
-      </dl>
+        }}
+      </Plot>
+      <Readout
+        title={`At ${HANDS[pick.at].toLocaleString()} hands per seat`}
+        rows={[
+          ...lines.map(({ rule, pts }) => ({ name: RULE_NAME[rule], value: pts[pick.at].toFixed(1) })),
+          { name: 'P0 value (LCFR)', value: series('lcfr')[pick.at].value_p0.toFixed(4).replace('-', '−') },
+        ]}
+      />
     </>
   )
 }

@@ -22,16 +22,11 @@
  * so a tint says nothing across spots, only across the cells beside it —
  * the percentage in the corner is the number that carries over.
  *
- * The filters that keep whole rows or columns are `Filters.tsx`, in the
- * tool's left column; here a filtered-off row or column is dimmed. Where
- * the page has no room for those two lists (the one-window page, `fit/`)
- * the grid is handed a `filter` and its own headers become it: a press on a
- * row or column header keeps that region, by the same rule as the checkbox
- * (`toggled`), and the corner clears it. The headers already print each
- * region's share, so the lists said nothing the grid did not. There the
- * grid's rows also share whatever height the window leaves, and `dense` is
- * the page telling the grid they came out short. The pinned
- * cell is the one the ledger is open at. Columns are made-hand ×
+ * The headers are the filter: a press on a row or column header keeps that
+ * region (`toggled` in `Filters.tsx`), the rest are dimmed, and the corner
+ * clears it. In the one-window page (`fit/`) the grid's rows share whatever
+ * height the window leaves, and `dense` is the page telling the grid they
+ * came out short. The pinned cell is the one the ledger is open at. Columns are made-hand ×
  * draw composites on purpose: on most flops of the full game the made-hand
  * axis alone is four columns wide and the draws are where the decisions are.
  */
@@ -115,7 +110,7 @@ export const tintOf = (dom: 'f' | 'c' | 'p', depth: number): string => `color-mi
  * decision opens the betting or faces a bet; `rows`, `cols`: the regions
  * the filter keeps on each axis (the rest are dimmed), null for all;
  * `pin`: the pinned cell and `onPin` the press that moves it; `filter`:
- * given where the headers are the filter, absent where they are labels;
+ * the setters the headers and the corner press;
  * `dense`: the rows are too short for a cell's three lines, so the sheet
  * drops the action's word (the tint and the bar still say it).
  * Returns the matrix with its one-sentence legend. It calls no hook and
@@ -141,7 +136,7 @@ export function Grid({
   cols: Keep
   pin: Pin | null
   onPin: (p: Pin | null) => void
-  filter?: GridFilter
+  filter: GridFilter
   dense?: boolean
 }) {
   const INNER_ROWS = game.rows
@@ -154,7 +149,7 @@ export function Grid({
   return (
     <div className="gridblock">
       <div className={dense ? 'grid2 dense' : 'grid2'} style={{ gridTemplateColumns: `144px repeat(${OUTER_COLS.length}, minmax(0, 1fr))` }}>
-        {filter && (rows || cols) ? (
+        {rows || cols ? (
           <button
             type="button"
             className="corner axbtn"
@@ -179,15 +174,11 @@ export function Grid({
               <MixBar mix={view.cols[j]} h={3} />
             </>
           )
-          return filter ? (
+          return (
             // The label replaces the button's content for a screen reader, so it says what the content does: the region and its share.
             <button key={c.label} type="button" className={`${cls} axbtn`} title={c.long} aria-pressed={cols?.has(j) ?? false} aria-label={`keep the column ${c.long}: ${share} of the range`} onClick={() => filter.onCols(toggled(cols, j, OUTER_COLS.length))}>
               {body}
             </button>
-          ) : (
-            <div key={c.label} className={cls} title={c.long}>
-              {body}
-            </div>
           )
         })}
         {INNER_ROWS.map((_, i) => rowOf(i))}
@@ -216,15 +207,9 @@ export function Grid({
     )
     return (
       <Fragment key={r.label}>
-        {filter ? (
-          <button type="button" className={`rh axbtn ${off ? 'off' : ''}`} title={r.long} aria-pressed={rows?.has(i) ?? false} aria-label={`keep the row ${r.long}: ${share} of the range`} onClick={() => filter.onRows(toggled(rows, i, INNER_ROWS.length))}>
-            {head}
-          </button>
-        ) : (
-          <div className={`rh ${off ? 'off' : ''}`} title={r.long}>
-            {head}
-          </div>
-        )}
+        <button type="button" className={`rh axbtn ${off ? 'off' : ''}`} title={r.long} aria-pressed={rows?.has(i) ?? false} aria-label={`keep the row ${r.long}: ${share} of the range`} onClick={() => filter.onRows(toggled(rows, i, INNER_ROWS.length))}>
+          {head}
+        </button>
         {OUTER_COLS.map((c, j) => {
           const cell = view.cells[i][j]
           const pinned = pin?.row === i && pin?.col === j

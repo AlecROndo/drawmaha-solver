@@ -1,17 +1,15 @@
-"""The research map at `/research`, and the study kept beside it, stay wired, closed and legible.
+"""The research map's two drawings at `/research-studies` stay wired, closed and legible.
 
-`web/research-studies/` holds two solar-system drawings of the research map.
-`a.html` was study A and is the site's Research page now, served at
-`/research`; `b.html` is study B, kept beside it, and `index.html` the page
-that set the two side by side. Five things about them are not a matter of
-taste, and this file holds them.
+`web/research-studies/` holds two solar-system drawings of the research map:
+`a.html`, study A, which was the site's Research page until `web/main-viz`
+took `/research`; `b.html`, study B; and `index.html`, the page that sets the
+two side by side. Four things about them are not a matter of taste, and this
+file holds them. Its data checks also stand for the Research page, which
+reads the same `content-map.js`.
 
 - **The surface is wired.** A page that the build does not copy, or that no
-  rewrite reaches, is a page nobody can open.
-- **The Research page is a page of the site and not a study.** `/research`
-  opens the map; the map says nothing of being a study, offers no switch to
-  study B and is not hidden from a search engine; it links the write-up it
-  took the address from, now at `/mini-drawmaha`; and its top bar and
+  rewrite reaches, is a page nobody can open. The drawings link each other,
+  the map links the write-up at `/mini-drawmaha`, and their top bar and
   footer say what every other page's do.
 - **The data is closed.** Every test names an angle that exists and a parent
   that exists, so a page never draws half a system and stops.
@@ -26,8 +24,8 @@ taste, and this file holds them.
   The layout is a pure module, so the boxes it hands the page can be checked
   here, before a browser is opened. That check runs the module under Node
   and is skipped where Node is absent, so the default suite needs nothing new.
-  The boxes are sized by `textWidth`, an estimate measured against Geist and
-  Newsreader; a page painted in a fallback face is outside what this holds.
+  The boxes are sized by `textWidth`, an estimate measured against
+  Onest; a page painted in a fallback face is outside what this holds.
 
 - **The charts are drawn from the data and nothing else.** `charts.js` is a
   pure module like the layout: a figure record in, SVG markup out. Every
@@ -98,9 +96,8 @@ def test_the_surface_is_routed_and_built() -> None:
     assert "cp -r web/research-studies public/research-studies" in build
 
 
-# The page the Research tab opens, and the address of the write-up that had the tab before it.
+# Study A, which was the Research page until web/main-viz took `/research`, and the address of the write-up it links.
 MAP_PAGE = "a.html"
-MAP_ROUTE = "/research"
 WRITE_UP_ROUTE = "/mini-drawmaha"
 SITE_TSX = ROOT / "web" / "rung0-viz" / "src" / "ui" / "site.tsx"
 
@@ -115,109 +112,24 @@ def _main_of(page: str) -> str:
     return re.sub(r"\s+", " ", re.search(r"<main.*?</main>", (STUDY / page).read_text(), re.DOTALL).group(0))
 
 
-def test_the_research_tab_opens_the_map() -> None:
-    """`/research`, the address the top bar's Research item links, is the map and not the rung-3 write-up.
-
-    The map was built and merged as a study at `/research-studies/a.html`
-    while `/research` went on opening the older write-up, so the live
-    Research tab did not change (Alec, 2026-12-23: "why hasnt it updated").
-    """
-    assert _rewrites().get(MAP_ROUTE) == f"/research-studies/{MAP_PAGE}", f"{MAP_ROUTE} does not open the research map"
-    assert (STUDY / MAP_PAGE).is_file()
-
-
-def test_the_map_page_is_not_framed_as_a_study() -> None:
-    """The Research page says nothing of being a study, has no switch to study B and may be indexed.
-
-    The two pages that are still studies keep `noindex`: they are kept for
-    Alec and are not pages of the site.
-    """
-    html = (STUDY / MAP_PAGE).read_text()
-    title = re.search(r"<title>(.*?)</title>", html).group(1)
-    said = f"{title} {_read_aloud(_main_of(MAP_PAGE))}"
-    framed = re.search(r"\bstud(?:y|ies)\b", said, re.IGNORECASE)
-    assert not framed, f"{MAP_PAGE} still calls itself a study: {said[max(0, framed.start() - 60):framed.end() + 60]!r}"
-    assert "being decided" not in said, f"{MAP_PAGE} still says its layout is being decided"
-    assert 'class="switch"' not in html, f"{MAP_PAGE} still offers the switch between the two studies"
-    assert "/research-studies/b.html" not in html, f"{MAP_PAGE} still links study B"
-    assert "noindex" not in html, f"{MAP_PAGE} is the Research page and still asks not to be indexed"
-    for study in ("b.html", "index.html"):
-        assert '<meta name="robots" content="noindex">' in (STUDY / study).read_text(), f"{study} is a study and lost its noindex"
+def test_none_of_the_three_pages_is_indexed() -> None:
+    """The drawings are kept, not pages of the site: `/research` holds the same results, and a search should land there."""
+    for page in PAGES:
+        assert '<meta name="robots" content="noindex">' in (STUDY / page).read_text(), f"{page} lost its noindex"
 
 
 def test_the_map_page_links_the_write_up() -> None:
-    """The map names the write-up that `/research` used to open and links its new address, which reaches the rung-3 app.
-
-    The write-up is the full account of the tabular and Deep CFR solves;
-    with the Research tab on the map, this line and the footer are the two
-    ways to it.
-    """
+    """The map links the write-up, the full account of the tabular and Deep CFR solves, at the address that reaches the rung-3 app."""
     links = dict(re.findall(r'<a href="([^"]+)">(.*?)</a>', _main_of(MAP_PAGE)))
     assert links.get(WRITE_UP_ROUTE) == "Mini-drawmaha, solved", f"{MAP_PAGE} does not link the write-up by its title: {links}"
     assert _rewrites().get(WRITE_UP_ROUTE) == "/rung3/index.html", f"{WRITE_UP_ROUTE} does not reach the rung-3 app"
 
 
-def _forwarded() -> re.Pattern[str]:
-    """The fragments the map page sends on to the rung-3 app: the pattern its head script tests `location.hash` against.
-
-    In: nothing; reads the one inline script in the map page's `<head>`.
-    Out: that script's regular expression, compiled (it uses nothing the
-    two languages read differently). The script must hand the fragment,
-    unchanged, to the write-up's address with `location.replace`, so Back
-    does not return to the forwarder.
-    """
-    head = (STUDY / MAP_PAGE).read_text().split("</head>")[0]
-    script = re.search(r"<script>(.*?)</script>", head, re.DOTALL)
-    assert script, f"{MAP_PAGE} forwards nothing before it draws"
-    rule = re.fullmatch(
-        rf"if \(/(.+)/\.test\(location\.hash\)\) location\.replace\('{WRITE_UP_ROUTE}' \+ location\.hash\);", script[1].strip()
-    )
-    assert rule, f"the forwarder is not one test of the hash and one replace to {WRITE_UP_ROUTE}: {script[1]}"
-    return re.compile(rule[1])
-
-
-@pytest.mark.parametrize("old", ("#ch-05", "#ch-09", "#research", "#play", "#learn", "#learn/versus/deep-pi"))
-def test_a_link_to_the_old_research_address_is_sent_on(old: str) -> None:
-    """`/research` was the rung-3 app until 2026-12-23; a link shared before then still reaches what it named.
-
-    Two kinds of fragment were good there: a chapter of the write-up
-    (`#ch-05`, the ids in `ResearchTab.tsx`) and a tab of the app with its
-    view (`#play`, `#learn/versus/deep-pi`), which `learn.ts` still reads
-    at any of its paths, the hash winning over the path. On the map
-    neither names anything, so the reader would land on the whole map with
-    no sign of what they followed. The page sends both on to the write-up's
-    address before anything is drawn, fragment kept, and the app opens the
-    chapter or the tab from there.
-    """
-    assert _forwarded().match(old), f"/research{old} would open the whole map"
-    chapters = re.findall(r"id: '(ch-\d+)'", (ROOT / "web/rung3-viz/src/ui/ResearchTab.tsx").read_text())
-    assert chapters and all(_forwarded().match(f"#{c}") for c in chapters), chapters
-
-
-def test_nothing_on_the_map_is_sent_away() -> None:
-    """No area's or experiment's own link is forwarded, nor the bare address: an id that began `ch-1` would vanish from the map."""
-    content = _content_map()
-    for record in [*content["angles"], *content["tests"]]:
-        assert not _forwarded().match(f"#{record['id']}"), f"#{record['id']} is forwarded off the map"
-    assert not _forwarded().match("") and not _forwarded().match("#")
-
-
-def test_the_map_page_names_its_one_address() -> None:
-    """The file is served at `/research` and, because the build copies the directory, at its own path; it says which is the page."""
-    head = (STUDY / MAP_PAGE).read_text().split("</head>")[0]
-    assert f'<link rel="canonical" href="{MAP_ROUTE}">' in head
-
-
-@pytest.mark.parametrize("page", ("b.html", "index.html"))
-def test_a_study_links_the_research_page_where_it_means_a(page: str) -> None:
-    """Study B's switch and the chooser's card open `/research` for A: the page has one address a reader is sent to."""
-    html = (STUDY / page).read_text()
-    assert f'href="/research-studies/{MAP_PAGE}"' not in html, f"{page} still links the map at its file's address"
-    assert f'<a href="{MAP_ROUTE}"' in html, f"{page} no longer links the map"
-
-
-def test_the_chooser_says_a_is_the_research_page() -> None:
-    assert "is now the Research page" in _main_of("index.html"), "index.html still presents A as a candidate"
+def test_the_drawings_link_each_other_at_their_own_files() -> None:
+    """Study B's switch and the chooser's cards open the drawings where they are served; `/research` is another page now."""
+    assert f'<a href="/research-studies/{MAP_PAGE}"' in (STUDY / "b.html").read_text(), "study B no longer links study A"
+    cards = re.findall(r'<a href="([^"]+)">\s*<p class="eyebrow">', (STUDY / "index.html").read_text())
+    assert cards == ["/research-studies/a.html", "/research-studies/b.html"], cards
 
 
 def _tsx_href(expr: str) -> str:
@@ -259,13 +171,13 @@ def test_the_map_pages_chrome_is_the_sites() -> None:
     assert got_nav == want_nav, f"chrome.js nav {got_nav} != site.tsx {want_nav}"
     got_links = re.findall(r'<li><a href="([^"]+)">(.*?)</a></li>', chrome)
     assert got_links == want_links, f"chrome.js footer links {got_links} != site.tsx {want_links}"
-    assert re.findall(r'href="([^"]+)" aria-current="page"', nav) == [MAP_ROUTE], "chrome.js does not mark Research as the current item"
+    assert re.findall(r'href="([^"]+)" aria-current="page"', nav) == ["/research"], "chrome.js does not mark Research as the current item"
 
 
 @pytest.mark.parametrize("page", PAGES)
 def test_the_pages_link_the_theme(page: str) -> None:
     html = (STUDY / page).read_text()
-    for href in ('href="/theme.css"', 'href="/fonts.css"', 'src="/chip.js"'):
+    for href in ('href="/theme.css"', 'href="/fonts.css"', 'src="/research-studies/chrome.js"'):
         assert href in html, f"{page} does not link {href}"
     assert "--paper:" not in html, f"{page} declares the theme's paper instead of linking it"
     assert "--paper:" not in (STUDY / "orbit.css").read_text(), "orbit.css redeclares the theme's paper"
@@ -1675,12 +1587,12 @@ def test_an_area_is_pale_and_an_experiment_is_solid() -> None:
 
 @pytest.mark.parametrize("selector", PRESSABLES)
 def test_everything_pressable_has_a_press(selector: str) -> None:
-    """`web/DESIGN.md`: a pressable shrinks to 0.95–0.98 on `:active`. A planet presses its disc."""
+    """`web/DESIGN.md`: a pressable moves one pixel down on `:active`. A planet presses its disc."""
     bare = re.sub(r"/\*.*?\*/", "", (STUDY / "orbit.css").read_text(), flags=re.DOTALL)
     active = f"{selector}:active" + (" .disc" if selector == ".body" else "")
-    rule = re.search(re.escape(active) + r"[^{]*\{[^}]*transform:\s*scale\((0\.\d+)\)", bare)
+    rule = re.search(re.escape(active) + r"[^{]*\{[^}]*transform:\s*([^;}]+)", bare)
     assert rule, f"{selector} has no press"
-    assert 0.95 <= float(rule.group(1)) <= 0.98, f"{selector} presses to {rule.group(1)}"
+    assert rule.group(1).strip() == "translateY(1px)", f"{selector} presses with {rule.group(1)}"
 
 
 # -------------------------------------------------------------- the charts
@@ -1806,7 +1718,7 @@ def test_no_text_in_a_chart_sits_on_other_text() -> None:
 
     `charts.js` hands back each piece of text as a box in the chart's own
     pixels, sized by the same estimate the map's labels are (`textWidth`,
-    at or above what Chrome paints in Geist). A line's name stands at its
+    at or above what Chrome paints in Onest). A line's name stands at its
     end, in the margin or beside its last point; where two lines end
     together their names are moved apart and each is joined to its line,
     so a name is never on another. Each line has exactly one, and each bar

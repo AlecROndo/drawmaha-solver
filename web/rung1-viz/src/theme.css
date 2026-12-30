@@ -1,68 +1,90 @@
 /*
- * THE SITE ON PAPER. One theme for every page of drawmaha.app, carried into
- * the five visualizers and linked by the static pages (the build copies this
- * file to /theme.css):
+ * One theme for every page of drawmaha.app, carried into the visualizers and
+ * linked by the static pages (the build copies this file to /theme.css):
  *
- *   1. Paper, ink and one accent. Warm paper for the page, near-black ink for
- *      text and the primary series, and oxblood, the chip's red deepened, as
- *      the only accent: the winning series in a chart, bet / raise, a link,
- *      the focus ring.
- *      The action triplet is bet oxblood, call green, check / fold blue.
- *   2. Two voices and the chip's mono. Newsreader (serif) for display,
- *      headings and the research body; Geist (sans) for the UI, tables, charts
- *      and captions, with tabular numerals wherever a number appears. IBM
- *      Plex Mono has two jobs, the glyph grid of the chip and inline code and
- *      commands; it is never a prose or UI voice.
- *   3. The chip is the mark: the ASCII chip turning in the top bar, a red
- *      chip with black indents, and again where the footer closes
- *      the page. Nothing else in the chrome moves on load: the page's
- *      content fades in once under the still top bar, opacity only. A
- *      figure may move as its own subject (the homepage's hero replays a
- *      solve, the research map turns); web/DESIGN.md says when.
- *   4. Figures are titled blocks, not windows: a number, a bold title that
- *      states the finding, a one-line sub-title naming the measure and the
- *      run, the figure, a caption of at most two sentences, on a top hairline.
- *   5. Anything tabular is hairline rows, never cards. The only radii on the
- *      site are 6 px on buttons and controls; nothing casts a shadow.
+ *   1. White, ink and one accent. Blue is a link, the focus ring, the place
+ *      you are, and the series a chart points at. It is never an action.
+ *   2. Three action colours, used on actions and nothing else: bet red, call
+ *      and check green, fold slate. The draw has a pair of its own, throw
+ *      and stand pat.
+ *   3. Two voices. Onest for words and large numbers; DM Mono for labels
+ *      (small capitals), chart ticks and the figures in a table. No serif.
+ *   4. Hairlines, not boxes. A figure sits on a rule, anything tabular is
+ *      hairline rows, corners are 2 or 3 px and nothing casts a shadow.
+ *   5. The chrome is still. The page fades in once under the top bar; a
+ *      figure moves only to show something real (web/DESIGN.md says when).
  */
+
+/* The suits, arrows and Greek letters neither family has, 25 glyphs. Declared
+   here and not in fonts.css so the apps and the pages read the one file the
+   build serves. */
+@font-face {
+  font-family: 'Noto Sans Math';
+  src: url('/fonts/NotoSansMath-symbols.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+2190-2193, U+2208, U+220B, U+220F, U+221A, U+221E, U+2264-2265, U+25BE, U+2660, U+2663, U+2665-2666, U+2713, U+03A0, U+03A3, U+03B1-03B2, U+03B5, U+03BC, U+03C0, U+03C3;
+}
+
+/* The byline's face: Poiret One, cut down to the capitals of one name.
+   Nothing else on the site is set in it. */
+@font-face {
+  font-family: 'Signature';
+  src: url('/fonts/Signature.woff2') format('woff2');
+  font-display: block;
+}
 
 :root {
   color-scheme: light;
 
-  /* the paper */
-  --paper: #f7f5f0; /* the page */
-  --paper-2: #efebe3; /* recessed cells, bar tracks, code */
-  --paper-3: #e6e1d6; /* a deeper recess */
-  --rule: #d8d2c6; /* hairlines, grid lines */
-  --rule-2: #c2bbac; /* control borders */
-  --card-face: #fffdf8; /* card stock, a shade lighter than the paper */
+  /* the ground */
+  --paper: #ffffff; /* the page */
+  --paper-2: #eef1f5; /* recessed cells, bar tracks, code */
+  --paper-3: #dfe4ea; /* a deeper recess */
+  --rule: #dfe4ea; /* hairlines, grid lines */
+  --rule-2: #c3cbd6; /* rules that must be seen: control borders */
+  --card-face: #ffffff;
 
   /* the ink */
-  --ink: #16140f; /* text, the primary chart series, the primary button */
-  --ink-2: #4b4740; /* secondary text */
-  --ink-3: #857f74; /* captions, muted series */
+  --ink: #10141a; /* text, the primary chart series, the primary button */
+  --ink-2: #46505e; /* secondary text */
+  --ink-3: #5b6675; /* labels, captions, muted series */
 
-  /* the one accent, and the action triplet */
-  --accent: #8e2038; /* oxblood, the chip's red deepened: the winning series, bet / raise, links, the focus ring */
-  --accent-tint: #f0dfe3; /* the accent at its lightest: the homepage matrix's bet tint, text selection, a link's underline */
-  --act-bet: var(--accent);
-  --act-call: #2f7d4a;
-  --act-check: #2f66a3; /* check and fold */
+  /* the one accent: links, focus, where you are. Never an action. */
+  --accent: #2456d6;
+  --accent-tint: #e9effd;
 
-  /* charts: ink, accent, muted ink; a dash pattern for a fourth series */
+  /* the actions, and only the actions */
+  --act-bet: #cb4527; /* bet, raise; also an error */
+  --act-call: #0f7f72;
+  --act-check: var(--act-call); /* check and call never meet at one spot */
+  --act-fold: #2b3550;
+  --act-draw: #007ab0; /* throw a card */
+  --act-pat: #5a2410; /* stand pat */
+
+  /* the hearts and diamonds on a card: a wine, kept apart from bet red */
+  --suit-red: #8a1748;
+
+  /* charts: ink, accent, muted ink (dashed), draw blue (dotted) */
   --series-1: var(--ink);
   --series-2: var(--accent);
   --series-3: var(--ink-3);
+  --series-4: var(--act-draw);
   --grid: var(--rule);
 
   /* the voices */
-  --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --sans: 'Geist Sans', 'Geist', Inter, system-ui, -apple-system, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --sans: 'Onest', 'Noto Sans Math', system-ui, sans-serif;
+  --mono: 'DM Mono', 'Noto Sans Math', ui-monospace, monospace;
+  --t-label: 500 12px/1.2 var(--mono); /* in capitals, at --track-label */
+  --track-label: 0.08em;
 
-  /* the grid: 1160 px of content inside 40 px of page padding */
+  /* the grid: 1160 px of content inside the page's padding */
   --max: 1160px;
-  --gutter: 40px;
+  --gutter: 48px;
+  --nav-h: 56px;
+
+  /* corners */
+  --r-1: 2px; /* cells, cards, swatches */
+  --r-2: 3px; /* buttons, fields, panels */
 
   /* motion (see web/DESIGN.md): one curve for anything entering or settling,
      one for a thing that moves while on screen, and the press. The built-in
@@ -70,7 +92,9 @@
      colour changing under the pointer. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --t-press: 160ms;
+  --t-press: 120ms;
+  --t-page: 460ms; /* a page change: the new page coming up, the blue rule gliding */
+  --t-page-out: 280ms; /* the old page letting go, sooner than the new one arrives */
 }
 
 * {
@@ -81,13 +105,14 @@ html {
   background: var(--paper);
   color: var(--ink);
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + 24px); /* an anchor stops below the bar */
 }
 
 body {
   margin: 0;
   font-family: var(--sans);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: 'tnum' 1;
   overflow-x: hidden;
@@ -116,8 +141,8 @@ button {
 }
 
 ::selection {
-  background: var(--accent-tint);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--paper);
 }
 
 .wrap {
@@ -128,91 +153,145 @@ button {
 
 /* ---------- the top bar ------------------------------------------------- */
 
+/* The same bar at the same place on every page: it runs the window's width,
+   not the content's, so it does not shift from one page to the next. */
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   background: var(--paper);
   border-bottom: 1px solid var(--rule);
+  /* its own layer of a page change: it holds still while the page under it turns */
+  view-transition-name: nav;
 }
 
 .top .wrap {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 40px;
-  height: 64px;
+  justify-content: space-between;
+  gap: 32px;
+  max-width: none;
+  height: var(--nav-h);
 }
 
-.chip-home {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* the wordmark, and the way home */
+.word {
+  font: 600 17px/1 var(--sans);
+  letter-spacing: -0.03em;
+  color: var(--ink);
   text-decoration: none;
 }
 
-.chip-home canvas {
-  width: 46px;
-  height: 46px;
-  display: block;
-}
-
-.word {
-  font-family: var(--sans);
-  font-weight: 500;
-  font-size: 15px;
-  line-height: 1;
-  color: var(--ink);
+/* who made it, signed beside the wordmark; the auto margin keeps it there and the links at the right */
+.signed {
+  margin: 0 auto 0 -16px;
+  font: 400 17px/1 'Signature', var(--sans);
+  text-transform: uppercase;
   white-space: nowrap;
+  color: var(--ink);
 }
 
-.word small {
-  font-size: inherit;
-  font-weight: 400;
+.signed small {
+  margin-right: 4px;
+  font: 400 12px/1 var(--mono);
+  text-transform: none;
   color: var(--ink-3);
 }
 
 .nav {
-  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 14px;
+  gap: 32px;
 }
 
 .navbtn {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 6px;
+  padding: 8px 0;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
   text-decoration: none;
-  color: var(--ink-2);
-  font: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    transform var(--t-press) var(--ease-out);
-}
-
-.navbtn:hover {
-  background: var(--paper-2);
   color: var(--ink);
+  transition: transform var(--t-press) var(--ease-out);
 }
 
-.navbtn[aria-current='page'] {
-  color: var(--ink);
-}
-
-/* the page you are on: a 1 px ink line sitting on the bar's own hairline */
-.navbtn[aria-current='page']::after {
+/* the underline: it draws from the left under the pointer, and rests, thicker
+   and blue, under the page you are on */
+.navbtn::after {
   content: '';
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -15px;
+  left: 0;
+  right: 0;
+  bottom: 2px;
   height: 1px;
-  background: var(--ink);
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--ease-out);
+}
+
+.navbtn[aria-current='page']::after {
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navbtn:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* The same blue rule as an element of its own, where the browser can pin it
+   under the current item: a page change then moves this one rule from the old
+   item to the new (`here`, below) instead of swapping two. Elsewhere it is
+   not drawn and the item's own rule above stands. */
+.navrule {
+  display: none;
+}
+
+@supports (anchor-name: --here) {
+  .navbtn[aria-current='page'] {
+    anchor-name: --here;
+  }
+
+  .nav:has([aria-current='page']) .navrule {
+    display: block;
+    position: absolute;
+    position-anchor: --here;
+    left: anchor(left);
+    right: anchor(right);
+    bottom: calc(anchor(bottom) + 2px);
+    height: 2px;
+    background: var(--accent);
+    pointer-events: none;
+    view-transition-name: here;
+  }
+
+  .nav:has(.navrule) .navbtn[aria-current='page']::after {
+    content: none;
+  }
+}
+
+/* The bar's strand: one hairline from the wordmark to the current item, with
+   fine grains drifting along it (`web/cover/drift.js` draws it on a canvas
+   in this element, which lies over the whole bar). Out of the flow, so the
+   bar is laid out as if it were not there, and it takes no press. */
+.drift {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A reading page's own hint of the homepage's figure: an empty element set
+   in the clear margin of its head, in which `drift.js` draws one faint leaned
+   plane with a few grains. The page gives it a size and a place; it is never
+   set behind text and takes no press. */
+.drift-layer {
+  position: relative;
+  display: block;
+  pointer-events: none;
 }
 
 /* ---------- buttons ------------------------------------------------------ */
@@ -222,12 +301,12 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.2;
-  padding: 9px 16px;
-  border-radius: 6px;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: var(--r-2);
   text-decoration: none;
   border: 1px solid var(--rule-2);
   background: var(--paper);
@@ -279,25 +358,27 @@ button {
   color: var(--ink);
 }
 
-.top .btn {
-  padding: 7px 14px;
-  font-size: 13px;
-}
-
 /* ---------- pressing ----------------------------------------------------- */
 
-/* Every pressable thing on the site shrinks under the finger: 3%, 160 ms,
-   the strong ease-out. It is the page saying "heard you" before anything
-   else happens, and it is the same on a nav item, a button, a tab, a
-   segment, a radio row and a rail link so the whole site presses alike. A
-   disabled control does not answer. */
+/* Every pressable thing on the site goes down one pixel under the finger, at
+   once: the page saying "heard you" before anything else happens. It is the
+   same on a nav item, a button, a tab, a segment, a radio row and a rail
+   link. A disabled control does not answer. */
 .btn:active:not(:disabled),
 .navbtn:active,
 .view:active,
 .seg button:active:not(:disabled),
 .radios label:active,
 .rail a:active {
-  transform: scale(0.97);
+  transform: translateY(1px);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.btn.primary:active:not(:disabled) {
+  background: var(--ink-2);
 }
 
 /* ---------- the page head ------------------------------------------------ */
@@ -308,24 +389,16 @@ main {
 
 /* ---------- the arrival -------------------------------------------------- */
 
-/* The page's content and its footer fade in once, from the paper, under a top
-   bar that is already there: opacity only, so the chip stays the one part of
-   the chrome that moves on load, 700 ms on the ease-out curve, which brings the words up
-   fast and lets the last of the fade settle slowly. Every surface renders one
-   `main` and one `footer` (the generator's shell, the five apps' App.tsx), so
-   this one rule is the whole site's arrival; in an app it plays when React
-   mounts `main`, which is the first moment there is anything to see. The
-   fill is `backwards`, not `both`: `to` is the page's own state, so there is
-   nothing to hold after the fade ends, and an animation still filling
-   forwards keeps `main` a stacking context, which would flatten the z-order
-   of everything inside it against the chrome outside it: a popover or sheet
-   raised inside `main` could no longer rise above the top bar. It runs past
-   the chrome's 300 ms on purpose and is allowlisted as `main, footer` in
-   tests/test_ui_standard.py; a tab or view changing inside a page does not
-   replay it, because `main` stays mounted. */
+/* The page's content and its footer fade in once under a top bar that is
+   already there: opacity only, 260 ms. Every surface renders one `main` and
+   one `footer`, so this rule is the whole site's arrival; in an app it plays
+   when React mounts `main`. The fill is `backwards`, not `both`: `to` is the
+   page's own state, and an animation still filling forwards keeps `main` a
+   stacking context, so a popover raised inside it could not rise above the
+   top bar. A tab or view changing inside a page does not replay it. */
 main,
 footer {
-  animation: arrive 700ms var(--ease-out) backwards;
+  animation: arrive 260ms var(--ease-out) backwards;
 }
 
 @keyframes arrive {
@@ -338,37 +411,110 @@ footer {
   }
 }
 
+/* ---------- from page to page -------------------------------------------- */
+
+/* Going from any page of the site to any other is one movement, where the
+   browser can animate between two documents: the bar and its figure hold
+   still, the blue rule glides from the old item to the new, and under them
+   the old page lets go as the new one comes up through it. The new page takes
+   presses from its first frame. Elsewhere a page simply loads and `arrive`
+   fades it in. */
+@view-transition {
+  navigation: auto;
+}
+
+/* the picture of the change lies over the new page and takes no press: the
+   page under it is live from its first frame */
+::view-transition {
+  background: var(--paper);
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  animation: page-out var(--t-page-out) var(--ease-in-out) both;
+}
+
+::view-transition-new(root) {
+  animation: page-in var(--t-page) var(--ease-in-out) both;
+}
+
+::view-transition-group(nav) {
+  animation: none;
+}
+
+::view-transition-group(here) {
+  animation-duration: var(--t-page);
+  animation-timing-function: var(--ease-in-out);
+}
+
+/* one blue rule the whole way: no fade between two pictures of it */
+::view-transition-old(here),
+::view-transition-new(here) {
+  height: 100%;
+  animation: none;
+}
+
+/* from or to the homepage, which has no current item: the rule draws from
+   the left, as it does under the pointer, or lets go */
+::view-transition-new(here):only-child {
+  transform-origin: left;
+  animation: rule-in var(--t-page) var(--ease-out) both;
+}
+
+::view-transition-old(here):only-child {
+  animation: page-out var(--t-page-out) var(--ease-in-out) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes rule-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 h1,
 h2,
 h3 {
-  font-family: var(--serif);
-  font-weight: 400;
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--ink);
   margin: 0;
 }
 
 h1 {
-  font-size: 52px;
-  line-height: 1.06;
-  letter-spacing: -0.012em;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 h2 {
-  font-size: 32px;
+  font-size: 24px;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
 h3 {
-  font-size: 22px;
+  font-size: 17px;
   line-height: 1.25;
-  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
 h1 em,
 h2 em {
-  font-style: italic;
-  color: inherit;
+  font-style: normal;
 }
 
 .page-head {
@@ -376,7 +522,7 @@ h2 em {
   align-items: flex-end;
   justify-content: space-between;
   gap: 40px;
-  padding: 56px 0 32px;
+  padding: 48px 0 32px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -386,10 +532,8 @@ h2 em {
 }
 
 .eyebrow {
-  font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-3);
   margin: 0 0 14px;
@@ -400,12 +544,11 @@ h2 em {
 }
 
 .lede {
-  font-family: var(--serif);
-  font-size: 21px;
-  line-height: 1.45;
+  font-size: 17px;
+  line-height: 1.5;
   color: var(--ink-2);
   max-width: 640px;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
 }
 
 .lede b,
@@ -469,13 +612,18 @@ h2 em {
 }
 
 .split-aside h2 {
-  margin-top: 10px;
+  margin-top: 0;
 }
 
 .split-aside p {
   margin: 14px 0 0;
   color: var(--ink-2);
   max-width: 40ch;
+}
+
+.split-aside .eyebrow {
+  margin: 0 0 12px;
+  color: var(--ink-3);
 }
 
 .split-main {
@@ -505,9 +653,8 @@ section.stop {
 }
 
 .kicker {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-3);
   margin: 0 0 14px;
@@ -541,9 +688,8 @@ figure.fig {
 }
 
 .fig-n {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-3);
   margin-bottom: 4px;
@@ -552,6 +698,8 @@ figure.fig {
 .fig-title {
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -577,7 +725,7 @@ figure.fig {
 }
 
 .fig svg text {
-  font-family: var(--sans);
+  font-family: var(--mono);
 }
 
 .fig-cap {
@@ -648,11 +796,10 @@ table.hair,
 
 table.hair th {
   text-align: left;
-  font-weight: 500;
-  color: var(--ink-3);
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  font: var(--t-label);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  color: var(--ink-3);
   padding: 0 12px 10px 0;
   border-bottom: 1px solid var(--ink);
 }
@@ -671,6 +818,7 @@ table.hair td.k {
 }
 
 table.hair td.n {
+  font: 400 13px/1.7 var(--mono);
   color: var(--ink);
 }
 
@@ -694,9 +842,10 @@ table.hair tr.dim td {
 }
 
 .rows .g {
-  font-family: var(--serif);
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   color: var(--ink);
   width: 300px;
   padding-right: 24px;
@@ -704,7 +853,7 @@ table.hair tr.dim td {
 
 .rows .n {
   width: 34px;
-  font-size: 12px;
+  font: 400 12px/1.7 var(--mono);
   color: var(--ink-3);
 }
 
@@ -773,7 +922,7 @@ table.hair tr.dim td {
 .view[aria-selected='true'],
 .view.current {
   color: var(--ink);
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 
 .view b {
@@ -798,38 +947,34 @@ table.hair tr.dim td {
 
 /* ---------- the segmented control ----------------------------------------- */
 
+/* labels in a row on one hairline, the chosen one underlined in the accent */
 .seg {
   display: inline-flex;
-  border: 1px solid var(--rule-2);
-  border-radius: 6px;
-  overflow: hidden;
-  font-size: 13px;
+  gap: 18px;
+  border-bottom: 1px solid var(--rule-2);
 }
 
 .seg button {
-  padding: 6px 12px;
-  color: var(--ink-2);
-  font-weight: 500;
-  background: transparent;
-  border-right: 1px solid var(--rule-2);
+  padding: 8px 0 7px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font: var(--t-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
   transition:
-    background 0.15s,
     color 0.15s,
+    border-color 0.15s,
     transform var(--t-press) var(--ease-out);
 }
 
-.seg button:last-child {
-  border-right: 0;
-}
-
 .seg button:hover:not(:disabled) {
-  background: var(--paper-2);
   color: var(--ink);
 }
 
 .seg button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  border-bottom-color: var(--accent);
+  color: var(--ink);
 }
 
 .seg button:disabled {
@@ -852,7 +997,7 @@ table.hair tr.dim td {
   gap: 10px;
   padding: 6px 8px;
   margin: 0 -8px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   cursor: pointer;
   color: var(--ink-2);
   transition:
@@ -894,9 +1039,8 @@ table.hair tr.dim td {
 
 .stat dt,
 .stat .k {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -904,9 +1048,10 @@ table.hair tr.dim td {
 .stat dd,
 .stat .v {
   margin: 0;
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.1;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -914,26 +1059,34 @@ table.hair tr.dim td {
 .stat small {
   font-size: 13px;
   font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 /* ---------- the contents rail ----------------------------------------------- */
 
+/* Names only. Each heading stands over a double rule, a thin sheet seen from
+   the side, and one ink dot marks the entry being read. */
 .rail {
   position: sticky;
-  top: 24px;
+  top: calc(var(--nav-h) + 24px);
   align-self: start;
-  font-size: 13px;
-  line-height: 1.4;
+  max-height: calc(100vh - var(--nav-h) - 24px);
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .rail .k {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+  padding: 0 0 8px 16px;
+  border-bottom: 1px solid var(--rule-2);
+  box-shadow:
+    0 4px 0 0 var(--paper),
+    0 5px 0 0 var(--rule);
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-3);
-  margin: 0 0 10px;
 }
 
 .rail ol,
@@ -941,7 +1094,6 @@ table.hair tr.dim td {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-left: 1px solid var(--rule);
 }
 
 .rail li {
@@ -949,25 +1101,37 @@ table.hair tr.dim td {
 }
 
 .rail a {
+  position: relative;
   display: block;
-  padding: 5px 0 5px 14px;
-  margin-left: -1px;
-  border-left: 1px solid transparent;
+  padding: 5px 0 5px 16px;
+  font-size: 13px;
+  line-height: 1.35;
   color: var(--ink-3);
   text-decoration: none;
   transition:
     color 0.15s,
-    border-color 0.15s,
     transform var(--t-press) var(--ease-out);
 }
 
-.rail a:hover {
+/* the ring is drawn inside: the rail scrolls, and would cut one outside */
+.rail a:focus-visible {
+  outline-offset: -2px;
+}
+
+.rail a:hover,
+.rail a[aria-current='true'] {
   color: var(--ink);
 }
 
-.rail a[aria-current='true'] {
-  color: var(--ink);
-  border-left-color: var(--ink);
+.rail a[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
 }
 
 /* ---------- the footer --------------------------------------------------- */
@@ -975,8 +1139,8 @@ table.hair tr.dim td {
 footer {
   border-top: 1px solid var(--rule);
   margin-top: 96px;
-  padding: 48px 0 40px;
-  font-size: 14px;
+  padding: 40px 0 32px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 
@@ -986,30 +1150,17 @@ footer {
   gap: 24px;
 }
 
-footer .chip-end {
-  display: block;
-  width: 80px;
-  height: 80px;
-}
-
-footer .chip-end canvas {
-  width: 80px;
-  height: 80px;
-  display: block;
-}
-
 .foot-about p {
-  margin: 14px 0 0;
+  margin: 0;
   max-width: 340px;
   line-height: 1.5;
   color: var(--ink-3);
 }
 
 footer h4 {
-  margin: 0 0 14px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+  font: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -1021,7 +1172,7 @@ footer ul {
 }
 
 footer li {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 footer a {
@@ -1038,48 +1189,35 @@ footer a:hover {
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  margin-top: 40px;
-  padding-top: 20px;
+  margin-top: 32px;
+  padding-top: 16px;
   border-top: 1px solid var(--rule);
   color: var(--ink-3);
-  font-size: 13px;
+  font: 400 12px/1.4 var(--mono);
 }
 
-/* ---------- a playing card: the bleed pip --------------------------------- */
+/* ---------- a playing card ------------------------------------------------- */
 
-/* Every card on the site is one drawing at whatever size its surface sets in
-   --w: the rank in the top-left in Geist 600, sized to read beside the pip,
-   and one suit glyph too big for the card, cropped by its own lower-right
-   edge, in the suit's ink at full strength. The card is mostly colour, which
-   is what makes a hand legible across a table. The suits wear the site's
-   inks: spades ink, hearts the oxblood, and the two minor suits borrow the
-   action triplet, diamonds the check-blue and clubs the call-green; a suit's
-   name carries no meaning in any of the games, so an ink shared with call
-   text is a shared ink, not a shared meaning. A game of ranks and no suits
-   (Kuhn, Leduc) sets .letter and draws its rank again instead, large in the
-   serif, set low and right and barely cropped. A surface's own class sets
-   --w and, where its box is not a card's 2.5 : 3.5, its own height. The rank
-   has a floor so a face smaller than any the site sets would still read:
-   15 px is 0.8 of a 19 px card, and the smallest card drawn with this rule
-   is the 24 px hand in a line of text, so no card reaches it today. The one
-   face narrower than that, the solver's deck tile (a column of its grid,
-   14 px wide at the narrowest), overrides this rule with a clamp of its own
-   whose floor is the same 15 px: there the rank is wider than its tile by
-   design and the tile's sheet says why. A ten is T, so every rank is one
-   character and none runs past the right edge.
-   The rank and the pip are the card's own <b> and <i>, its direct children:
-   every rule below reaches them through the child combinator, so an element
-   a surface nests inside a card for its own purpose (the solver's deck tile
-   carries a pot-lift bar whose fill is an <i>) is never drawn as a pip. */
+/* Every card on the site is one drawing at whatever width its surface sets in
+   --w: a flat face on a hairline, the rank over its suit, both in the suit's
+   ink, wine for hearts and diamonds, ink for spades and clubs. A game of
+   ranks without suits (Kuhn, Leduc) sets .letter and shows its rank alone,
+   larger. A ten is T, so every rank is one character. The rank and the suit
+   are the card's own <b> and <i>, its direct children: every rule reaches
+   them through the child combinator, so an element a surface nests inside a
+   card for its own purpose (the explorer's deck tile carries a bar whose
+   fill is an <i>) is never drawn as a suit. */
 .cardface {
   --w: 52px;
-  position: relative;
-  display: inline-block;
+  display: inline-flex;
   flex: none;
-  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--w) * 0.06);
   width: var(--w);
-  height: calc(var(--w) * 1.385);
-  border-radius: 6px;
+  height: calc(var(--w) * 1.35);
+  border-radius: var(--r-1);
   border: 1px solid var(--rule-2);
   background: var(--card-face);
   color: var(--ink);
@@ -1088,78 +1226,43 @@ footer a:hover {
 }
 
 .cardface > b {
-  position: absolute;
-  left: calc(var(--w) * 0.1);
-  top: calc(var(--w) * 0.09);
-  font: 600 max(15px, calc(var(--w) * 0.8)) / 1 var(--sans);
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
+  font: 600 calc(var(--w) * 0.46) / 1 var(--sans);
+  letter-spacing: -0.02em;
 }
 
 .cardface > i {
-  position: absolute;
-  right: calc(var(--w) * -0.28);
-  bottom: calc(var(--w) * -0.44);
-  font-style: normal;
-  font-size: calc(var(--w) * 1.05);
-  line-height: 1;
+  font: 400 calc(var(--w) * 0.42) / 0.9 var(--sans);
 }
 
-.cardface.su-s > i {
-  color: var(--ink);
+.cardface.su-h,
+.cardface.su-d {
+  color: var(--suit-red);
 }
 
-.cardface.su-h > i {
-  color: var(--accent);
+.cardface.letter > b {
+  font-size: calc(var(--w) * 0.56);
 }
 
-.cardface.su-d > i {
-  color: var(--act-check);
-}
-
-.cardface.su-c > i {
-  color: var(--act-call);
-}
-
-/* a rank-only game: the rank itself, large in the serif in the card's own ink,
-   set low and right and barely cropped; letters differ too much in shape to
-   survive the pip's crop (a cropped Q is an O) */
-.cardface.letter > i {
-  right: calc(var(--w) * 0.05);
-  bottom: calc(var(--w) * -0.18);
-  font: 500 calc(var(--w) * 0.8) / 1 var(--serif);
-}
-
-/* face down is the chip's oxblood pinstripe; a card not yet dealt is a dashed recess */
+/* face down is a fine hatch; a card not yet dealt is a dashed outline */
 .cardface.back {
-  background:
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 55%, transparent) 0 1px, transparent 1px 6px),
-    var(--paper-2);
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--rule-2));
+  background: repeating-linear-gradient(45deg, var(--rule-2) 0 1px, transparent 1px 5px) var(--paper-2);
 }
 
 .cardface.empty {
   border-style: dashed;
-  background: var(--paper-2);
+  background: none;
 }
 
 /* ---------- narrow -------------------------------------------------------- */
 
-@media (max-width: 1240px) {
-  .top .wrap {
-    gap: 24px;
-  }
-
-  h1 {
-    font-size: 44px;
+/* the links need the room: the name alone signs the bar */
+@media (max-width: 960px) {
+  .signed small {
+    display: none;
   }
 }
 
 @media (max-width: 1024px) {
-  .top .btn {
-    display: none;
-  }
-
   .page-head {
     flex-direction: column;
     align-items: flex-start;
@@ -1178,6 +1281,7 @@ footer a:hover {
 
   .rail {
     position: static;
+    max-height: none;
   }
 
   .foot-cols {
@@ -1190,39 +1294,65 @@ footer a:hover {
     --gutter: 20px;
   }
 
-  .top .wrap {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    padding-top: 12px;
-    padding-bottom: 12px;
+  html {
+    scroll-padding-top: 24px;
   }
 
-  .word {
-    display: none;
+  /* the wordmark over its six links, which share the width; the bar scrolls
+     away with the page, where two rows would cost too much of the screen */
+  .top {
+    position: static;
+  }
+
+  .top .wrap {
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding-top: 14px;
+    padding-bottom: 6px;
   }
 
   .nav {
-    margin-left: 0;
     flex-wrap: wrap;
-    gap: 0;
+    justify-content: space-between;
+    gap: 0 8px;
   }
 
-  .navbtn[aria-current='page']::after {
+  .navbtn {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+
+  /* at the right end of the wordmark's row */
+  .signed {
+    position: absolute;
+    right: var(--gutter);
+    top: 16px;
+  }
+
+  .signed small {
+    display: inline;
+  }
+
+  /* the wordmark and the links are two rows here: there is no line between
+     them for the strand to run along */
+  .drift {
     display: none;
   }
 
   h1 {
-    font-size: 36px;
+    font-size: 28px;
+    line-height: 1.1;
   }
 
-  .lede {
-    font-size: 18px;
+  h2 {
+    font-size: 20px;
+    line-height: 1.2;
   }
 
   .rows .g {
     width: auto;
-    font-size: 19px;
   }
 
   .rows .p {
@@ -1240,8 +1370,7 @@ footer a:hover {
 }
 
 /* Reduced motion means fewer and gentler, not none: colour still changes so a
-   state change is still legible; nothing travels or scales. The chip is drawn
-   once (mark.ts reads the same query). */
+   state change is still legible; nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1256,12 +1385,31 @@ footer a:hover {
     transform: none;
   }
 
+  .navbtn::after {
+    transition: none;
+  }
+
+  /* a page change is one short fade: nothing glides, nothing rises */
+  ::view-transition-old(root),
+  ::view-transition-old(here):only-child {
+    animation: page-out 120ms var(--ease-out) both;
+  }
+
+  ::view-transition-new(root),
+  ::view-transition-new(here):only-child {
+    animation: arrive 120ms var(--ease-out) both;
+  }
+
+  ::view-transition-group(here) {
+    animation: none;
+  }
+
   /* the standard quiets by name: every selector that animates has a
      reduced-motion rule of its own (test_every_pulse_and_travel_is_quieted_
      under_reduced_motion). The arrival's quiet form is the same fade, because
      a fade with nothing moving is already the gentler variant. */
   main,
   footer {
-    animation: arrive 700ms var(--ease-out) backwards;
+    animation: arrive 260ms var(--ease-out) backwards;
   }
 }

@@ -3,18 +3,19 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * The page's chapter ids and figure numbers are page order, read from the
- * source of `ui/ResearchTab.tsx`: the contents rail links to `#ch-NN`, so a
+ * source of `ui/Chapters.tsx`, with the rail's own list in `ui/contents.ts`: the contents rail links to `#ch-NN`, so a
  * chapter whose id repeats an earlier one is unreachable from the rail and
  * prints the wrong number, and a figure out of sequence is cited wrongly by
  * every caption after it. A renumbering done by search-and-replace produced
  * exactly that once, which is why this reads the source rather than trusting it.
  */
 
-const source = readFileSync(new URL('./ui/ResearchTab.tsx', import.meta.url), 'utf8')
+const source = readFileSync(new URL('./ui/Chapters.tsx', import.meta.url), 'utf8')
+const contents = readFileSync(new URL('./ui/contents.ts', import.meta.url), 'utf8')
 
 describe('the research page is numbered in page order', () => {
   it('declares its chapters once each, in order, and renders them under the same ids in the same order', () => {
-    const declared = [...source.matchAll(/\{ id: '(ch-\d\d)', n: '(\d\d)'/g)].map((m) => ({ id: m[1], n: m[2] }))
+    const declared = [...contents.matchAll(/\{ id: '(ch-\d\d)', n: '(\d\d)'/g)].map((m) => ({ id: m[1], n: m[2] }))
     const rendered = [...source.matchAll(/<Chapter id="(ch-\d\d)"/g)].map((m) => m[1])
     expect(declared.length).toBeGreaterThan(0)
     expect(declared.map((c) => c.id)).toEqual(declared.map((_, i) => `ch-${String(i + 1).padStart(2, '0')}`))

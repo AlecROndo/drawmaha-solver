@@ -3,24 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Research · Drawmaha Solver</title>
+<title>Research map · Drawmaha Solver</title>
 <meta name="description" content="13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas">
-<meta name="theme-color" content="#f7f5f0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/research-studies/orbit.css">
-<link rel="canonical" href="/research">
-<!-- /research was the rung-3 app until this page took the address. A link shared before then names a chapter of the
-     write-up (#ch-05) or one of the app's tabs (#play, #learn/versus/deep-pi); send it on, and the app opens it there -->
-<script>if (/^#(ch-\d+|(research|learn|play)(\/|$))/.test(location.hash)) location.replace('/mini-drawmaha' + location.hash);</script>
+<script type="module" src="/drift.js"></script>
 </head>
 <body>
 <header class="top"></header>
 <main class="wrap orbit-page">
   <div class="orbit-head">
     <div>
-      <p class="eyebrow">Research · 23 Dec 2026</p>
+      <p class="eyebrow">Research map · 23 Dec 2026</p>
       <h1>13 experiments on solving mini-Drawmaha with Deep CFR, in 5 research areas</h1>
       <p class="how">Each large pale circle is a research area, and each solid dot around it is one experiment in that area, coloured by its result. The number at the centre is Deep CFR's exploitability at its last graded mark, in chips per hand: what a best response wins against it, so lower is better. The lists on either side name every experiment. Click a circle or any name to open it and read each experiment's method, result, charts and references.</p>
       <p class="how">The tabular and Deep CFR solves are written up in full in <a href="/mini-drawmaha">Mini-drawmaha, solved</a>.</p>
@@ -33,7 +31,6 @@
   <p class="study-note">Every number and chart on this page is read from a committed result file by <code>scripts/site/make_research_map.py</code>, and each chart names the files it was read from.</p>
 </main>
 <footer></footer>
-<script src="/chip.js"></script>
 <script src="/research-studies/chrome.js"></script>
 <script src="/research-studies/content-map.js"></script>
 <script src="/research-studies/layout.js"></script>

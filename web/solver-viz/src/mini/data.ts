@@ -153,21 +153,22 @@ async function gunzip(body: Blob): Promise<Uint8Array> {
 }
 
 /**
- * The export, loaded: the manifest and all three key tables up front (they
- * are small and every lookup needs them), the chunks lazily and once each.
+ * The export, loaded: the manifest up front, the key tables with it (`load`)
+ * or each before the first point that needs it (`open`), the chunks lazily
+ * and once each.
  */
 export class MiniData {
   readonly index: MiniIndex
   private readonly base: string
   private readonly fetcher: Fetcher
-  private readonly keys: Map<string, Map<string, number>>
+  private readonly keys = new Map<string, Map<string, number>>()
+  private readonly tables = new Map<string, Promise<void>>()
   private readonly chunks = new Map<number, Promise<Uint8Array>>()
 
-  private constructor(base: string, fetcher: Fetcher, index: MiniIndex, keys: Map<string, Map<string, number>>) {
+  private constructor(base: string, fetcher: Fetcher, index: MiniIndex) {
     this.base = base
     this.fetcher = fetcher
     this.index = index
-    this.keys = keys
   }
 
   /**
@@ -184,22 +185,42 @@ export class MiniData {
   }
 
   /**
-   * Fetch `${base}index.json` and the key table of every shape it names.
-   * `base` is the directory the exporter wrote to, with its trailing slash
-   * (`/solver/mini/`). Throws on a failed fetch, a key table whose length
-   * disagrees with its manifest, or a duplicated key.
+   * Fetch `${base}index.json` and no key table yet. `point` brings the table
+   * of its own shape, so a page that shows one decision first waits for that
+   * decision's files alone. `base` is the directory the exporter wrote to,
+   * with its trailing slash (`/explorer/mini/`).
+   */
+  static async open(base: string, fetcher: Fetcher = defaultFetcher): Promise<MiniData> {
+    return new MiniData(base, fetcher, await MiniData.manifest(base, fetcher))
+  }
+
+  /**
+   * `open`, then the key table of every shape the manifest names. Throws on a
+   * failed fetch, a key table whose length disagrees with its manifest, or a
+   * duplicated key.
    */
   static async load(base: string, fetcher: Fetcher = defaultFetcher): Promise<MiniData> {
-    const index = await MiniData.manifest(base, fetcher)
-    const names = Object.keys(index.shapes)
-    const tables = await Promise.all(
-      names.map(async (name) => {
-        const meta = index.shapes[name]
-        const bytes = new Uint8Array(await (await fetchOk(fetcher, `${base}${meta.file}`)).arrayBuffer())
-        return [name, indexKeys(name, meta, bytes)] as const
-      }),
-    )
-    return new MiniData(base, fetcher, index, new Map(tables))
+    const data = await MiniData.open(base, fetcher)
+    await Promise.all(Object.keys(data.index.shapes).map((name) => data.table(name)))
+    return data
+  }
+
+  /**
+   * `name`: a key shape. Settles once `keyIndex` can read its table, which is
+   * fetched once; a failure is not kept, so the next call retries.
+   */
+  table(name: string): Promise<void> {
+    const cached = this.tables.get(name)
+    if (cached !== undefined) return cached
+    const meta = this.index.shapes[name]
+    if (meta === undefined) throw new Error(`${name} is not a key shape in this export (have ${Object.keys(this.index.shapes).join(', ')})`)
+    const pending = (async () => {
+      const bytes = new Uint8Array(await (await fetchOk(this.fetcher, `${this.base}${meta.file}`)).arrayBuffer())
+      this.keys.set(name, indexKeys(name, meta, bytes))
+    })()
+    pending.catch(() => this.tables.delete(name))
+    this.tables.set(name, pending)
+    return pending
   }
 
   /** The chunk row of a canonical key in its shape. Throws naming the key when the shape lacks it. */
@@ -221,7 +242,8 @@ export class MiniData {
   /**
    * The strategy at public point `id`: `n × actions.length` bytes, row-major,
    * fetched and inflated once and cached. Throws when the inflated length
-   * disagrees with the manifest, before any mix is read from it.
+   * disagrees with the manifest, before any mix is read from it. The key
+   * table of the point's shape is loaded by the time it settles.
    */
   point(id: number): Promise<Uint8Array> {
     const cached = this.chunks.get(id)
@@ -229,8 +251,10 @@ export class MiniData {
     const meta = this.index.points[id]
     if (meta === undefined || meta.id !== id) throw new Error(`public point ${id} is not in this export`)
     const pending = (async () => {
-      const body = await (await fetchOk(this.fetcher, `${this.base}${meta.file}`)).blob()
-      const bytes = await gunzip(body)
+      const [bytes] = await Promise.all([
+        fetchOk(this.fetcher, `${this.base}${meta.file}`).then((res) => res.blob()).then(gunzip),
+        this.table(meta.shape),
+      ])
       const want = meta.n * meta.actions.length
       if (bytes.byteLength !== want) {
         throw new Error(`point ${id} (${meta.file}) inflated to ${bytes.byteLength} bytes, want ${meta.n} × ${meta.actions.length} = ${want}`)

@@ -4,12 +4,12 @@
  *
  * A "mix" is the solver's action distribution over a region of the range —
  * fold, check/call, pot — and it is drawn the same way everywhere on the
- * page, in GTO Wizard's convention shifted to the chip's palette: fold and
- * check in the theme's blue, call in its green, pot in the oxblood. The
- * band classes are `f`, `c` and `p`; their fills are `--rx-f`, `--rx-c` and
- * `--rx-p`, set on the tool's root in index.css, where the `c` band turns
- * blue at a node that opens the betting (a check) and green at a node that
- * faces a bet (a call). Left to right, with a 2 px gap of paper between
+ * page, in the theme's action colours: fold slate, call and check green, pot
+ * red. The band classes are `f`, `c` and `p`; their fills are `--rx-f`,
+ * `--rx-c` and `--rx-p`, set on the tool's root in index.css, where the `c`
+ * band is a check
+ * at a node that opens the betting and a call at one that faces a bet. Left
+ * to right, with a 2 px gap of the page between
  * bands so adjacent fills never need a border.
  */
 
@@ -27,9 +27,8 @@ export const byRankDesc = (cards: readonly number[]): number[] => [...cards].sor
 export const suitKey = (glyph: string): string => ({ '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' })[glyph] ?? 's'
 
 /**
- * One card face, spelled by the game: the theme's bleed pip (`.cardface`),
- * the rank in the top-left and the suit glyph too big for the card,
- * cropped by its lower-right edge, in the suit's ink. `size` is `sm` for a
+ * One card face, spelled by the game: the theme's `.cardface`, the rank over
+ * its suit in the suit's ink. `size` is `sm` for a
  * hand in a row of text, `lg` for the holding strip. A ghost is an empty
  * slot. The span is one labelled image to a screen reader; the glyph is
  * hidden so the name is not read twice.

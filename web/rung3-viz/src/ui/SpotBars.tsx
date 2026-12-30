@@ -1,62 +1,66 @@
-import { CATEGORY_NAME, type SpotFigure } from '../research'
 import { inkFor } from '../inks'
+import { CATEGORY_NAME, type SpotFigure } from '../research'
 
 /**
- * What the frozen strategy does, by inner category: one stacked bar per
- * category, one figure per spot. The bars average each spot's strategy over
- * every physical deal of the category with equal weight, so they show what
- * the solution does holding that hand, not how often the line happens.
+ * What the frozen strategy does, by inner category: one bar a category split
+ * by its mix, one block a spot, and every share written out over the bar in
+ * its own column. The bars average each spot's strategy over every physical
+ * deal of the category with equal weight, so they show what the solution does
+ * holding that hand, not how often the line happens.
  */
 
-const pct = (x: number) => (x * 100 >= 9.5 ? `${(x * 100).toFixed(0)}` : x * 100 >= 0.95 ? `${(x * 100).toFixed(0)}` : '')
+/** A column's head: an action's own word, and the draw's four in one syllable each. */
+const HEAD: Record<string, string> = { 'stand pat': 'pat', 'throw low': 'low', 'throw mid': 'mid', 'throw top': 'top' }
+
+/** A share as printed: whole percents, and "<1" for one that rounds to nothing but is not. */
+const share = (v: number): string => (v * 100 >= 0.5 ? (v * 100).toFixed(0) : v * 100 >= 0.05 ? '<1' : '0')
 
 function Spot({ fig }: { fig: SpotFigure }) {
   return (
-    <div className="spot">
-      <span className="k">{fig.title}</span>
-      <ol className="catbars">
+    <table className="spot" style={{ '--n': fig.columns.length } as React.CSSProperties}>
+      <caption>{fig.title}</caption>
+      <thead>
+        <tr>
+          <th>hand</th>
+          {fig.columns.map((c) => (
+            <th key={c} scope="col" title={c}>
+              <i style={{ background: inkFor(c) }} />
+              {HEAD[c] ?? c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
         {fig.rows.map((row) => (
-          <li key={row.category}>
-            <span className="cat">{CATEGORY_NAME[row.category]}</span>
-            <span className="mix" role="img" aria-label={fig.columns.map((c, i) => `${c} ${(row.mix[i] * 100).toFixed(0)}%`).join(', ')}>
+          <tr key={row.category}>
+            <th scope="row">{CATEGORY_NAME[row.category]}</th>
+            {row.mix.map((v, i) => (
+              <td key={fig.columns[i]}>{share(v)}</td>
+            ))}
+            <td className="mix" aria-hidden="true">
               {row.mix.map((v, i) => (
-                <i key={fig.columns[i]} style={{ flex: `${v} 0 0`, background: inkFor(fig.columns[i]), color: fig.columns[i] === 'throw low' ? 'var(--ink)' : 'var(--paper)' }}>
-                  {v > 0.12 && <small>{pct(v)}</small>}
-                </i>
+                <i key={fig.columns[i]} style={{ flex: `${v} 0 0`, background: inkFor(fig.columns[i]) }} />
               ))}
-            </span>
-          </li>
+            </td>
+          </tr>
         ))}
-      </ol>
-    </div>
+      </tbody>
+    </table>
   )
 }
 
-export function SpotBars({ figures }: { figures: SpotFigure[] }) {
-  // one legend entry per colour, in first-seen order: the check and the fold
-  // share the quiet blue and never meet in one spot, so they share an entry
-  const keys: { ink: string; words: string[] }[] = []
-  for (const c of figures.flatMap((f) => f.columns)) {
-    const ink = inkFor(c)
-    const at = keys.find((k) => k.ink === ink)
-    if (!at) keys.push({ ink, words: [c] })
-    else if (!at.words.includes(c)) at.words.push(c)
-  }
+export function SpotBars({ figures, more }: { figures: SpotFigure[]; more?: string }) {
   return (
-    <>
-      <div className="legend">
-        {keys.map((k) => (
-          <span key={k.ink} className="item">
-            <span className="swatch sq" style={{ background: k.ink }} />
-            {k.words.join(' / ')}
-          </span>
-        ))}
-      </div>
+    <div className="chart">
+      <p className="c-title">
+        <b>share of each action, %</b>
+        <span> · by the three cards held, commonest first{more && ` · ${more}`}</span>
+      </p>
       <div className="spots">
         {figures.map((fig) => (
           <Spot key={fig.key} fig={fig} />
         ))}
       </div>
-    </>
+    </div>
   )
 }

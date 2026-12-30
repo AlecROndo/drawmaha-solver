@@ -1,4 +1,4 @@
-"""The range export: what `/solver` is handed, checked against the game it stands in for.
+"""The range export: what `/explorer` is handed, checked against the game it stands in for.
 
 A stand-in frozen strategy plays here — uniform everywhere except a few rows
 pinned to known mixes — so nothing needs the 18 MB release file. The one
@@ -70,7 +70,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
 
 INFO = StrategyInfo(rule="test", column="linear", iteration=1, seed=0, workers=1)
 
-# The exports of the released strategies as committed for `/solver`, one directory each.
+# The exports of the released strategies as committed for `/explorer`, one directory each.
 PUBLIC = Path(__file__).resolve().parents[2] / "web" / "solver-viz" / "public"
 COMMITTED = PUBLIC / "mini"
 
@@ -344,7 +344,7 @@ def _committed(release):
     return out, json.loads((out / "index.json").read_text())
 
 
-# The releases `/solver` carries behind its switch; the catalogue also holds the deal pack's.
+# The releases `/explorer` carries behind its switch; the catalogue also holds the deal pack's.
 EXPORTED = sorted(name for name, release in RELEASES.items() if release.exported)
 
 
@@ -465,7 +465,7 @@ def test_release_of_finds_a_release_by_digest_and_nothing_otherwise():
 
 
 def test_the_deal_pack_s_release_is_not_a_choice_and_its_file_needs_an_out_directory(exported, tmp_path, monkeypatch):
-    """A release without a directory is in the catalogue for the pack; `/solver`'s switch never grows one by accident."""
+    """A release without a directory is in the catalogue for the pack; `/explorer`'s switch never grows one by accident."""
     out, _, _ = exported
     saved = out.parent / "standin.npz"
     with pytest.raises(SystemExit):

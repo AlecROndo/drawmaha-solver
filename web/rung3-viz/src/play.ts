@@ -64,7 +64,7 @@ export interface Deal {
 }
 
 /**
- * The pack's manifest. `strategy` and `grade` are the blocks `/solver`'s
+ * The pack's manifest. `strategy` and `grade` are the blocks `/explorer`'s
  * `index.json` opens with, written by the same Python routine, so the panel
  * names the bot through `describeStrategy` exactly as the Learn tab names
  * the same strategy; `grade` is null for a pack of a strategy nobody graded.

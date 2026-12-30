@@ -1,27 +1,33 @@
 # `rung3-viz/` — `/mini-drawmaha`, `/learn`, `/play`: the research publication, Learn, and the trainer
 
-- **One app, three tabs, picked by path or hash.** `/mini-drawmaha`,
+- **One app, three views, picked by path or hash.** `/mini-drawmaha`,
   `/learn` and `/play` (and `/rung3`, which picks by hash) all serve this
   app; `parseLocation` in `src/learn.ts` reads the tab from a hash that
   names one, else from the path's first segment, and `addressOf` writes the
   address back in the form the page was opened at. The path each tab is
   served at is `PATH_OF` there, and `tests/test_vercel_config.py` fails if
-  one of them has no rewrite to this app. The top bar marks Play on the
-  Play tab and Research on the other two.
+  one of them has no rewrite to this app. There is no tab strip: each address is a
+  page of its own. The top bar marks Solver on Learn, Play on Play and
+  Research on the write-up (`VIEWS` in `src/App.tsx`).
 - **`/research` is not this app.** It opened the Research tab until
-  2026-12-23; it is the research map now (`web/research-studies/a.html`),
-  which links the write-up here by its title, as the footer does. Nothing
+  2026-12-23; it is `web/main-viz`'s research page now.
+  The footer links the write-up here by its title. Nothing
   in this app writes or links `/research` meaning the write-up.
-- **The Research tab is a publication, not a dashboard.** One title block
-  for the page (`ui/Masthead.tsx`: eyebrow, serif title stating the
-  finding, dek, meta row, and a results strip of three numbers on a top
-  rule, each computed from the data and linked to its chapter), the theme's
-  `.views` under it, then `ui/ResearchTab.tsx`: the contents rail (the
-  theme's `.rail`, with scroll-spy), nine chapters and Methods. Figures
-  render inside `ui/Figure.tsx`, a wrapper over the shared `Figure` in
-  `site.tsx`: number, bold title that states the finding, a sub-title that
-  names the measure and the run, the drawing, a caption of at most two
-  sentences, and a source line that names the file. The numbers come from
+- **The Research tab is a publication, not a dashboard.** `ui/WriteUp.tsx`
+  mounts it: the contents rail (scroll-spy; under the head where there is no
+  room beside it), a head whose right half is the lead chart, three results
+  computed from the data and linked to their chapters, then
+  `ui/Chapters.tsx`, nine chapters and Methods. Its styles are
+  `src/writeup.css`, every rule under `.writeup`. A figure (`ui/Figure.tsx`)
+  is the chart with its notes beside it: number, a title that states the
+  finding, the readout, a caption, and a source line that names the file.
+  Charts are drawn with `ui/Plot.tsx` and nothing else: the title line says
+  the measure, the unit and which way is better; lines are named with their
+  value where they end; hover, touch and arrow keys pick a mark, and its
+  numbers go to the readout in the notes (`Readout`). An ink means one thing
+  on the whole page (`src/inks.ts`): the table is ink, the net's exact
+  average the accent, its policy net dotted draw blue, the current iterate
+  dashed grey. There are no pull quotes. The numbers come from
   three modules and nothing else: `src/research.ts` (rung 3), `src/deep.ts`
   (every rung-4 grade file and the policy-net sweep) and `src/reach.ts`
   (where the exploitability lives, by reach); each has a vitest file that
@@ -30,34 +36,32 @@
   is page order, because the contents rail and the captions are read top to
   bottom.
 
-- **The Learn tab is `/solver`'s mini-drawmaha range interface, imported, not
-  copied.** `src/ui/LearnTab.tsx` renders `MiniRange` from
-  `../solver-viz/src/ui/MiniRange.tsx`, and `src/App.tsx` imports
-  `../solver-viz/src/index.css` beside this app's own stylesheet (the two
-  share no selector but `:root`, and no token between them; the
-  solver sheet reaches the chrome only behind `body.wide`, which this page
-  sets only while Learn shows, and `body.rx-fit`, which locks `/solver`'s
-  window to the tool and which this page never sets;
-  `tests/test_ui_standard.py` pins both). Learn draws the tool as three
-  scrolling columns (`MiniRange` without `fit`); `/solver` draws the same
-  model in one window. `vite.config.ts`
-  dedupes `react` so the build resolves it from this app's `node_modules`
-  whether or not the sibling is installed — the Vercel build installs and
-  builds the apps one after another, and this one builds before `solver-viz`,
-  so a `solver-viz` module reachable from here may import `react` and
-  relative paths and nothing else (`tests/test_vercel_config.py` walks the
-  import graph and fails on any other package: it would resolve nowhere on
-  Vercel while passing every local check run after both apps were
-  installed). The exports are fetched from `/solver/mini*/` (`EXPORTS_BASE`),
-  one copy on the site, so `npm run dev` here cannot load them — drive the tab
-  through `bash scripts/site/vercel_build.sh` + `uv run python scripts/site/serve_site.py`.
-  A change to the range interface is made in `solver-viz` and shows up here;
-  do not fork it. Learn's view and strategy are the hash after the tab
-  (`#learn/versus/deep-pi`, or `/learn#learn/versus/deep-pi` at the product
-  path). The solver sheet styles a set of unscoped classes (`.hand`, `.lbl`,
-  `.cell`, `.mixbar`, `.mixkey` and others) on every tab of this page; a
-  class added here is checked against it, and `tests/test_ui_standard.py`
-  fails on a shared selector.
+- **Learn and Play are two tools in the solver page's frame.** The approved
+  look is `web/main-viz/src/solver.css`: the path over the tool, the grid or
+  the table at left, filled action blocks and one panel at right. Their
+  styles are `src/index.css`, every rule under `.tool`; the write-up's are
+  `src/writeup.css`. No place on either page appears, goes or changes size as
+  a hand moves on: an empty place keeps its room, and long lists scroll
+  inside their panel.
+- **Learn draws `solver-viz`'s model; it does not recompute it.** The hand,
+  the ranges and the filters are `useMiniRange` in
+  `../solver-viz/src/ui/useMiniRange.ts`, the one model `/explorer` uses too,
+  read through `src/ui/learn/useSpot.ts`, which also keeps the last answer on
+  screen until the next is ready. `src/spot.ts` holds Learn's words and small
+  sums, `src/ui/learn/` its parts. Its stylesheet and components are its own:
+  a change to a number is made in `solver-viz`, a change to the look is made
+  here. Class names come from `web/main-viz/src/core/labels.ts`. A `solver-viz` or
+  `main-viz` module reachable from here may import `react` and relative paths
+  and nothing else, because Vercel builds this app before the sibling's
+  packages are installed (`vite.config.ts` dedupes `react`;
+  `tests/test_vercel_config.py` walks the import graph).
+- The exports are fetched from `/explorer/mini*/` (`EXPORTS_BASE`), one copy
+  on the site, so `npm run dev` here cannot load them: see Learn through
+  `bash scripts/site/vercel_build.sh` + `uv run python scripts/site/serve_site.py`.
+  Learn's view and strategy are the hash after the tab
+  (`#learn/versus/deep-pi`, or `/learn#learn/versus/deep-pi`).
+- **Play's rules are `src/play.ts`, its words are `src/table.ts`.** A card
+  keeps its place through the draw: the new card lies where the thrown one was.
 - Everything under `src/data/` is a copy of a committed file: `grades.json`
   and `answer_sheet.json` from `figures/rung3/` (`minidraw-analysis`
   regenerates them) and every rung-4 grade file plus the two sweep files
@@ -73,7 +77,7 @@
   exact average from the ÷ √pot arm at iteration 200, the best graded one
   when it was packed (the ÷ pot arm has since graded lower at 10M hands and
   is not released).
-  The manifest's `strategy` and `grade` blocks are the ones `/solver`'s
+  The manifest's `strategy` and `grade` blocks are the ones `/explorer`'s
   `index.json` opens with, and `PlayPanel` names the bot and quotes its grade
   through `solver-viz`'s `describeStrategy`, never from a number typed here;
   the Python tests hold the manifest's grade to the committed grades file. The

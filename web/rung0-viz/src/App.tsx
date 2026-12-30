@@ -1,94 +1,70 @@
-import { Controls, ModeSwitch } from './ui/Controls'
+import { Eyebrow } from './bench/parts'
+import { Console } from './ui/Controls'
 import { ConvergenceChart } from './ui/ConvergenceChart'
 import { ExploitChart } from './ui/ExploitChart'
 import { LedgerPanel } from './ui/LedgerPanel'
-import { Scoreboard } from './ui/Scoreboard'
+import { LastTen, Numbers } from './ui/Scoreboard'
 import { SimplexPlot } from './ui/SimplexPlot'
-import { TracePanel } from './ui/TracePanel'
-import { Footer, PageHead, TopBar } from './ui/site'
+import { Footer, TopBar } from './ui/site'
 import { useSimulation } from './ui/useSimulation'
 
+/** What the triangle shows in each mode. Only self-play has an orbit, and a centre worth magnifying. */
+const TRIANGLE = {
+  'self-play':
+    'Each grain is the average strategy after a round (every tenth past 1,000). The cross is the Nash, ⅓ each; the ring is the average now. The large triangle is the centre of the small one, six times over. Regret chases the last winner, so the current strategy orbits the small one and never settles.',
+  'vs-fixed':
+    'Each grain is the average strategy after a round (every tenth past 1,000); the corners are pure rock, paper and scissors, the cross is the Nash. Against a fixed opponent both strategies head for the corner that beats it.',
+  'vs-you':
+    'Each grain is the average strategy after a round (every tenth past 1,000); the corners are pure rock, paper and scissors, the cross is the Nash. Against you the strategy follows your habits around the triangle.',
+} as const
+
+/** The rock-paper-scissors page: one run in the browser, and every figure read off it. */
 export default function App() {
   const sim = useSimulation()
-  const scored = sim.mode !== 'self-play'
+  const { engine, mode, running } = sim
 
   return (
     <>
       <TopBar here="benchmarks" />
 
-      <main className="wrap">
-        <PageHead
-          eyebrow="Benchmarks · rock-paper-scissors"
-          title="Regret matching on rock-paper-scissors."
-          lede={
-            <>
+      <main className="bench">
+        <section className="hero">
+          <div>
+            <Eyebrow game="Rock-paper-scissors" />
+            <h1>
+              Rock-paper-scissors,
+              <span>by regret matching.</span>
+            </h1>
+            <p className="lede">
               Two regret matchers play each other in your browser. The current strategy chases last round's regret and
               never settles; its running average converges to (⅓, ⅓, ⅓) and is exploitable for{' '}
-              <b>0.0009 chips per round after 100,000 rounds</b>.
-            </>
-          }
-          controls={<ModeSwitch sim={sim} />}
-        >
-          <a className="back" href="https://drawmaha.app/benchmarks">
-            All benchmarks →
-          </a>
-        </PageHead>
-
-        <Controls sim={sim} />
-
-        <div className="panels">
-          <LedgerPanel engine={sim.engine} />
-          <SimplexPlot engine={sim.engine} version={sim.version} />
-          <ExploitChart engine={sim.engine} />
-          <TracePanel engine={sim.engine} running={sim.running} />
-          <ConvergenceChart engine={sim.engine} />
-          {scored && <Scoreboard engine={sim.engine} />}
-        </div>
-
-        {!scored && (
-          <section className="stop" aria-label="What the figures show">
-            <div className="stop-head">
-              <div>
-                <p className="kicker">What the figures show</p>
-                <h2>The current strategy cycles; the average converges.</h2>
-              </div>
-              <p>
-                Every figure above is one run of one update rule. Each row names a behaviour of the rule and the figure
-                that shows it.
-              </p>
-            </div>
-            <table className="rows">
-              <tbody>
-                <tr>
-                  <td className="g">The current strategy never settles</td>
-                  <td className="p">Regret chases the last winner, so σ orbits the centre of the triangle.</td>
-                  <td className="s">
-                    <a href="#fig-2">Figure 2</a>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="g">The average is the answer</td>
-                  <td className="p">S/n spirals into (⅓, ⅓, ⅓), and its exploitability falls like 1/√T.</td>
-                  <td className="s">
-                    <a href="#fig-3">Figure 3</a>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="g">Step mode writes out the arithmetic</td>
-                  <td className="p">Pause and press → to follow one update, line by line.</td>
-                  <td className="s">
-                    <a href="#fig-4">Figure 4</a>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <p className="kbd-hint">
-              <kbd>Space</kbd> runs and pauses · <kbd>→</kbd> plays one round · the same seed replays the same run, bit
-              for bit
+              <b>0.0009 chips per round</b> after 100,000 rounds.
             </p>
-          </section>
-        )}
+            <Console sim={sim} />
+            <Numbers engine={engine} />
+            <p className="mono keys">
+              {mode === 'self-play' && 'Exploitability in chips per round, lower is better ↓ · '}
+              {mode !== 'vs-you' && (
+                <>
+                  <kbd>Space</kbd> runs and pauses, <kbd>→</kbd> plays one round ·{' '}
+                </>
+              )}
+              the same seed replays the same run, bit for bit
+            </p>
+          </div>
+          <div className="hero-fig">
+            <SimplexPlot engine={engine} version={sim.version} running={running} />
+            <p className="mono">{TRIANGLE[mode]}</p>
+          </div>
+        </section>
+
+        {mode !== 'self-play' && <LastTen engine={engine} />}
+        <LedgerPanel engine={engine} running={running} />
+
+        <section className="two" aria-label="The run against rounds">
+          <ExploitChart engine={engine} />
+          <ConvergenceChart engine={engine} />
+        </section>
       </main>
 
       <Footer />

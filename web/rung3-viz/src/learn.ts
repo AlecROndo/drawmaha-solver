@@ -4,17 +4,16 @@
  * `/learn`, `/play`, which Vercel rewrites to this app) or the hash
  * (`#research`, `#play`, `#learn/versus/deep-pi`, the form `/rung3` uses);
  * the hash wins when it names a tab. The Research tab is the write-up
- * "Mini-drawmaha, solved". Its path was `/research` until 2026-12-23, when
- * the site's Research tab became the research map
- * (`web/research-studies/a.html`), a different page: `/research` no longer
- * reaches this app, and nothing here may write it.
+ * "Mini-drawmaha, solved". Its path was `/research` until 2026-12-23;
+ * `/research` is the site's Research page now (`web/main-viz/research.html`),
+ * no longer reaches this app, and nothing here may write it.
  *
  * Parsed leniently, written strictly: a segment that names nothing falls
  * back to the default rather than throwing, so an old `#play` link and a
  * typo both still open the page; and a view or strategy after a tab that is
  * not Learn is dropped, since only Learn has them, so what `parseHash`
  * returns is always what `formatHash` of it parses back to. The Learn tab's
- * view and strategy are the same ids `/solver` uses in its own hash
+ * view and strategy are the same ids `/explorer` uses in its own hash
  * (`solver-viz/src/ui/hash.ts`), so a spot found here can be opened there by
  * swapping the prefix.
  */
@@ -40,7 +39,7 @@ export const isTabId = (v: string): v is TabId => (TAB_IDS as readonly string[])
  * The product path each tab is served at, without its slash: the first
  * segment of the address Vercel rewrites to this app for that tab. Learn and
  * Play are at their own names; the Research tab is at `mini-drawmaha`,
- * since `/research` is the research map. `tests/test_vercel_config.py` reads
+ * since `/research` is `web/main-viz`'s research page. `tests/test_vercel_config.py` reads
  * this table and fails if a path in it has no rewrite to this app, which
  * would be an address the page writes and a reload cannot open.
  */

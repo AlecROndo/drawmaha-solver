@@ -3,15 +3,12 @@
  * paragraph on where they come from, and one sentence per panel on how to
  * read it.
  *
- * Mini-drawmaha's paragraph is one text with two homes: the scrolling page
- * (`MiniRange.tsx`, on `/rung3`'s Learn tab) prints it at its foot and the
- * one-window page prints it in the sheet its "About" opens
- * (`fit/About.tsx`), so the two cannot drift. The per-panel sentences are
- * the sheet's alone. On the scrolling page each panel prints its own
- * sentence under itself (`Grid`, `Ribbon`, `Deck`, the hand so far's hint);
- * a page that fits a window has no room under a panel and hides those, so
- * `PANEL_NOTES` restates them in one list. A change to a panel's sentence is
- * a change here too.
+ * Mini-drawmaha's paragraph is one text with two homes: `/learn` prints it
+ * behind "How this page works" and `/explorer` in the sheet its "About" opens
+ * (`fit/About.tsx`), so the two cannot drift. The per-panel sentences are the
+ * sheet's alone. Each panel also draws its own sentence under itself (`Grid`,
+ * `Ribbon`, `Deck`, the hand so far's hint), which the page's sheet hides, so
+ * a change to a panel's sentence is a change in `PANEL_NOTES` too.
  */
 
 import { count } from './bars'

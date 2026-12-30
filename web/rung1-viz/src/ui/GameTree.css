@@ -1,0 +1,154 @@
+/* The Kuhn tree: an SVG of boxes, bars and hairline branches over one canvas of grains.
+   It is drawn at 1040 x 500 and scales with its container; under 760 px it scrolls inside itself. */
+.gt {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.gt-inner {
+  position: relative;
+  min-width: 760px;
+  aspect-ratio: 1040 / 500;
+}
+
+.gt-inner > canvas,
+.gt-inner > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gt-inner > canvas {
+  pointer-events: none;
+}
+
+/* a branch: one hairline, whatever the drawing's scale */
+.gt-strand {
+  fill: none;
+  stroke: #6f7986;
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.gt-act {
+  font: 400 12px/1 var(--mono);
+  fill: var(--ink-3);
+}
+
+/* a decision: a hairline box on the page's ground, so grains pass behind it */
+.gt-node {
+  fill: var(--paper);
+  stroke: var(--rule-2);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.gt-caption {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: var(--track-label);
+  fill: var(--ink);
+}
+
+.gt-letter {
+  font: 400 12px/1 var(--mono);
+  fill: var(--ink);
+}
+
+.gt-value {
+  font: 400 12px/1 var(--mono);
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gt-value[data-locked] {
+  fill: var(--ink-3);
+}
+
+.gt-track {
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* a bar is drawn full length and scaled to its probability from its left end */
+.gt-fill {
+  fill: var(--act-bet);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.gt-fill[data-kind='call'] {
+  fill: var(--act-call);
+}
+
+/* a locked bar is held, not learned: an outline in the same ink */
+.gt-fill[data-locked] {
+  fill: var(--paper);
+  stroke: var(--act-bet);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.gt-fill[data-locked][data-kind='call'] {
+  stroke: var(--act-call);
+}
+
+/* while the playhead runs, a bar eases to each new value; paused, it jumps */
+.gt-inner[data-playing] .gt-fill,
+.gt-inner[data-playing] .gt-tick {
+  transition: transform 220ms var(--ease-out);
+}
+
+.gt-tick {
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.gt-leaf-code {
+  font: 600 13px/1 var(--sans);
+  fill: var(--ink);
+}
+
+.gt-leaf-text {
+  font: 400 12px/1 var(--mono);
+  fill: var(--ink-3);
+}
+
+/* a row the reader can pin: the cursor and an underlined letter say so, the bars stay the thing read */
+.gt-row[role='button'] {
+  cursor: pointer;
+}
+
+.gt-row[role='button']:focus-visible {
+  outline: none;
+}
+
+.gt-hit {
+  fill: transparent;
+}
+
+.gt-row[role='button']:focus-visible .gt-hit {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.gt-row[role='button']:focus-visible .gt-letter {
+  text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gt-row[role='button']:hover .gt-letter {
+    text-decoration: underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-inner[data-playing] .gt-fill,
+  .gt-inner[data-playing] .gt-tick {
+    transition: none;
+  }
+}

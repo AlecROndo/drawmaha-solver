@@ -1,21 +1,7 @@
-import { CARDS, CARD_NAME, CARD_SYMBOL, DECISIONS, infosetKey, type Card } from '../kuhn'
-import { Figure } from './site'
+import { Big } from '../../../rung0-viz/src/bench/parts'
+import { CARDS, CARD_NAME, CARD_SYMBOL, DECISIONS, infosetKey } from '../kuhn'
+import { num } from './format'
 import { SOLVE } from './useSolve'
-
-/**
- * The answer sheet: CFR's strategy at all twelve information sets, spot by
- * spot, against Kuhn's closed form.
- *
- * The tree draws the same twelve numbers as bars; this is the version that
- * can be read to the third decimal. Rows are the three cards, columns the four
- * spots where somebody acts, and each cell is CFR's average at the playhead
- * over the closed form. The closed form is a one-parameter family in α, the
- * jack's opening bluff rate, so it is instantiated at the α this run found —
- * which makes the jack's opening cell agree by construction, and every other
- * cell a real test.
- */
-
-const LAST = SOLVE.iterations.length - 1
 
 const SPOT_NAME: Record<(typeof DECISIONS)[number], string> = {
   '': 'Opening',
@@ -28,68 +14,64 @@ const SPOT_NAME: Record<(typeof DECISIONS)[number], string> = {
 const largestGap = (index: number): number =>
   Math.max(...Object.keys(SOLVE.closedForm).map((key) => Math.abs(SOLVE.bet[key][index] - SOLVE.closedForm[key])))
 
-const FINAL_GAP = largestGap(LAST)
+const FINAL_GAP = largestGap(SOLVE.iterations.length - 1)
 
-const signed = (v: number, digits: number) => (v < 0 ? `−${Math.abs(v).toFixed(digits)}` : v.toFixed(digits))
-
+/**
+ * The tree's twelve bars to the third decimal, each over Kuhn's closed form.
+ * That form is a family in α, read at the α this run found, so the jack's
+ * opening cell agrees by construction and the other eleven are the test.
+ */
 export function AnswerSheet({ index }: { index: number }) {
-  const t = SOLVE.iterations[index]
-  const gap = largestGap(index)
   return (
-    <Figure
-      n="Figure 3"
-      title={`At 100,000 iterations all twelve spots sit within ${FINAL_GAP.toFixed(3)} of the closed form`}
-      sub={
-        <>
-          P(bet), or P(call) facing a bet, at iteration <b>{t.toLocaleString()}</b>: CFR's average over the closed form
-        </>
-      }
-      caption={`The closed form is a family in α, the jack's opening bluff rate; it is read at the α = ${SOLVE.alpha.toFixed(3)} this run found, so the jack's opening cell agrees by construction and the other eleven are the test.`}
-      label="Answer sheet: CFR's strategy against the closed form"
-    >
-      <table className="hair sheet">
-        <thead>
-          <tr>
-            <th>Card</th>
-            {DECISIONS.map((h) => (
-              <th key={h} className="r">
-                {SPOT_NAME[h]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {CARDS.map((card) => (
-            <tr key={card}>
-              <td>
-                <span className={`card c-${CARD_SYMBOL[card].toLowerCase()}`}>{CARD_SYMBOL[card]}</span>{' '}
-                <span className="spot">{CARD_NAME[card]}</span>
-              </td>
-              {DECISIONS.map((h) => {
-                const key = infosetKey(card as Card, h)
-                return (
-                  <td key={h} className="r cell">
-                    <span className="cfr">{SOLVE.bet[key][index].toFixed(3)}</span>
-                    <span className="exact">{SOLVE.closedForm[key].toFixed(3)}</span>
-                  </td>
-                )
-              })}
+    <section className="sec" aria-labelledby="sheet">
+      <p className="eyebrow">The ticks are the known answer</p>
+      <h2 id="sheet">All twelve spots end within {FINAL_GAP.toFixed(3)} of the closed form.</h2>
+      <div className="beside">
+        <table className="hair sheet">
+          <thead>
+            <tr>
+              <th>Card</th>
+              {DECISIONS.map((h) => (
+                <th key={h} className="r">
+                  {SPOT_NAME[h]}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <dl className="stats">
-        <div className="stat">
-          <dt>Largest gap now</dt>
-          <dd>{gap.toFixed(4)}</dd>
+          </thead>
+          <tbody>
+            {CARDS.map((card) => (
+              <tr key={card}>
+                <td className="k">
+                  {CARD_SYMBOL[card]} <small>{CARD_NAME[card]}</small>
+                </td>
+                {DECISIONS.map((h) => {
+                  const key = infosetKey(card, h)
+                  return (
+                    <td key={h} className="r n">
+                      {SOLVE.bet[key][index].toFixed(3)}
+                      <small>{SOLVE.closedForm[key].toFixed(3)}</small>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="words">
+          <dl className="bigs small">
+            <Big name="Largest gap now ↓">{largestGap(index).toFixed(4)}</Big>
+            <Big name="Game value at 100k" note={`against −1/18 = ${num(SOLVE.gameValueExact, 5)}`}>
+              {num(SOLVE.gameValue, 5)}
+            </Big>
+          </dl>
+          <p className="mono">
+            P(bet), or P(call) facing a bet, at iteration {SOLVE.iterations[index].toLocaleString('en-US')}: CFR's
+            average over the closed form, in grey. The closed form is a family in α, the jack's opening bluff rate; it
+            is read at the α = {SOLVE.alpha.toFixed(3)} this run found, so the jack's opening cell agrees by
+            construction and the other eleven are the test.
+          </p>
         </div>
-        <div className="stat">
-          <dt>Game value at 100k</dt>
-          <dd>
-            {signed(SOLVE.gameValue, 5)} <small>vs −1/18</small>
-          </dd>
-        </div>
-      </dl>
-    </Figure>
+      </div>
+    </section>
   )
 }

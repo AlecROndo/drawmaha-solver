@@ -1,9 +1,7 @@
 /**
  * Mini-drawmaha's range vs range: the other seat's range at this spot beside
  * the actor's, with the hovered region's exact showdown equity against the
- * whole of the other range between them. Both the scrolling page and the
- * one-window layouts draw this one component, so the comparison reads the
- * same wherever it sits.
+ * whole of the other range between them.
  */
 
 import { count, pct0 } from './bars'

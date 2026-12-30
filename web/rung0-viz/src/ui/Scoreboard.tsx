@@ -1,18 +1,55 @@
+import { Big } from '../bench/parts'
 import type { Engine } from '../sim/engine'
-import { ACTIONS, PAYOFF } from '../sim/game'
-import { Chip } from './Chip'
-import { fmtIter, fmtSigned } from './format'
-import { Figure } from './site'
+import { ACTIONS, PAYOFF, exploitability } from '../sim/game'
+import { averageStrategy } from '../sim/ledger'
+import { actionName, fmt, fmtIter, fmtSigned } from './format'
+
+/** What the page calls the learner: the bot when the other player is you. */
+const whoOf = (engine: Engine) => (engine.config.mode === 'vs-you' ? 'bot' : 'learner')
+
+const resultOf = (chips: number) => (chips > 0 ? 'won' : chips < 0 ? 'lost' : 'tied')
 
 /**
- * The scored modes (vs-fixed, vs-you) have a second question self-play does
- * not: how much is the learner actually winning? Cumulative chips, chips per
- * round, and the last ten rounds as hairline rows, newest first.
+ * The page's three numbers. Self-play is graded by exploitability; the scored
+ * modes ask a second thing, how much the learner is winning.
  */
-export function Scoreboard({ engine }: { engine: Engine }) {
-  const vsYou = engine.config.mode === 'vs-you'
-  const who = vsYou ? 'bot' : 'learner'
+export function Numbers({ engine }: { engine: Engine }) {
   const n = engine.iteration
+  const now = n > 0 ? fmt(exploitability(averageStrategy(engine.ledgers[0])), 4) : '—'
+  if (engine.config.mode === 'self-play') {
+    return (
+      <dl className="bigs">
+        <Big name="Round">{fmtIter(n)}</Big>
+        <Big name="Average, now ↓">{now}</Big>
+        <Big name="Grade, 100k rounds">0.0009</Big>
+      </dl>
+    )
+  }
+  const last = engine.lastRound
+  return (
+    <>
+      <dl className="bigs">
+        <Big name="Round">{fmtIter(n)}</Big>
+        <Big name={`The ${whoOf(engine)}'s chips`}>{fmtSigned(engine.chips, 0)}</Big>
+        <Big name="Per round">{n > 0 ? fmtSigned(engine.chips / n, 3) : '—'}</Big>
+      </dl>
+      {engine.config.mode === 'vs-you' && (
+        <p className="said" aria-live="polite">
+          {last
+            ? `You threw ${actionName(last.oppAction)}, the bot threw ${actionName(last.playerAction)}: ${
+                last.payoff > 0 ? 'the bot wins 1.' : last.payoff < 0 ? 'you win 1.' : 'a tie.'
+              }`
+            : 'Throw rock, paper or scissors above to start the record.'}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** The scored modes' record: the finding, what the learner is measured against, and the last ten rounds. */
+export function LastTen({ engine }: { engine: Engine }) {
+  const vsYou = engine.config.mode === 'vs-you'
+  const who = whoOf(engine)
   const rows = [...engine.recent].reverse()
 
   // The ceiling the learner is chasing: the best pure reply to the fixed
@@ -22,77 +59,55 @@ export function Scoreboard({ engine }: { engine: Engine }) {
   const best = replyEv.indexOf(Math.max(...replyEv))
 
   return (
-    <Figure
-      n="Figure 6"
-      wide
-      title={
-        vsYou
-          ? 'The bot wins by countering whatever you throw too often'
-          : 'Regret alone finds the counter to a fixed opponent'
-      }
-      sub={
-        vsYou ? (
-          "The bot's chips against you, and your last ten rounds."
+    <section className="sec">
+      <p className="eyebrow">The last ten rounds</p>
+      <h2>
+        {vsYou
+          ? 'The bot wins by countering whatever you throw too often.'
+          : 'Regret alone finds the counter to a fixed opponent.'}
+      </h2>
+      <div className="beside">
+        {rows.length === 0 ? (
+          <p className="body">
+            {vsYou ? 'Throw rock, paper or scissors to start the record.' : 'Step or run to start the record.'}
+          </p>
         ) : (
-          <>
-            The learner's chips against the fixed mix. The best reply to it, pure {ACTIONS[best]}, earns{' '}
-            <b>{fmtSigned(replyEv[best], 3)}</b> a round.
-          </>
-        )
-      }
-      label="Scoreboard"
-    >
-      <dl className="stats">
-        <div className="stat">
-          <dt>Rounds</dt>
-          <dd>{fmtIter(n)}</dd>
-        </div>
-        <div className="stat">
-          <dt>The {who}'s chips</dt>
-          <dd>{fmtSigned(engine.chips, 0)}</dd>
-        </div>
-        <div className="stat">
-          <dt>Per round</dt>
-          <dd>{n > 0 ? fmtSigned(engine.chips / n, 3) : '—'}</dd>
-        </div>
-      </dl>
-      {rows.length === 0 ? (
-        <p className="strip-empty">
-          {vsYou ? 'Throw rock, paper or scissors above to start the record.' : 'Step or run to start the record.'}
-        </p>
-      ) : (
-        <table className="hair recent" aria-label="The last ten rounds">
-          <thead>
-            <tr>
-              <th>Round</th>
-              <th>The {who}</th>
-              <th>{vsYou ? 'You' : 'Opponent'}</th>
-              <th>Result</th>
-              <th className="r">Chips</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const p = PAYOFF[r.playerAction][r.oppAction]
-              return (
-                <tr key={r.t}>
+          <table className="hair recent" aria-label="The last ten rounds">
+            <thead>
+              <tr>
+                <th>Round</th>
+                <th>The {who}</th>
+                <th>{vsYou ? 'You' : 'Opponent'}</th>
+                <th>Result</th>
+                <th className="r">Chips</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.t} className={r.payoff > 0 ? undefined : 'dim'}>
                   <td className="n">{fmtIter(r.t)}</td>
-                  <td>
-                    <Chip a={r.playerAction} />
-                  </td>
-                  <td>
-                    <Chip a={r.oppAction} />
-                  </td>
-                  <td className={p > 0 ? 'won' : p < 0 ? 'lost' : 'tied'}>
-                    {p > 0 ? 'won' : p < 0 ? 'lost' : 'tied'}
-                  </td>
-                  <td className="r n">{fmtSigned(p, 0)}</td>
+                  <td>{actionName(r.playerAction)}</td>
+                  <td>{actionName(r.oppAction)}</td>
+                  <td>{resultOf(r.payoff)}</td>
+                  <td className="r n">{fmtSigned(r.payoff, 0)}</td>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      )}
-    </Figure>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div className="words">
+          <p className="body">
+            {vsYou ? (
+              "The bot's chips against you, and your last ten rounds."
+            ) : (
+              <>
+                The learner's chips against the fixed mix. The best reply to it, pure {ACTIONS[best]}, earns{' '}
+                <b>{fmtSigned(replyEv[best], 3)}</b> a round.
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+    </section>
   )
 }

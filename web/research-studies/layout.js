@@ -36,14 +36,13 @@
 
   /* ------------------------------------------------------------- text */
 
-  /* A character's width in em of Geist at weight 400, by class, then by name
+  /* A character's width in em of Onest at weight 400, by class, then by name
      for the ones no class fits. Set at or above what Chrome paints for each
-     (measured one character at a time, 2026-12-23), so a line of two or
-     three characters is as safe as a long one. The Greek letters, the
-     arrows and the mathematical signs are not in Geist and are painted in
-     the system's fallback face; their widths here are that face's on macOS,
-     rounded up. */
-  const WIDTH = { narrow: 0.35, mid: 0.41, lower: 0.58, round: 0.595, broad: 0.615, digit: 0.62, cap: 0.71, capRound: 0.73, capWide: 0.76, wide: 0.88, other: 0.7 };
+     (measured one character at a time, 2026-12-30), so a line of two or
+     three characters is as safe as a long one. The suits, the Greek letters
+     and most mathematical signs are not in Onest and are painted in the
+     theme's Noto Sans Math subset; their widths here are that face's. */
+  const WIDTH = { narrow: 0.35, mid: 0.41, lower: 0.6, round: 0.61, broad: 0.615, digit: 0.675, cap: 0.73, capRound: 0.73, capWide: 0.77, wide: 0.88, other: 0.7 };
   const CLASS = {};
   for (const [name, chars] of Object.entries({
     narrow: "iljI.,:;'|!() ",
@@ -55,16 +54,16 @@
     wide: 'mw@%',
   })) for (const ch of chars) CLASS[ch] = WIDTH[name];
   const GLYPH = {
-    M: 0.9, W: 0.92, '&': 0.73, '=': 0.68, '+': 0.6, '?': 0.6, _: 0.6,
-    '×': 0.58, '·': 0.35, '÷': 0.6, '−': 0.6, '–': 0.62, '…': 0.66, '²': 0.62, 'ₒ': 0.58, 'í': 0.35, 'č': 0.58, 'û': 0.6,
-    'Π': 0.83, '∏': 0.86, 'Σ': 0.63, 'π': 0.69, 'α': 0.62, 'β': 0.62, 'ε': 0.62, 'μ': 0.62, 'σ': 0.62,
-    '√': 0.69, '∈': 0.6, '∞': 0.87, '←': 1.03, '→': 1.03, '↑': 0.74, '↓': 0.74,
+    M: 0.9, W: 0.985, '&': 0.73, '=': 0.68, '+': 0.6, '?': 0.6, _: 0.6,
+    '×': 0.58, '·': 0.35, '÷': 0.6, '−': 0.6, '–': 0.62, '…': 0.71, '—': 0.77, '²': 0.62, 'ₒ': 0.58, 'í': 0.35, 'č': 0.58, 'û': 0.6,
+    'Π': 0.83, '∏': 0.92, 'Σ': 0.63, 'π': 0.69, 'α': 0.62, 'β': 0.635, 'ε': 0.62, 'μ': 0.625, 'σ': 0.62,
+    '√': 0.69, '∈': 0.7, '∞': 0.935, '←': 1.03, '→': 1.03, '↑': 0.74, '↓': 0.74,
   };
 
   /**
-   * One character's width in em of Geist 400: its own entry in `GLYPH`, else its class's.
-   * In: a character. Out: em. A letter is 0.58 unless it is narrow, round
-   * or broad; a capital 0.71 unless round or wide; a digit 0.62 (the site
+   * One character's width in em of Onest 400: its own entry in `GLYPH`, else its class's.
+   * In: a character. Out: em. A letter is 0.6 unless it is narrow, round
+   * or broad; a capital 0.73 unless round or wide; a digit 0.675 (the site
    * sets tabular numerals, all one width); any other character with no
    * entry of its own, which is one the copy has not used before, 0.7.
    */
@@ -79,43 +78,33 @@
 
   /**
    * The width a string will take, estimated without a browser.
-   * In: `text`; `px`, the font size; `face`, 'sans' (Geist) or 'serif'
-   * (Newsreader); `weight`, 400–600. Out: pixels: the sum of each
-   * character's width (`glyphWidth`), scaled for the face and the weight.
-   * The widths are set so the estimate is at or above what Chrome paints
-   * in those two faces as /fonts.css serves them; it is an estimate, not a
-   * guarantee for another face. Both layouts break lines and size label
-   * boxes with it, `charts.js` sizes every tick, value and name with it,
-   * and the overlap tests trust those boxes, so it has to err wide.
+   * In: `text`; `px`, the font size; `weight`, 400 to 600. Out: pixels: the
+   * sum of each character's width (`glyphWidth`), scaled for the weight.
+   * The widths are set so the estimate is at or above what Chrome paints in
+   * Onest as /fonts.css serves it; it is an estimate, not a guarantee for
+   * another face. Both layouts break lines and size label boxes with it,
+   * `charts.js` sizes every tick, value and name with it, and the overlap
+   * tests trust those boxes, so it has to err wide.
    *
-   * It was first tuned on whole lines of the map, where a narrow letter
-   * hid a wide one. The charts set fragments (a category that is the one
-   * letter `t`, a name's last line that is `Π`), and on 2026-12-23, with
-   * the generated copy in place, those two were painted 4.8 and 9.3 px
-   * against estimates of 4.2 and 7.4. Every character the copy uses was
-   * then measured alone, in Geist at 400, 500 and 600, and each class
-   * raised to cover its widest member. Newsreader was measured at 400
-   * the same way: its lowercase is a hundredth narrower than Geist's and
-   * its capitals a tenth of an em wider (H is 0.80 em), which is the
-   * serif's scale and the allowance for a capital below. No character of
-   * the copy is now painted wider than estimated in either face, and no
-   * string of it at the sizes the map and the charts set.
+   * It is a width per character rather than an average over whole lines,
+   * because the charts set fragments (a category that is the one letter `t`,
+   * a name's last line that is `Π`) where a narrow letter cannot hide a wide
+   * one. Every character the copy uses was measured alone, in Onest at 400,
+   * 500 and 600, and each class covers its widest member.
    *
    * What absorbs a line a pixel wider than its box on another platform's
    * text rendering is the clearance the overlap test holds in
    * `tests/test_research_studies.py`: `pad` in `_boxes_intersect` between
    * two labels, and `CLEAR` between a label and any body but its own.
    * Where the web fonts have not loaded, a line is painted in the theme's
-   * fallback (Inter or the system sans, Georgia), which was not measured:
-   * a line may then run past its box, and the test cannot see it.
+   * fallback (the system sans), which was not measured: a line may then run
+   * past its box, and the test cannot see it.
    */
-  function textWidth(text, px, face = 'sans', weight = 400) {
-    const serif = face === 'serif';
+  function textWidth(text, px, weight = 400) {
     let em = 0;
-    for (const ch of String(text)) em += glyphWidth(ch) + (serif && ch >= 'A' && ch <= 'Z' ? 0.1 : 0);
-    const faceScale = serif ? 0.99 : 1;
+    for (const ch of String(text)) em += glyphWidth(ch);
     const weightScale = weight >= 600 ? 1.05 : weight >= 500 ? 1.02 : 1;
-    return em * px * faceScale * weightScale;
+    return em * px * weightScale;
   }
 
   /**
@@ -125,12 +114,12 @@
    * and strategies are weighted over time" is wrapped here rather than by
    * the browser, so the box the test checks is the box that is painted.
    */
-  function wrap(text, px, face, weight, maxWidth) {
+  function wrap(text, px, weight, maxWidth) {
     const lines = [];
     let line = '';
     for (const word of String(text).split(' ')) {
       const trial = line ? `${line} ${word}` : word;
-      if (line && textWidth(trial, px, face, weight) > maxWidth) {
+      if (line && textWidth(trial, px, weight) > maxWidth) {
         lines.push(line);
         line = word;
       } else line = trial;
@@ -173,15 +162,15 @@
   /* -------------------------------------------------- label building */
 
   const TYPE = {
-    name: { px: 24, face: 'serif', weight: 400, lh: 30 },
-    question: { px: 14, face: 'sans', weight: 400, lh: 19 },
-    planet: { px: 19, face: 'serif', weight: 400, lh: 24 },
+    name: { px: 24, weight: 400, lh: 30 },
+    question: { px: 14, weight: 400, lh: 19 },
+    planet: { px: 19, weight: 400, lh: 24 },
     /* a row is its title on one line or more, 18 px each, with 3 px above and below: 24 px when the title fits on one */
-    row: { px: 14.5, face: 'sans', weight: 500, lh: 18, pad: 3 },
-    sun: { px: 15, face: 'serif', weight: 400, lh: 17 },
-    sunNote: { px: 11, face: 'sans', weight: 400, lh: 14 },
+    row: { px: 14.5, weight: 500, lh: 18, pad: 3 },
+    sun: { px: 15, weight: 400, lh: 17 },
+    sunNote: { px: 11, weight: 400, lh: 14 },
     /* the contents list of study A's focused view, in the theme's rail: a link is its title on lines of 18 px with 5 px above and below */
-    contents: { px: 13, face: 'sans', weight: 400, lh: 18, pad: 5 },
+    contents: { px: 13, weight: 400, lh: 18, pad: 5 },
   };
 
   /**
@@ -201,9 +190,9 @@
     const out = lines.map((line) => {
       const type = TYPE[line.role];
       const parts = line.parts || [line.text];
-      const width = Math.max(...parts.map((part) => textWidth(part, type.px, type.face, type.weight))) + (line.indent || 0) + (line.tail || 0);
+      const width = Math.max(...parts.map((part) => textWidth(part, type.px, type.weight))) + (line.indent || 0) + (line.tail || 0);
       const h = parts.length * type.lh + 2 * (type.pad || 0);
-      const placed = { ...line, px: type.px, face: type.face, weight: type.weight, dy: y, lh: type.lh, h, w: width };
+      const placed = { ...line, px: type.px, weight: type.weight, dy: y, lh: type.lh, h, w: width };
       y += h + (gapAfter[line.role] && line.last ? gapAfter[line.role] : 0);
       w = Math.max(w, width);
       return placed;
@@ -227,14 +216,14 @@
    */
   function columnBlock(angle, tests, width) {
     const lines = [{ text: angle.name, role: 'name', angle: angle.id }];
-    const q = wrap(angle.question, TYPE.question.px, 'sans', 400, width);
+    const q = wrap(angle.question, TYPE.question.px, 400, width);
     q.forEach((text, i) => lines.push({ text, role: 'question', last: i === q.length - 1 }));
     const row = TYPE.row;
     tests.forEach((t) => {
       const date = when(t);
       const indent = 18;
-      const tail = textWidth(` ${date}`, 12, 'sans') + 10;
-      const parts = wrap(t.title, row.px, row.face, row.weight, width - indent - tail);
+      const tail = textWidth(` ${date}`, 12) + 10;
+      const parts = wrap(t.title, row.px, row.weight, width - indent - tail);
       lines.push({ text: t.title, parts, role: 'row', test: t.id, status: statusWord(t.status), date, indent, tail });
     });
     return { ...block(`column:${angle.id}`, lines, { question: 8 }), kind: 'column', owns: [] };
@@ -361,7 +350,7 @@
       bodies.push({ id: p.id, kind: 'angle', x, y, r, ring, orbit: k, moons });
 
       const type = TYPE.planet;
-      const b = block(`planet:${p.id}`, [{ text: angle.name, parts: wrap(angle.name, type.px, type.face, type.weight, A.nameWidth), role: 'planet' }]);
+      const b = block(`planet:${p.id}`, [{ text: angle.name, parts: wrap(angle.name, type.px, type.weight, A.nameWidth), role: 'planet' }]);
       const reach = ring + A.moon.r + A.nameGap;
       const pos = {
         right: { x: x + reach, y: y - b.h / 2 },
@@ -466,15 +455,15 @@
     const type = TYPE.contents;
     let dy = f.list.head;
     const items = testsOf(map, angleId).map((t) => {
-      const parts = wrap(t.title, type.px, type.face, type.weight, f.list.w - f.list.indent);
+      const parts = wrap(t.title, type.px, type.weight, f.list.w - f.list.indent);
       const item = { id: t.id, title: t.title, parts, status: statusWord(t.status), dy, h: parts.length * type.lh + 2 * type.pad };
-      item.w = f.list.indent + Math.max(...parts.map((part) => textWidth(part, type.px, type.face, type.weight)));
+      item.w = f.list.indent + Math.max(...parts.map((part) => textWidth(part, type.px, type.weight)));
       dy += item.h;
       return item;
     });
     const contents = { x: f.list.x, y: f.list.y, w: f.list.w, h: dy, head: { text: 'Experiments', h: f.list.head }, items };
     const words = '← All research areas';
-    const back = { ...f.back, w: Math.ceil(textWidth(words, 13, 'sans') + 24), text: words };
+    const back = { ...f.back, w: Math.ceil(textWidth(words, 13) + 24), text: words };
     return { planet, back, contents, pane: f.pane, width: A.width, height: A.height };
   }
 

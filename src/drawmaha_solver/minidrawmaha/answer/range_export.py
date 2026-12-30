@@ -1,7 +1,7 @@
-"""The range export: the frozen strategy, cut by public decision point, for `/solver`.
+"""The range export: the frozen strategy, cut by public decision point, for `/explorer`.
 
 `/rung3` is handed a deal pack — a few hundred hands dealt in advance with the
-strategy's mix at every node of each. `/solver` asks the opposite question:
+strategy's mix at every node of each. `/explorer` asks the opposite question:
 not "what does the bot do with THIS hand" but "what does it do with EVERY
 hand at this spot" — the actor's whole range at one point of the game, and
 how that range is split across the actions. The browser can only answer that
@@ -37,7 +37,7 @@ pieces of `game.py`/`hands.py` and nothing else, and the fixtures are what
 pin the port to the original. Every number the page shows is read off the
 export; the port only has to NAME things the same way.
 
-`/solver` ships three strategies of the same game, one export each: the
+`/explorer` ships three strategies of the same game, one export each: the
 releases in `releases.py`'s catalogue that name a `directory` — rung 3's
 tabular LCFR average, and rung 4's two Deep CFR answers at iteration 500 —
 Π, the policy net, which is the average a game too big for tables can keep,
@@ -572,7 +572,7 @@ def main(argv: list[str] | None = None) -> None:
     experiment can never overwrite a shipped export by default.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    # Only the releases `/solver` carries can be exported to their own directory;
+    # Only the releases `/explorer` carries can be exported to their own directory;
     # the deal pack's strategy is in the catalogue but not behind the switch.
     exported = {name: release for name, release in RELEASES.items() if release.exported}
     parser.add_argument(
@@ -617,7 +617,7 @@ def main(argv: list[str] | None = None) -> None:
             parser.error(f"{path} is not a shipped strategy; say where its export goes with --out")
         if not release.exported:
             parser.error(
-                f"release {release.name} is shipped in the deal pack, not behind /solver's switch; "
+                f"release {release.name} is shipped in the deal pack, not behind /explorer's switch; "
                 "say where its export goes with --out"
             )
     out = args.out or release.out

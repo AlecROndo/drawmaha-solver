@@ -7,9 +7,13 @@
       name="description"
       content="Interactive visualizer: regret matching learning rock-paper-scissors live — the regret ledger, the cycling current strategy, and the average converging to Nash."
     />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Rock-paper-scissors · Benchmarks · Drawmaha Solver</title>
+    <!-- A page change keeps the old page up until this app has drawn its bar, so no blank page shows between two. -->
+    <link rel="expect" href="#bar" blocking="render" />
+    <!-- The bar's strand, the one copy every page of the site loads; the app's own dev server does not serve it. -->
+    <script type="module" src="/drift.js" vite-ignore></script>
   </head>
   <body>
     <div id="root"></div>

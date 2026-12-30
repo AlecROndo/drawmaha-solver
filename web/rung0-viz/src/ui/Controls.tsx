@@ -2,29 +2,35 @@ import { useEffect, useState } from 'react'
 import type { Mode } from '../sim/engine'
 import type { Action, Vec3 } from '../sim/game'
 import { ACTIONS } from '../sim/game'
+import { Slider, Switch } from '../bench/parts'
 import { fmtSpeed } from './format'
 import type { Simulation } from './useSimulation'
 
-const MODES: { key: Mode; label: string }[] = [
-  { key: 'self-play', label: 'Self-play' },
-  { key: 'vs-fixed', label: 'Vs a fixed mix' },
-  { key: 'vs-you', label: 'Vs you' },
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'self-play', label: 'Self-play' },
+  { id: 'vs-fixed', label: 'Vs a fixed mix' },
+  { id: 'vs-you', label: 'Vs you' },
 ]
 
 const SPEED_MIN = 10
 const SPEED_MAX = 50_000
 
+/** The slider's 0 to 100 as rounds a second, on a log scale from 10 to 50k. */
 function sliderToSpeed(v: number): number {
-  // log scale 10 → 50k over slider 0..100
   const s = SPEED_MIN * (SPEED_MAX / SPEED_MIN) ** (v / 100)
   return Math.round(s)
 }
 
+/** The inverse: where a speed sits on the slider. */
 function speedToSlider(s: number): number {
   return (Math.log(s / SPEED_MIN) / Math.log(SPEED_MAX / SPEED_MIN)) * 100
 }
 
-export function Controls({ sim }: { sim: Simulation }) {
+/**
+ * Everything that drives the run: run and step (or, against you, the three
+ * throws), who the learner plays, the fixed opponent's mix, speed and seed.
+ */
+export function Console({ sim }: { sim: Simulation }) {
   const auto = sim.mode !== 'vs-you'
   const [seedText, setSeedText] = useState(String(sim.seed))
 
@@ -68,14 +74,10 @@ export function Controls({ sim }: { sim: Simulation }) {
 
   return (
     <div className="console" role="group" aria-label="Run controls">
-      <div className="console-row">
+      <div className="row">
         {auto ? (
           <>
-            <button
-              type="button"
-              className="btn primary run"
-              onClick={() => sim.setRunning(!sim.running)}
-            >
+            <button type="button" className="btn primary run" onClick={() => sim.setRunning(!sim.running)}>
               {sim.running ? 'Pause' : 'Run'}
             </button>
             <button type="button" className="btn" onClick={() => sim.stepN(1)}>
@@ -89,34 +91,50 @@ export function Controls({ sim }: { sim: Simulation }) {
             </button>
           </>
         ) : (
-          <>
-            <span className="field-k">Throw</span>
-            {ACTIONS.map((name, i) => (
-              <button type="button" className="btn" key={name} onClick={() => sim.playUserAction(i as Action)}>
-                {name[0].toUpperCase() + name.slice(1)}
-              </button>
-            ))}
-          </>
+          ACTIONS.map((name, i) => (
+            <button type="button" className="btn" key={name} onClick={() => sim.playUserAction(i as Action)}>
+              {name[0].toUpperCase() + name.slice(1)}
+            </button>
+          ))
         )}
+        <button type="button" className="btn push" onClick={sim.reset}>
+          Reset
+        </button>
+      </div>
 
-        <span className="grow" />
+      <div className="row">
+        <Switch label="Opponent" options={MODES} value={sim.mode} onChange={sim.setMode} />
+      </div>
 
+      {sim.mode === 'vs-fixed' && (
+        <div className="row weights" role="group" aria-label="Opponent distribution">
+          <span className="label">The opponent throws</span>
+          {ACTIONS.map((name, i) => (
+            <span className="weight mono" key={name}>
+              {name}
+              <Slider label={`Weight of ${name}`} min={0} max={100} value={weights[i]} onChange={(w) => setWeight(i, w)} />
+              <b>{Math.round(sim.fixedDist[i] * 100)}%</b>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="row speed">
         {auto && (
-          <label className="field">
-            <span className="field-k">Speed</span>
-            <input
-              type="range"
+          <>
+            <span className="label">Speed</span>
+            <Slider
+              label="Speed, rounds a second"
               min={0}
               max={100}
               value={speedToSlider(sim.speed)}
-              onChange={(e) => sim.setSpeed(sliderToSpeed(Number(e.target.value)))}
+              onChange={(v) => sim.setSpeed(sliderToSpeed(v))}
             />
-            <span className="readout">{fmtSpeed(sim.speed)} rounds / s</span>
-          </label>
+            <span className="mono rate">{fmtSpeed(sim.speed)} rounds / s</span>
+          </>
         )}
-
-        <label className="field">
-          <span className="field-k">Seed</span>
+        <label className="row">
+          <span className="label">Seed</span>
           <input
             type="text"
             inputMode="numeric"
@@ -127,48 +145,7 @@ export function Controls({ sim }: { sim: Simulation }) {
             aria-label="RNG seed"
           />
         </label>
-
-        <button type="button" className="btn quiet" onClick={sim.reset}>
-          Reset
-        </button>
       </div>
-
-      {/* No round counter here: Figure 1's sub-title states the round. */}
-
-      {sim.mode === 'vs-fixed' && (
-        <div className="console-row dist" aria-label="Opponent distribution">
-          <span className="field-k">The opponent throws</span>
-          {ACTIONS.map((name, i) => (
-            <label className="field" key={name}>
-              {name}
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={weights[i]}
-                onChange={(e) => setWeight(i, Number(e.target.value))}
-              />
-              <span className="pct">{Math.round(sim.fixedDist[i] * 100)}%</span>
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * Three readings of one page — self-play, a fixed opponent, you — as the
- * theme's segmented control in the page head. Changing it rebuilds the run.
- */
-export function ModeSwitch({ sim }: { sim: Simulation }) {
-  return (
-    <div className="seg mode-tabs" role="group" aria-label="Opponent">
-      {MODES.map((m) => (
-        <button key={m.key} type="button" aria-pressed={sim.mode === m.key} onClick={() => sim.setMode(m.key)}>
-          {m.label}
-        </button>
-      ))}
     </div>
   )
 }

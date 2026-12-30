@@ -5,13 +5,16 @@ does, what reduced motion keeps — and this is where it is enforced, because
 the next edit to a minified `<style>` block or a copied theme is exactly the
 kind of thing a reviewer reads past. What is checked, per stylesheet:
 
-- the motion tokens exist in every `:root` and agree across the five copies;
+- the motion tokens exist in every `:root` and hold the standard's values;
 - no `transition: all`, no `ease-in`, and no hard-coded curve outside the
   tokens except in a figure that is allowlisted with its reason;
 - nothing in the chrome runs over 300 ms, and only `transform`/`opacity`
   move, with the same allowlist for the figures that are the exception;
-- every pressable has a press (`scale(0.97)` on `:active`, with `transform`
-  in its transition), and a press is always between 0.95 and 0.98;
+- every pressable has a press (`translateY(1px)` on `:active`, with
+  `transform` in its transition), and no press moves by anything else; the
+  archived Cover keeps the press it was built with, a scale of 0.95 to 0.98;
+- the colours keep their jobs: the accent is never an action's ink, the
+  three actions are told apart, and every ink reads at 4.5:1 on its ground;
 - a hover that moves something is gated behind `(hover: hover)`;
 - the reduced-motion block exists, is not the nuclear `* { none }`, turns
   off every pressable's press by name, and names every rule that pulses
@@ -39,44 +42,46 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 
 APPS = ("rung0-viz", "rung1-viz", "rung2-viz", "rung3-viz", "solver-viz")
-PAGES = ("index.html", "rules.html", "benchmarks.html", "releases.html", "wiki.html", "cover.html")
+PAGES = ("rules.html", "benchmarks.html", "releases.html", "wiki.html", "cover.html")
 
 TOKENS = ("--ease-out", "--ease-in-out", "--t-press")
 TOKEN_VALUES = {
     "--ease-out": "cubic-bezier(0.23,1,0.32,1)",
     "--ease-in-out": "cubic-bezier(0.77,0,0.175,1)",
-    "--t-press": "160ms",
+    "--t-press": "120ms",
 }
+# The page change, the one piece of chrome over `MAX_UI_MS`: the new page coming up, and the old one letting go sooner.
+PAGE_MS = {"--t-page": 460, "--t-page-out": 280}
+# The archived Cover inlines the chrome of its day, its slower press included.
+ARCHIVED_VALUES = {**TOKEN_VALUES, "--t-press": "160ms"}
 
 MAX_UI_MS = 300
-PRESS_RANGE = (0.95, 0.98)
+# How a press moves: one pixel down, the way a key does.
+PRESS = "translateY(1px)"
+# The archived Cover's press is a scale, and stays a small one.
+ARCHIVED_PRESS_RANGE = (0.95, 0.98)
 
 # Selectors whose motion is explanatory rather than chrome: a figure drawing
 # itself, a section arriving on scroll, a status pulse. Each is allowed to
 # exceed 300 ms, to own a curve, or to animate a layout property — and each
 # says why. A key is found inside the rule's selector at a selector boundary
-# on both sides, so `.sweep` covers `.sweep.from-you` but not `.sweeper`. A
-# key that is itself a selector list (`main, footer`) exempts only the rule
-# whose selector is exactly that list, not `main .panel` and not a bare
-# `main`: a tag name found anywhere would exempt everything under it. An
+# on both sides, so `.c-draw` covers `.c-draw.on` but not `.c-drawer`. An
 # entry must still match a rule that moves; the first test below refuses a
 # ghost.
 EXPLANATORY = {
     ".live i": "the archived Cover's live dot, a 2 s constant pulse",
     ".st::before": "the archived Cover's in-progress dot pulse on its ladder",
-    ".sweep": "rungs 2 and 3's chips crossing 58 px of felt to the pot, one-shot, 400 ms",
+    ".c-draw": "a chart drawing its lines once as it comes into view, 700 ms",
     ".rungs-menu": "the old chrome's Rungs menu animates width on purpose; only the archived Cover still inlines it",
-    "main, footer": "the arrival, the page's content and footer fading in once, opacity only, 700 ms (`test_the_page_fades_in_once_on_arrival`)",
 }
 
-# The arrival: the one entrance every page plays. Opacity only, so the chip
-# stays the one part of the chrome that moves on load (the homepage's hero is
-# a figure drawn by a script, held by test_cover_page.py); one-shot; the
-# ease-out token; and
+# The arrival: the one entrance every page plays. Opacity only, so nothing in
+# the chrome moves on load; one-shot; the ease-out token; under the 300 ms
+# every other piece of chrome keeps, because a reader changes page often; and
 # the same fade under reduced motion, because a fade is the gentler variant,
 # not the thing to remove.
 ARRIVAL = ("main", "footer")
-ARRIVAL_MS = 700
+ARRIVAL_MS = 260
 # A conditional operator right before `<main`, across lines: how JSX renders a
 # tag only sometimes (`{open && (` newline `<main`, `{x ? <main`, `: <main`).
 # A `?` or `:` inside the tag's own attributes is after `<main` and does not
@@ -84,16 +89,16 @@ ARRIVAL_MS = 700
 # sides.
 CONDITIONAL_MAIN = re.compile(r"(&&|\?|:)\s*\(?\s*<main\b")
 
-# Every pressable thing, per stylesheet. A pressable has `.x:active` with a
-# scale in range and `transform` in its base transition list.
+# Every pressable thing, per stylesheet. A pressable has `.x:active` with the
+# press and `transform` in its base transition list.
 PRESSABLES = {
     "theme": (".btn", ".navbtn", ".view", ".seg button", ".radios label", ".rail a"),
     # rung 0's switches are the theme's .seg and rung 1's unlock its .btn
     "rung0-viz": (),
     "rung1-viz": (),
     "rung2-viz": (".tl button.stn", ".next button", ".lockbtn"),
-    # rung 3's buttons are the theme's .btn and its contents rail the theme's .rail
-    "rung3-viz": (),
+    # Learn and Play; the write-up's contents rail is the theme's .rail
+    "rung3-viz": (".tool .act", ".tool .switch button", ".tool .sorts button", ".tool .textbtn", ".tool .menu button", ".tool .box", ".tool .close", ".tool .class", ".tool .fit", ".tool .pick", ".tool .vbox"),
     # the range interface: the score's chips, the header's controls, the filter
     # chips, the grid's cells, the ledger's rows, the ribbon's keys, the deck,
     # the grid's headers where they filter (the one-window layouts), and the
@@ -101,19 +106,18 @@ PRESSABLES = {
     "solver-viz": (".score .act", ".hbtn", ".cell", ".lrow", ".key", ".dcard", ".axbtn", ".sofar .tok", ".sofar .opt", ".sofar .bp", ".sofar .pk"),
     # the pages read their chrome from the linked theme; the Cover, kept as an
     # archive, still inlines the old chrome and its Rungs menu
-    "index.html": (".btn", ".navbtn"),
     "rules.html": (".btn", ".navbtn"),
     "benchmarks.html": (".btn", ".navbtn"),
-    "releases.html": (".btn", ".navbtn"),
+    "releases.html": (".btn", ".navbtn", ".file"),
     # the wiki's tabs and both its rails are the theme's .view and .rail a
     "wiki.html": (".btn", ".navbtn", ".wk-card", ".wk-pager a"),
     "cover.html": (".btn", ".navbtn", ".rmain", ".racts a"),
 }
 
-# The tokens of the field the site left (`--yellow`, `--pink`, the black
-# `--field`, the `--ivory` ink, the `--ox` brand pair): gone from every sheet
-# but the archived Cover.
-RETIRED_TOKENS = ("--yellow", "--pink", "--field", "--ivory", "--ox", "--ox-lit")
+# The tokens of the two looks the site left (the black field's `--yellow`,
+# `--pink`, `--field`, `--ivory` and `--ox` pair; the paper theme's `--serif`):
+# gone from every sheet but the archived Cover.
+RETIRED_TOKENS = ("--yellow", "--pink", "--field", "--ivory", "--ox", "--ox-lit", "--serif")
 ARCHIVED = ("cover.html",)
 
 
@@ -121,10 +125,16 @@ ARCHIVED = ("cover.html",)
 
 
 THEME_LINK = 'href="/theme.css"'
+# The sheet the three small games share; rung 0 keeps it, rungs 1 and 2 import it.
+BENCH = WEB / "rung0-viz" / "src" / "bench" / "bench.css"
+BENCH_READERS = ("rung1-viz", "rung2-viz")
 
 
 def _sheets() -> dict[str, str]:
     """One sheet per app, plus the theme, plus what each static page is styled by.
+
+    An app's sheet is every stylesheet under its `src/` but the shared theme,
+    so a rule moved into a component's own file is still held to the standard.
 
     A page that links `/theme.css` (the build serves the apps' theme at that
     path) is read as its inline `<style>` blocks followed by the theme, so its
@@ -134,7 +144,12 @@ def _sheets() -> dict[str, str]:
     theme = (WEB / APPS[0] / "src" / "theme.css").read_text()
     sheets = {"theme": theme}
     for app in APPS:
-        sheets[app] = (WEB / app / "src" / "index.css").read_text()
+        src = WEB / app / "src"
+        own = sorted(path for path in src.rglob("*.css") if path.name != "theme.css")
+        if app in BENCH_READERS:
+            own.append(BENCH)
+        assert src / "index.css" in own, f"{app} has no index.css"
+        sheets[app] = "\n".join(path.read_text() for path in own)
     for page in PAGES:
         html = (WEB / "cover" / page).read_text()
         styles = re.findall(r"<style>(.*?)</style>", html, re.DOTALL)
@@ -150,13 +165,9 @@ SHEETS = _sheets()
 def _exempts(key: str, selector: str) -> bool:
     """Whether an `EXPLANATORY` key reaches a rule's selector.
 
-    A key that lists selectors (`main, footer`) reaches exactly that list and
-    nothing else; any other key is found inside the selector at a selector
-    boundary on both sides, so `.sweep` reaches `.sweep.from-you`, not
-    `.sweeper`.
+    The key is found inside the selector at a selector boundary on both
+    sides, so `.c-draw` reaches `.c-draw.on`, not `.c-drawer`.
     """
-    if "," in key:
-        return _parts(key) == _parts(selector)
     return re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", selector) is not None
 
 
@@ -276,8 +287,8 @@ def test_the_page_fades_in_once_on_arrival() -> None:
 
     Every surface renders one `main` under the still top bar (the generator's
     shell and the five apps' `App.tsx`), so the rule reaches the whole site
-    from the theme. It is opacity only, so the chip stays the one thing that
-    *moves* on load; it is one-shot, on the ease-out token, `ARRIVAL_MS` long;
+    from the theme. It is opacity only, so nothing in the chrome *moves* on
+    load; it is one-shot, on the ease-out token, `ARRIVAL_MS` long;
     it fills `backwards`, never forwards, because `to` is the page's own state
     and an animation still filling keeps `main` a stacking context, under
     which nothing inside it could rise above the top bar; and under reduced
@@ -309,6 +320,38 @@ def test_the_page_fades_in_once_on_arrival() -> None:
                 assert not re.search(rf"(?:^|[;{{\s])({moving})\s*:", body), (
                     f"theme: @keyframes {keyframe} moves something; the arrival is opacity only"
                 )
+
+
+def test_a_page_change_is_one_movement_under_a_bar_that_holds_still() -> None:
+    """The theme animates the way between two pages, and it is the one piece of chrome over 300 ms.
+
+    Every page links the theme, so `@view-transition` there opts the whole site
+    in. The bar is its own layer and does not animate; the page under it
+    dissolves on the two page tokens, read by name so the durations test above
+    cannot be passed by a longer literal; the picture of the change takes no
+    press, so the new page is usable from its first frame; and under reduced
+    motion the change is one 120 ms fade with nothing gliding.
+    """
+    assert re.search(r"@view-transition\s*\{\s*navigation:\s*auto;?\s*\}", SHEETS["theme"]), "theme: no page opts in to page changes"
+    for token, ms in PAGE_MS.items():
+        assert re.search(rf"{token}:\s*{ms}ms;", SHEETS["theme"]), f"theme: {token} is not {ms} ms (see web/DESIGN.md)"
+    by_selector = {(sel, _reduced(r)): r for r in RULES["theme"] for sel in _parts(r.selector)}
+
+    def animation(selector: str, reduced: bool = False) -> str:
+        rule = by_selector.get((selector, reduced))
+        assert rule is not None, f"theme: no rule for {selector}{' under reduced motion' if reduced else ''}"
+        return " ".join(rule.declarations("animation"))
+
+    assert "var(--t-page-out)" in animation("::view-transition-old(root)")
+    assert "var(--t-page)" in animation("::view-transition-new(root)")
+    assert animation("::view-transition-group(nav)").strip() == "none", "theme: the bar moves during a page change"
+    assert "pointer-events: none" in " ".join(
+        f"{k}: {v}" for r in RULES["theme"] if r.selector.strip() == "::view-transition" for k in ("pointer-events",) for v in r.declarations(k)
+    ), "theme: the picture of a page change takes presses meant for the new page"
+    for selector in ("::view-transition-old(root)", "::view-transition-new(root)"):
+        assert _durations_ms(animation(selector, reduced=True)) == [120], f"theme: {selector} is not a 120 ms fade under reduced motion"
+    assert animation("::view-transition-group(here)", reduced=True).strip() == "none", "theme: the rule glides under reduced motion"
+    assert ".top" in {sel for r in RULES["theme"] if r.declarations("view-transition-name") == ["nav"] for sel in _parts(r.selector)}
 
 
 @pytest.mark.parametrize("name", sorted(SHEETS))
@@ -398,13 +441,12 @@ def test_the_motion_tokens_are_declared_and_agree(name: str) -> None:
         assert m, f"{name}: {token} is not declared in :root (see web/DESIGN.md)"
         got = re.sub(r"\s+", "", m.group(1))
         got = re.sub(r"(?<![\d.])\.(\d)", r"0.\1", got)  # .23 → 0.23
-        assert got == TOKEN_VALUES[token], (
-            f"{name}: {token} is {got}, the standard says {TOKEN_VALUES[token]}"
-        )
+        want = (ARCHIVED_VALUES if name in ARCHIVED else TOKEN_VALUES)[token]
+        assert got == want, f"{name}: {token} is {got}, the standard says {want}"
 
 
 def test_retired_tokens_are_gone() -> None:
-    """No sheet but the archived Cover names a token of the black field."""
+    """No sheet but the archived Cover names a token of a look the site left."""
     offenders = {}
     for name, css in SHEETS.items():
         if name in ARCHIVED:
@@ -413,6 +455,59 @@ def test_retired_tokens_are_gone() -> None:
         if found:
             offenders[name] = found
     assert not offenders, f"retired tokens still named: {offenders}"
+
+
+# ------------------------------------------------------------ the colours
+
+# Every ink the theme sets text in, with the grounds it is set on. Prose and
+# links also stand on the tint (`--paper-2`); an action's name or a suit
+# stands on the page or a card, and where a cell is tinted with the action's
+# own ink its name is mixed darker (`.cell .dom` in the solver's sheet).
+PROSE_INKS = ("--ink", "--ink-2", "--ink-3", "--accent")
+MARK_INKS = ("--act-bet", "--act-call", "--act-check", "--act-fold", "--act-draw", "--act-pat", "--suit-red")
+INK_GROUNDS = [(i, g) for i in PROSE_INKS for g in ("--paper", "--paper-2")] + [(i, "--paper") for i in MARK_INKS]
+MIN_CONTRAST = 4.5
+
+
+def _token_colours() -> dict[str, str]:
+    """The theme's `:root` colours as `#rrggbb`, each `var()` followed to its value."""
+    body = " ".join(r.body for r in RULES["theme"] if r.selector == ":root")
+    raw = {m.group(1): m.group(2).strip() for m in re.finditer(r"(--[\w-]+)\s*:\s*([^;]+);", body)}
+
+    def follow(value: str) -> str:
+        m = re.fullmatch(r"var\((--[\w-]+)\)", value)
+        return follow(raw[m.group(1)]) if m else value.lower()
+
+    return {token: follow(value) for token, value in raw.items()}
+
+
+def _luminance(colour: str) -> float:
+    """WCAG relative luminance of a `#rrggbb` colour."""
+    channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+@pytest.mark.parametrize(("ink", "ground"), INK_GROUNDS)
+def test_every_ink_reads_on_its_ground(ink: str, ground: str) -> None:
+    """Text set in a theme ink has at least 4.5:1 on each ground it is set on."""
+    colours = _token_colours()
+    lo, hi = sorted((_luminance(colours[ink]), _luminance(colours[ground])))
+    ratio = (hi + 0.05) / (lo + 0.05)
+    assert ratio >= MIN_CONTRAST, f"{ink} on {ground} is {ratio:.2f}:1; text needs {MIN_CONTRAST}:1"
+
+
+def test_the_accent_is_not_an_action_and_the_actions_are_told_apart() -> None:
+    """Blue is where you are and what you can follow; red, green and slate are what a hand does.
+
+    Check and call share one ink on purpose (neither puts a raise in); every
+    other pair of actions differs, and none of them is the accent.
+    """
+    colours = _token_colours()
+    actions = {t: colours[t] for t in ("--act-bet", "--act-call", "--act-fold", "--act-draw", "--act-pat")}
+    assert colours["--act-check"] == colours["--act-call"]
+    assert len(set(actions.values())) == len(actions), f"two actions share an ink: {actions}"
+    assert colours["--accent"] not in actions.values(), "an action is drawn in the accent"
 
 
 # -------------------------------------------------------------- the card
@@ -511,9 +606,18 @@ def test_only_transform_and_opacity_move_in_the_chrome(name: str) -> None:
 # --------------------------------------------------------------- the press
 
 
-def _press_scale(body: str) -> float | None:
-    m = re.search(r"transform\s*:\s*scale\(\s*(\d*\.?\d+)\s*\)", body)
-    return float(m.group(1)) if m else None
+def _press(body: str) -> str | None:
+    """What a rule sets `transform` to, spaces removed; None where it sets nothing."""
+    m = re.search(r"(?:^|[;{\s])transform\s*:\s*([^;}]+)", body)
+    return re.sub(r"\s+", "", m.group(1)) if m else None
+
+
+def _is_press(name: str, value: str) -> bool:
+    """Whether a transform is the press the standard asks of this sheet."""
+    if name not in ARCHIVED:
+        return value == PRESS
+    m = re.fullmatch(r"scale\((\d*\.?\d+)\)", value)
+    return bool(m) and ARCHIVED_PRESS_RANGE[0] <= float(m.group(1)) <= ARCHIVED_PRESS_RANGE[1]
 
 
 @pytest.mark.parametrize("name", sorted(PRESSABLES))
@@ -530,9 +634,8 @@ def test_every_pressable_answers_a_press(name: str) -> None:
             )
         ]
         assert actives, f"{name}: {sel} has no :active rule; a press has to be heard"
-        scales = [_press_scale(r.body) for r in actives]
-        assert any(s is not None for s in scales), (
-            f"{name}: {sel}:active does not scale; the standard is scale(0.97)"
+        assert any(_is_press(name, _press(r.body) or "") for r in actives), (
+            f"{name}: {sel}:active does not move; the standard is {PRESS}"
         )
 
         bases = [r for r in rules if r.media is None and sel in [s.strip() for s in r.selector.split(",")]]
@@ -545,17 +648,13 @@ def test_every_pressable_answers_a_press(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(SHEETS))
-def test_a_press_is_subtle(name: str) -> None:
-    lo, hi = PRESS_RANGE
+def test_a_press_is_the_standard_one(name: str) -> None:
+    """No `:active` rule moves its element by anything but the press."""
     for rule in RULES[name]:
-        if ":active" not in rule.selector:
+        value = _press(rule.body)
+        if ":active" not in rule.selector or value in (None, "none"):
             continue
-        scale = _press_scale(rule.body)
-        if scale is None:
-            continue
-        assert lo <= scale <= hi, (
-            f"{name}: {rule!r} presses to scale({scale:g}); the range is {lo}–{hi}"
-        )
+        assert _is_press(name, value), f"{name}: {rule!r} presses with `{value}`; the standard is {PRESS}"
 
 
 # --------------------------------------------------------------- the hover
@@ -734,76 +833,3 @@ def test_every_pulse_and_travel_is_quieted_under_reduced_motion(name: str) -> No
                     "quiets it; set its transform to none, or its transition to none "
                     "or to the non-moving properties, by name"
                 )
-
-
-# ------------------------------------------------- two sheets on one page
-
-
-# `/rung3`'s Learn tab imports solver-viz's range interface and, with it,
-# solver-viz/src/index.css, which then sits beside rung3-viz/src/index.css and
-# the shared theme on every tab of /rung3, not only Learn. The sheets are
-# edited independently, so "they do not collide" has to be re-checked rather
-# than remembered: a rule added to either that names a selector the other
-# also names would restyle the research and play tabs silently, the later
-# sheet winning. The guest may agree with what /rung3 already loads only on
-# `:root`, declaring tokens of its own; and it reaches the shared chrome — the
-# top bar, the wrap, `main`, the footer, the root — only under a class a page
-# sets on `body` on purpose: `body.wide`, which /solver sets and /rung3 sets
-# while Learn shows and never otherwise, and `body.rx-fit`, which /solver
-# alone sets, to lock its window to the tool. /rung3 never sets the second,
-# so nothing behind it can reach that page.
-
-GUEST = "solver-viz"
-LOADED_BY_RUNG3 = ("rung3-viz", "theme")
-SHARED_SELECTORS = {":root"}
-GATES = ("body.wide ", "body.rx-fit ")
-# The chrome, as a selector can name it: the theme's wrap and top bar, the
-# page's `main` and `footer` tags, and the app's root.
-CHROME = re.compile(r"(?<![\w-])\.(?:wrap|top)(?![\w-])|(?<![\w.#-])(?:main|footer)(?![\w-])|#root(?![\w-])")
-
-
-def _by_selector(name: str) -> dict[str, list[Rule]]:
-    """Each comma-separated selector of a sheet, with every rule that names it."""
-    out: dict[str, list[Rule]] = {}
-    for rule in RULES[name]:
-        for part in rule.selector.split(","):
-            out.setdefault(" ".join(part.split()), []).append(rule)
-    return out
-
-
-def _tokens(rules: list[Rule]) -> set[str]:
-    return {m.group(1) for rule in rules for m in re.finditer(r"(--[\w-]+)\s*:", rule.body)}
-
-
-@pytest.mark.parametrize("host", LOADED_BY_RUNG3)
-def test_the_solver_sheet_shares_only_root_with_what_rung3_loads(host: str) -> None:
-    guest, other = _by_selector(GUEST), _by_selector(host)
-    collisions = (set(guest) & set(other)) - SHARED_SELECTORS
-    assert not collisions, (
-        f"{GUEST}/src/index.css and {host} both style {sorted(collisions)}: on /rung3 "
-        "the later sheet wins on every tab, not only Learn"
-    )
-    assert not _tokens(guest[":root"]) & _tokens(other[":root"]), "the two :root blocks redefine a token"
-
-
-def test_the_solver_sheet_reaches_the_chrome_only_behind_a_body_class() -> None:
-    """Every rule that names the chrome is gated, and every gated rule names the chrome.
-
-    The overlap test above proves the guest shares no selector with what
-    /rung3 loads; it would not notice `.rx footer`, a selector of the guest's
-    own that still restyles the footer of every tab of /rung3. So: a guest
-    selector that names the chrome (`CHROME`) starts with one of `GATES`.
-    The other half is that what sits behind a gate is the chrome and not a
-    rule of the guest's own, which would merely be dead code off /solver:
-    each class a gated selector names is one the theme declares.
-    """
-    theme_classes = {c for s in _by_selector("theme") for c in re.findall(r"\.[\w-]+", s)}
-    selectors = _by_selector(GUEST)
-    ungated = sorted(s for s in selectors if CHROME.search(s) and not s.startswith(GATES) and s != "body.rx-fit")
-    assert not ungated, f"{GUEST}/src/index.css styles the chrome outside {GATES}: {ungated}"
-    for gate in GATES:
-        gated = {s for s in selectors if s.startswith(gate)}
-        assert gated, f"no rule sits behind {gate!r}; the page-wide layout now leaks into /rung3's other tabs or is gone"
-        for selector in gated:
-            for cls in re.findall(r"\.[\w-]+", selector[len(gate) :]):
-                assert cls in theme_classes, f"{selector!r} gates {cls}, which the theme does not declare"

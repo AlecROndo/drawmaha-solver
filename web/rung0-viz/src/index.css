@@ -1,413 +1,241 @@
 /*
- * The rock-paper-scissors page's own figures, on top of the shared theme
- * (theme.css): the run console, the ledger bars, the update trace, the charts
- * and the scoreboard. Everything reads the theme's tokens.
- *
- * Colour says which estimate a mark is, never which action: the average S/n
- * is --series-2 (the accent, the thing the page points at), the current σ is
- * --series-3 (grey, the restless one), cumulative regret is --series-1 (ink).
- * The three actions are told apart by position, by name and, where they share
- * a chart, by dash.
+ * The rock-paper-scissors page's own layout, on top of the theme and the
+ * benchmark pages' shared sheet: the headline beside the triangle, the run
+ * console, the ledger's three stages with the last round's arithmetic, and
+ * the two charts side by side. The triangle's own rules are in ui/Simplex.css.
  */
 
-/* ---------- the run console: a toolbar under the page head's hairline ----- */
+@import './bench/bench.css';
 
-/* no rule of its own below: the first figure's top hairline closes it */
-.console-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
+/* ---------- words at left, the triangle at right -------------------------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 600fr) minmax(0, 640fr);
+  justify-content: space-between;
+  gap: 96px;
+  align-items: start;
+}
+
+.hero-fig .mono {
+  max-width: 78ch;
+  margin: 12px 0 0 auto;
+  text-align: right;
+}
+
+.console {
+  display: grid;
+  gap: 12px;
+  margin: 32px 0;
   padding: 16px 0;
-}
-
-.console-row + .console-row {
-  border-top: 1px solid var(--rule);
-}
-
-.console .grow {
-  flex: 1;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
 }
 
 .console .run {
-  min-width: 76px;
+  min-width: 72px;
 }
 
-.field {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--ink-2);
-  margin-left: 14px;
+.console .speed {
+  gap: 24px;
 }
 
-.field-k {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.console-row > .field-k {
-  margin-right: 4px;
-}
-
-.console input[type='range'] {
-  accent-color: var(--accent);
-  width: 120px;
+.console .rate {
+  min-width: 15ch;
 }
 
 .console input[type='text'] {
-  font: inherit;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  width: 72px;
-  padding: 7px 10px;
+  width: 64px;
+  height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--rule-2);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--paper);
   color: var(--ink);
+  font: 400 13px/1 var(--mono);
   transition: border-color 0.15s;
 }
 
 .console input[type='text']:hover {
-  border-color: var(--ink-3);
+  border-color: var(--ink);
 }
 
-.console .readout {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-  min-width: 112px;
+.weights {
+  gap: 8px 24px;
 }
 
-.console .dist .field {
-  margin-left: 0;
-  margin-right: 16px;
-}
-
-.console .dist input[type='range'] {
-  width: 84px;
-}
-
-.console .pct {
-  width: 36px;
-  text-align: right;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- figures on this page ----------------------------------------- */
-
-.legend svg.key {
-  display: block;
-  width: 18px;
-  height: 4px;
-  overflow: visible;
-}
-
-.fig .stats {
-  margin-top: 20px;
-}
-
-canvas.simplex {
-  display: block;
+.weights .label {
   width: 100%;
-  max-width: 470px;
-  aspect-ratio: 1;
 }
 
-.fig-sub kbd {
-  font-size: 11px;
-}
-
-/* ---------- the ledger bars (figure 1) ------------------------------------ */
-
-.ledger-head {
+.weight {
+  flex: 1 1 150px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
+  gap: 8px;
 }
 
-.ledger-flow {
-  display: grid;
-  grid-template-columns: 1fr 24px 1fr 24px 1fr;
-  gap: 24px;
-  align-items: center;
+.weight .slider {
+  width: 0;
+  min-width: 48px;
+}
+
+.weight b {
+  min-width: 4ch;
+  text-align: right;
+}
+
+.said {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+
+.keys {
   margin-top: 16px;
 }
 
-.ledger-stage {
-  min-width: 0;
-}
-
-.stage-k {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  font-weight: 500;
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r-1);
+  font: 400 11px/1.5 var(--mono);
   color: var(--ink);
 }
 
-.stage-k .sw {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  flex: none;
+/* ten short rows */
+table.recent td {
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
 
-.ledger-arrow {
-  font-size: 18px;
-  line-height: 1;
-  color: var(--ink-3);
-  text-align: center;
+/* ---------- the ledger ----------------------------------------------------- */
+
+#ledger .lede {
+  max-width: 62ch;
 }
 
-.bars {
-  position: relative;
-  display: flex;
-  gap: 14px;
-  justify-content: space-around;
-  padding: 0 4px;
+.ledger-row {
+  gap: 12px 16px;
+  margin-top: 24px;
 }
 
-.bar-slot {
-  display: flex;
-  flex-direction: column;
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr);
+  gap: 16px;
   align-items: center;
-  width: 52px;
+  max-width: 1000px;
+  margin-top: 32px;
 }
 
-.bar-track {
-  position: relative;
+.flow > span {
+  font: 400 13px/1 var(--mono);
+  color: var(--faint);
+  text-align: center;
+}
+
+.flow svg {
   width: 100%;
-  flex: 1;
+  max-width: 340px;
 }
 
-/* No transition on the fill. At a thousand rounds a second the bar would
-   spend its whole life interpolating toward a target it never reaches, so it
-   would disagree with the number printed above it. */
-.bar-fill {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  border-radius: 4px 4px 0 0;
+.c-bar {
+  fill: var(--c);
 }
 
-/* a negative regret: drawn hollow below the baseline, because R⁺ clips it */
-.bar-fill.neg {
-  border-radius: 0 0 4px 4px;
-  border: 1px solid var(--ink-3);
-  border-top: 0;
-  background: transparent;
+.c-bar.hollow {
+  fill: var(--paper);
+  stroke: var(--ink-3);
 }
 
-.bar-value {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  text-align: center;
-  font-size: 12px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
+.step {
+  max-width: 1000px;
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
 }
-
-.bar-names {
-  display: flex;
-  justify-content: space-around;
-  gap: 14px;
-  padding: 0 4px;
-}
-
-.bar-name {
-  width: 52px;
-  margin-top: 10px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.zero-line,
-.third-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-}
-
-.zero-line {
-  border-top: 1px solid var(--ink-3);
-}
-
-.third-line {
-  border-top: 1px dashed var(--ink-3);
-}
-
-.third-label {
-  position: absolute;
-  right: 0;
-  font-size: 11px;
-  line-height: 1;
-  color: var(--ink-3);
-  transform: translateY(-120%);
-}
-
-/* ---------- the update trace (figure 4) ----------------------------------- */
 
 .trace {
   width: 100%;
+  max-width: 1000px;
+  margin-top: 16px;
   border-collapse: collapse;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+}
+
+.trace th,
+.trace td {
+  padding: 8px 24px 8px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+  font-weight: 400;
+}
+
+.trace th {
+  width: 32%;
 }
 
 .trace td {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: baseline;
   color: var(--ink);
 }
 
-.trace tr:first-child td {
-  border-top: 1px solid var(--ink);
+/* ---------- the two charts -------------------------------------------------- */
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px 72px;
+  margin-top: 72px;
 }
 
-.trace td.lbl {
-  color: var(--ink-3);
-  width: 32%;
-  padding-right: 24px;
-}
+/* ---------- narrow ---------------------------------------------------------- */
 
-.trace-empty,
-.trace-compact {
-  font-size: 14px;
-  line-height: 1.6;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-  margin: 0;
-  padding: 12px 0;
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-  min-height: calc(2 * 1.6em + 24px);
-}
-
-.act {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-/* ---------- charts ---------------------------------------------------------- */
-
-.chart-wrap {
-  position: relative;
-}
-
-.chart-tooltip {
-  position: absolute;
-  pointer-events: none;
-  background: var(--paper);
-  border: 1px solid var(--rule-2);
-  border-radius: 6px;
-  padding: 7px 10px;
-  font-size: 12px;
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-  white-space: nowrap;
-  z-index: 2;
-}
-
-.chart-tooltip .row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-}
-
-.chart-tooltip .row .val {
-  margin-left: 16px;
-  color: var(--ink);
-  font-weight: 500;
-}
-
-/* ---------- the scoreboard (figure 6) ------------------------------------- */
-
-/* five short columns: at the figure's full width the eye loses the row */
-table.recent {
-  margin-top: 28px;
-  max-width: 640px;
-}
-
-table.recent td {
-  padding: 10px 12px 10px 0;
-}
-
-table.recent td.won {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-table.recent td.lost,
-table.recent td.tied {
-  color: var(--ink-3);
-}
-
-.strip-empty {
-  font-size: 14px;
-  color: var(--ink-3);
-  margin: 20px 0 0;
-}
-
-/* ---------- the page's last lines ------------------------------------------ */
-
-.kbd-hint {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink-3);
-  margin: 32px 0 0;
-}
-
-kbd {
-  font-family: var(--sans);
-  font-size: 12px;
-  line-height: 1.5;
-  padding: 0 6px;
-  border: 1px solid var(--rule-2);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink-2);
-}
-
-/* ---------- narrow -------------------------------------------------------- */
-
-@media (max-width: 1080px) {
-  .ledger-flow {
+@media (max-width: 1180px) {
+  .hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 40px;
   }
 
-  .ledger-arrow {
-    display: none;
+  .hero-fig {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .hero-fig .mono {
+    margin-left: 0;
+    text-align: left;
   }
 }
 
-/* one column: a half-width chart would scale its type up with its width */
 @media (max-width: 1024px) {
-  .fig:not(.wide) .chart-wrap {
-    max-width: 640px;
+  .two {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 768px) {
-  .field {
-    margin-left: 0;
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow > span {
+    display: none;
+  }
+
+  .weight {
+    flex-basis: 100%;
+  }
+
+  .console .speed {
+    gap: 12px;
+  }
+
+  .console .rate {
+    min-width: 0;
+  }
+
+  .trace th {
+    width: 40%;
+    padding-right: 12px;
   }
 }

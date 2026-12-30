@@ -5,7 +5,7 @@
  *     uv run python scripts/site/serve_site.py   # http://localhost:4321
  *     node scripts/site/solver_fit_check.mjs     # in a second terminal
  *
- * `/solver` promises that the whole tool is on screen and the window does
+ * `/explorer` promises that the whole tool is on screen and the window does
  * not scroll (`web/solver-viz/src/ui/fit/Shell.tsx`). No unit test can hold
  * that: it is a fact about layout, in a browser, at a window size. This
  * opens the page in headless Chrome at each size in `SIZES`, drives it to
@@ -32,18 +32,17 @@
  * needs Node 22 or later, a Chrome or Chromium, and no package: CI runs no
  * tests and the default suites install no browser, so this is run by hand
  * after a change to the page's layout. `--url` names another origin's
- * `/solver/`, `--chrome` another binary (or set `CHROME`), `--shots <dir>`
+ * `/explorer/`, `--chrome` another binary (or set `CHROME`), `--shots <dir>`
  * also saves a PNG per case, and `--sizes 1440x700,1440x760` checks those
  * windows instead of `SIZES`, for the heights in between (what decides
  * whether the matrix is drawn dense is a row's height, which moves with
  * every px of the window's). Exits 1 if any case fails.
  */
 
-import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { chromePath, connect, inPage, launch, sleep } from './chrome.mjs'
 
 // ---------------------------------------------------------------- the cases
 
@@ -176,97 +175,6 @@ function measureInPage() {
   return { scrolls: root.scrollHeight > innerHeight + 1 || root.scrollWidth > innerWidth + 1, panels, sheets }
 }
 
-// ------------------------------------------------------------- the browser
-
-/** The first Chrome this machine has: `--chrome`, `$CHROME`, then the usual places. */
-function chromePath(asked) {
-  const tries = [
-    asked,
-    process.env.CHROME,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean)
-  const found = tries.find((p) => existsSync(p))
-  if (!found) throw new Error(`no Chrome found (tried ${tries.join(', ')}); pass --chrome or set CHROME`)
-  return found
-}
-
-/**
- * `binary`: the Chrome to run. Starts it headless on a free debugging port
- * with a throwaway profile. Returns the DevTools WebSocket URL it printed
- * and `close`, which stops it and removes the profile.
- */
-async function launch(binary) {
-  const profile = mkdtempSync(join(tmpdir(), 'solver-fit-'))
-  const child = spawn(binary, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
-  const url = await new Promise((resolve, reject) => {
-    let seen = ''
-    const timer = setTimeout(() => reject(new Error(`Chrome did not report a DevTools port within 20 s:\n${seen}`)), 20_000)
-    child.stderr.on('data', (chunk) => {
-      seen += chunk
-      const m = seen.match(/DevTools listening on (ws:\/\/\S+)/)
-      if (m) {
-        clearTimeout(timer)
-        resolve(m[1])
-      }
-    })
-    child.on('exit', (code) => reject(new Error(`Chrome exited with ${code} before it was ready:\n${seen}`)))
-  })
-  // Chrome is still writing its profile as it dies: wait for the exit, then remove with retries.
-  const close = async () => {
-    const gone = new Promise((resolve) => child.once('exit', resolve))
-    child.kill()
-    await gone
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-  }
-  return { url, close }
-}
-
-/**
- * `wsUrl`: a DevTools endpoint. Returns `send(method, params, sessionId)`,
- * which resolves with the command's result or rejects with its error, over
- * one WebSocket. The protocol's events are not needed here and are dropped.
- */
-async function connect(wsUrl) {
-  const ws = new WebSocket(wsUrl)
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve, { once: true })
-    ws.addEventListener('error', () => reject(new Error(`could not connect to ${wsUrl}`)), { once: true })
-  })
-  let next = 0
-  const waiting = new Map()
-  ws.addEventListener('message', (event) => {
-    const msg = JSON.parse(event.data)
-    const pending = waiting.get(msg.id)
-    if (!pending) return
-    waiting.delete(msg.id)
-    if (msg.error) pending.reject(new Error(`${pending.method}: ${msg.error.message}`))
-    else pending.resolve(msg.result)
-  })
-  return (method, params = {}, sessionId) =>
-    new Promise((resolve, reject) => {
-      const id = ++next
-      waiting.set(id, { resolve, reject, method })
-      ws.send(JSON.stringify({ id, method, params, sessionId }))
-    })
-}
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/**
- * `send`, `session`: the connection and the page's session; `fn`: a function
- * defined in this file; `args`: its JSON-able arguments. Runs it in the
- * page and returns what it returned, or what its promise resolved to.
- */
-async function inPage(send, session, fn, ...args) {
-  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true }, session)
-  if (exceptionDetails) throw new Error(`${fn.name} threw in the page: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`)
-  return result.value
-}
-
 /** Polls `readyInPage` until it holds; throws after `ms`, naming the case, because a page that never settles has no layout to grade. */
 async function settle(send, session, what, ms = 20_000) {
   const until = Date.now() + ms
@@ -280,7 +188,7 @@ async function settle(send, session, what, ms = 20_000) {
 // ------------------------------------------------------------------ the run
 
 /**
- * `send`, `session`: the page; `base`: the `/solver/` URL; `size`, `state`:
+ * `send`, `session`: the page; `base`: the `/explorer/` URL; `size`, `state`:
  * the case; `shots`: a directory for a PNG, or undefined.
  * Opens the page at that size, presses its way to the state and measures.
  * Returns the case's failures as sentences, empty when it fits.
@@ -334,9 +242,8 @@ function parseSizes(text) {
 }
 
 const { values: args } = parseArgs({
-  options: { url: { type: 'string', default: 'http://localhost:4321/solver/' }, chrome: { type: 'string' }, shots: { type: 'string' }, sizes: { type: 'string' } },
+  options: { url: { type: 'string', default: 'http://localhost:4321/explorer/' }, chrome: { type: 'string' }, shots: { type: 'string' }, sizes: { type: 'string' } },
 })
-if (typeof WebSocket === 'undefined') throw new Error('this needs Node 22 or later (a global WebSocket)')
 if (args.shots) mkdirSync(args.shots, { recursive: true })
 const sizes = args.sizes ? parseSizes(args.sizes) : SIZES
 
