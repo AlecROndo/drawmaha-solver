@@ -5,6 +5,14 @@ description: What landed on main, day by day, newest first — read from the mer
 
 Nearly every change reaches `main` through a pull request, and its subject states the finding. This page groups them by the day they merged and says in plain words what each day changed. Numbers in brackets are the pull requests on GitHub; the full history is `git log origin/main`.
 
+## December 30, 2026
+
+### Site — every page in one style
+
+- **The homepage is a small network that trains as you scroll** (#110), labelled a demonstration, and `/research` is the research section's front page.
+- **The solver answers any mini-drawmaha hand in one window** at `/solver`. The range explorer moved to `/explorer`, and its old deep links redirect there.
+- **One look everywhere**: a white page, near-black ink and one blue accent, with a dotted line in the top bar that runs to the page you are on. The rules are in `web/DESIGN.md`.
+
 ## November 3, 2026
 
 ### Deep CFR — the ÷ pot net, run to the race's endpoint, flattens at 0.068
