@@ -88,10 +88,20 @@ const SIDE = 6
 const UNDER = 0.42
 /** the two faint hues of a plane's two grid directions (a muted violet and a muted ochre: neither bet red, check green nor the correction's blue), and ink */
 const HUE_U = '104, 92, 156', HUE_V = '164, 128, 58', INK = '16, 20, 26'
-/** grain colours: ink, four steps from ink to bet red, four from ink to check green, and the correction's blue */
-const TONES: string[] = [INK]
-for (const to of [[203, 69, 39], [15, 127, 114]]) for (let i = 1; i <= 4; i++) TONES.push([16, 20, 26].map((c, k) => Math.round(c + (to[k] - c) * i / 4)).join(', '))
-TONES.push('36, 86, 214')
+/**
+ * In: ink, bet red, check green and the correction's blue, each `[r, g, b]`. Out: ten `r, g, b` strings: ink, four
+ * steps from ink to the red, four from ink to the green, and the blue.
+ * A grain or a last-leg line picks its colour by index here, so an answer's colour comes on in the same four steps for both.
+ */
+function tones(ink: number[], bet: number[], check: number[], blue: number[]): string[] {
+  const out = [ink.join(', ')]
+  for (const to of [bet, check]) for (let i = 1; i <= 4; i++) out.push(ink.map((c, k) => Math.round(c + (to[k] - c) * i / 4)).join(', '))
+  return [...out, blue.join(', ')]
+}
+/** line colours: the site's ink, bet red (`--bet`), check green (`--check`) and accent blue */
+const TONES = tones([16, 20, 26], [203, 69, 39], [15, 127, 114], [36, 86, 214])
+/** grain colours: the same four hues with a little more chroma (ink only a hint of blue), so a 1 px grain still shows its colour */
+const GRAIN_TONES = tones([12, 20, 34], [218, 64, 29], [3, 132, 117], [29, 86, 233])
 /** the thread on layer 2: how far from the crossing it starts when the error is whole (share of the plane's half-side), and how many turns it makes on the way in */
 const THREAD = { far: 0.62, turns: 1.75 } as const
 /** how far down its last leg a grain can still change answer; past it, it finishes where it was going or fades */
@@ -272,7 +282,7 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
   const unitXY = new Float32Array(4 * H)
 
   // ---- what moves ----
-  const down = makeGrains(DOWN, 0, 0.55, 1), up = makeGrains(UP, 977, 0.75, 1.1)
+  const down = makeGrains(DOWN, 0, 0.68, 1.22), up = makeGrains(UP, 977, 0.92, 1.34)
   const scroll: Spring = { x: 0, v: 0 }
   let scrollTarget = 0, lastStage = -1, lastScroll = -1
   /** position in the recorded run, smoothed, and how loose the currents are (1 untrained, near 0 trained) */
@@ -737,7 +747,7 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
     for (let tone = 0; tone < TONES.length; tone++) for (let level = 0; level < LEVELS; level++) {
       const pile = piles[(gap * TONES.length + tone) * LEVELS + level]
       if (!pile) continue
-      ctx.fillStyle = `rgba(${TONES[tone]}, ${((level + 0.5) / LEVELS).toFixed(3)})`; ctx.fill(pile)
+      ctx.fillStyle = `rgba(${GRAIN_TONES[tone]}, ${((level + 0.5) / LEVELS).toFixed(3)})`; ctx.fill(pile)
     }
   }
 

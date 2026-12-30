@@ -247,7 +247,7 @@ strand, carries that material onto every page.
 The bar's strand (`web/cover/drift.js`) is the one figure every page has. It
 runs from the byline into the line the nav's rules are drawn on and ends at
 the current item, so what it says is where you are; its grains are the size
-of every other figure's (0.45 to 0.9 px), one to 12 px of strand, and count
+of every other figure's (0.55 to 1.1 px), one to 12 px of strand, and count
 nothing, which is why no number stands beside them. Three things hang on it:
 
 - **A page change.** The strand flows from the old item to the new with the

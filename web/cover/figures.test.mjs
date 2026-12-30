@@ -4,7 +4,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { makeGrains, planeAt, strand } from './strands.js'
+import { makeGrains, planeAt, strand, vivid } from './strands.js'
 import { routes } from './rules-figure.js'
 import { layout, squares, travelled } from './benchmarks-figure.js'
 import { EVERY, RADIUS, SPEED, actionOf, along, barPath, easeInOut, makeGrains as driftGrains, pathOf } from './drift.js'
@@ -22,7 +22,7 @@ test('a strand is measured by distance: equal steps along it are equal steps on 
 test('grains are the same on every load and stay near their strand', () => {
   const a = makeGrains(200, 3, { spread: 5 }), b = makeGrains(200, 3, { spread: 5 })
   assert.deepEqual([...a.rest], [...b.rest])
-  for (let i = 0; i < a.n; i++) { assert.ok(a.rest[i] >= 0 && a.rest[i] < 1); assert.ok(Math.abs(a.off[i]) <= 15); assert.ok(a.r[i] >= 0.45 && a.r[i] <= 0.9) }
+  for (let i = 0; i < a.n; i++) { assert.ok(a.rest[i] >= 0 && a.rest[i] < 1); assert.ok(Math.abs(a.off[i]) <= 15); assert.ok(a.r[i] >= 0.55 && a.r[i] <= 1.1) }
 })
 
 test('the plane leans one way: right along its first edge, up and right along its second', () => {
@@ -132,4 +132,16 @@ test('drift: the strand\'s glide is the theme\'s ease-in-out, level at both ends
   assert.ok(easeInOut(0) < 1e-4 && easeInOut(1) > 1 - 1e-4)
   assert.ok(easeInOut(0.1) < 0.02 && easeInOut(0.9) > 0.98, 'it starts and ends slowly')
   for (let i = 1; i <= 20; i++) assert.ok(easeInOut(i / 20) >= easeInOut((i - 1) / 20), 'it never goes back')
+})
+
+test('grains: sizes stay fine, and a grain wears its action\'s hue with a little more chroma', () => {
+  const g = makeGrains(300, 2)
+  for (let i = 0; i < g.n; i++) assert.ok(g.r[i] >= RADIUS[0] && g.r[i] <= RADIUS[1])
+  assert.deepEqual(RADIUS, [0.55, 1.1])
+  // the site's bet red, check green and accent blue come out as the homepage figure's grain colours
+  assert.deepEqual(vivid([203, 69, 39]), [218, 64, 29])
+  assert.deepEqual(vivid([15, 127, 114]), [3, 132, 117])
+  assert.deepEqual(vivid([36, 86, 214]), [29, 86, 233])
+  assert.deepEqual(vivid([128, 128, 128]), [128, 128, 128])
+  assert.deepEqual(vivid([255, 0, 0]), [255, 0, 0])
 })

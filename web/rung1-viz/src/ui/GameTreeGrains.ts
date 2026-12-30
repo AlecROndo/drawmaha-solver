@@ -136,7 +136,7 @@ function scatter(seed: number): () => number {
 /**
  * In: a grain's index on its branch and the branch's index. Out: what never changes about it:
  * `rest` (0 to 1, where it stands when the tree is paused), `across` (px from the branch, a soft
- * bell 3.6 px wide), `r` (radius, 0.45 to 1 px), `ink` (its own opacity) and `pace` (0 to 1,
+ * bell 3.6 px wide), `r` (radius, 0.55 to 1.22 px), `ink` (its own opacity) and `pace` (0 to 1,
  * between the slowest and the fastest speed).
  * `rest` fills a branch evenly for any count, so showing the first `n` grains of a branch always
  * shows `n` grains spread along all of it; the rest is scattered, or grains would line up in rows.
@@ -146,7 +146,7 @@ export function grain(i: number, branch: number): { rest: number; across: number
   return {
     rest: frac(k * 0.6180339887),
     across: ((next() + next() + next() - 1.5) / 0.5) * 3.6,
-    r: 0.45 + 0.55 * next(),
+    r: 0.55 + 0.67 * next(),
     ink: 0.45 + 0.55 * next(),
     pace: next(),
   }

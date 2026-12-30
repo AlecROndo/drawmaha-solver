@@ -15,10 +15,12 @@ const YAW = 30 * Math.PI / 180, TILT = 0.38
 const AX = Math.cos(YAW), AY = Math.sin(YAW) * TILT, BX = -Math.sin(YAW), BY = Math.cos(YAW) * TILT
 /** px a second every grain travels along its link, whatever the link's length, and the px of link per grain: a long link holds more grains, not faster ones */
 const DRIFT = 22, EVERY = 4
-/** a grain's radius in px, smallest and largest (the home figure's are 0.55 to 1), and how far to either side of its link it rides: a fine current, dense at the core */
-const FINE = 0.45, COARSE = 0.8, ACROSS = 2.2
+/** a grain's radius in px, smallest and largest (finer than the home figure's 0.68 to 1.22), and how far to either side of its link it rides: a fine current, dense at the core */
+const FINE = 0.55, COARSE = 0.98, ACROSS = 2.2
 /** the two faint hues of a sheet's two grid directions and ink, as on the home figure's planes */
 const HUE_U = '104, 92, 156', HUE_V = '164, 128, 58', INK = '16, 20, 26'
+/** grain colours, as on the home figure: ink with a hint of blue, and the accent blue with a little more chroma, for the grains of the area pointed at */
+const GRAIN = 'rgb(12, 20, 34)', GRAIN_MINE = 'rgb(29, 86, 233)'
 const REST = 'Dots run from each experiment to the ones that grew out of it.'
 
 /** The map. `mark` shows where the reader is: 'a:<area id>' or 'e:<experiment id>'. */
@@ -161,7 +163,7 @@ export function createHead(inArea: (areaId: string) => Experiment[], glyph: (sta
       for (let k = 0; k <= 32; k++) { const p = along(l, k / 32); if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]) }
       ctx.strokeStyle = mine ? 'rgba(36, 86, 214, 0.55)' : `rgba(${INK}, ${lit ? 0.06 : 0.13})`
       ctx.lineWidth = 0.75; ctx.stroke()
-      ctx.fillStyle = mine ? '#2456d6' : '#10141a'
+      ctx.fillStyle = mine ? GRAIN_MINE : GRAIN
       grains(l, n, time, mine)
     })
   }

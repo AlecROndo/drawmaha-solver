@@ -20,10 +20,10 @@
  * Every page loads this file as `/drift.js`; it finds `.top .drift` (waiting for an app to render
  * its bar) and draws there. Nothing else on a page knows it exists.
  */
-import { INK, clamp, clock, grainBatch, scatter, smooth, stage } from './strands.js'
+import { INK, clamp, clock, grainBatch, scatter, smooth, stage, vivid } from './strands.js'
 
-/** Smallest and largest grain radius in CSS px: the static figures' grains (`makeGrains` in strands.js). */
-export const RADIUS = [0.45, 0.9]
+/** Smallest and largest grain radius in CSS px: the static figures' grains (`makeGrains` in strands.js), finer than the homepage's 0.68 to 1.22. */
+export const RADIUS = [0.55, 1.1]
 /** CSS px a second along its path, for every grain: a slow current, half the homepage's fall. */
 export const SPEED = 26
 /** One grain to this many px of strand: sparse enough that the hairline is still seen between them. */
@@ -212,7 +212,7 @@ export function mountDrift(host) {
     document.body.append(below)
     under.size(width, height)
     const longest = Math.max(...paths.map((p) => p.length))
-    fall = { paths, longest, y: box.bottom, barY: box.top, tones: acts.map((a) => getComputedStyle(a.el).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)), shares: acts.map((a) => a.share), grains: makeGrains(Math.round(longest / (EVERY * 0.28)), 1) }
+    fall = { paths, longest, y: box.bottom, barY: box.top, tones: acts.map((a) => vivid(getComputedStyle(a.el).backgroundColor.match(/\d+/g).slice(0, 3).map(Number))), shares: acts.map((a) => a.share), grains: makeGrains(Math.round(longest / (EVERY * 0.28)), 1) }
   }
 
   /** In: a context, a path, the stretch of it to draw (px) and how many px it fades in and out over. Strokes it as one hairline in the strands' grey. */
@@ -244,7 +244,7 @@ export function mountDrift(host) {
       path.at(d, spot)
       pile.add(spot[0], spot[1] + grains.off[i], grains.r[i], grains.ink[i] * smooth(clamp(d / 30)) * smooth(clamp((to - d) / soft)))
     }
-    pile.fill(ctx, INK.ink)
+    pile.fill(ctx, INK.grain)
     if (fall) drawFall(g)
     return flow > 0 || glide < 1
   }
@@ -275,7 +275,7 @@ export function mountDrift(host) {
           const t = d / p.length
           steps[Math.min(4, Math.floor(smooth(clamp((t - 0.15) / 0.5)) * 5))].add(spot[0] + fall.grains.off[i] * (1 + 1.2 * t), spot[1] - lift, fall.grains.r[i] + 0.1, (0.55 + 0.45 * fall.grains.ink[i]) * smooth(clamp(d / 10)) * smooth(clamp((p.length - d) / 10)))
         }
-        const ink = INK.ink.split(',').map(Number)
+        const ink = INK.grain.split(',').map(Number)
         steps.forEach((pile, step) => pile.fill(target, ink.map((v, j) => Math.round(v + (fall.tones[k][j] - v) * (step / 4))).join(', ')))
       })
       target.restore()
@@ -358,7 +358,7 @@ export function mountLayer(host) {
         if ((spot[1] < lane.cut) !== above) continue
         pile.add(spot[0] + grains.off[i] * 1.6, spot[1], grains.r[i], grains.ink[i] * smooth(clamp(d / 16)) * smooth(clamp((lane.path.length - d) / 22)))
       }
-      pile.fill(ctx, INK.ink)
+      pile.fill(ctx, INK.grain)
       // the plane is drawn over the grains above it: they are seen sinking into the sheet and coming out beneath
       if (above) drawPlane(ctx, plane.at)
     }

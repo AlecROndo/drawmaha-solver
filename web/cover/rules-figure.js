@@ -151,7 +151,7 @@ export function mountRulesFigure(host) {
         batch.add(at[0] + at[2] * g.off[i] * k, at[1] + at[3] * g.off[i] * k, g.r[i] * grow, g.ink[i] * fade * shade)
       }
     })
-    batch.fill(ctx, INK.ink)
+    batch.fill(ctx, INK.grain)
     if (stopSlot >= 0) drawNode(ctx, 176 * k, 322 * k, Math.max(k, 0.75), false)
     ctx.lineWidth = 0.75
     for (const [x, half] of [[216, 'omaha'], [524, 'draw']]) {
