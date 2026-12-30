@@ -28,6 +28,10 @@
       "destination": "/solver.html"
     },
     {
+      "source": "/solver/index.html",
+      "destination": "/solver.html"
+    },
+    {
       "source": "/explorer",
       "destination": "/explorer/index.html"
     },

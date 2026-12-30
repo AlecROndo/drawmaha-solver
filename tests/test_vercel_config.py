@@ -66,8 +66,9 @@ def test_the_product_paths_reach_their_pages():
     for page in ("solver", "research"):
         assert rewrites.get(f"/{page}") == f"/{page}.html", f"/{page} must open web/main-viz's {page}.html"
         assert (WEB / "main-viz" / f"{page}.html").is_file(), f"web/main-viz/{page}.html is gone"
-    # The explorer lived at /solver, a directory, so /solver/ was an address people have.
-    assert rewrites.get("/solver/") == "/solver.html"
+    # The explorer lived at /solver, a directory, so /solver/ and its index file were addresses people have.
+    for old in ("/solver/", "/solver/index.html"):
+        assert rewrites.get(old) == "/solver.html", f"{old} must open the solver"
     assert rewrites.get("/explorer") == "/explorer/index.html", "/explorer must open the range explorer"
     # The research map's two drawings keep their own address.
     assert rewrites.get("/research-studies") == "/research-studies/index.html"
