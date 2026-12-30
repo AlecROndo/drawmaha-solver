@@ -275,7 +275,8 @@ def test_sizes_are_two_seats_of_two_rounds_and_nothing_else(sizes):
 def test_the_sizes_change_the_tree_and_the_two_seats_differ():
     half = Sizes(bet_percent=50, raise_percent=50)
     halves = GameSettings(ante=1, stack=26, sizes=((half, half), (half, half)))
-    assert len(public_decision_points(halves)) > len(public_decision_points(POT_LIMIT_26)) == 141
+    # The two counts `GameSettings`'s docstring quotes.
+    assert (len(public_decision_points(POT_LIMIT_26)), len(public_decision_points(halves))) == (141, 317)
     mine = GameSettings(ante=1, stack=26, sizes=((half, half), (POT, POT)))
     theirs = GameSettings(ante=1, stack=26, sizes=((POT, POT), (half, half)))
     assert mine != theirs and public_tree(mine) != public_tree(theirs)
