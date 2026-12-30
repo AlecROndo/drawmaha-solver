@@ -184,7 +184,7 @@ class BothIndex:
 
     def __init__(self, table: PackedTable) -> None:
         self._row = RowIndex(table)
-        self._class = ClassIndex(table.settings, offset=self._row.size)
+        self._class = ClassIndex(_game_of(table), offset=self._row.size)
         self.settings = table.settings
 
     @property
@@ -276,7 +276,6 @@ def index_for(scheme: str, table: PackedTable) -> Index:
     if scheme == "class":
         return ClassIndex(_game_of(table))
     if scheme == "both":
-        _game_of(table)
         return BothIndex(table)
     if scheme == "hero":
         return HeroIndex(_game_of(table))

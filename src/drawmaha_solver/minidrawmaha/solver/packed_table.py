@@ -365,9 +365,11 @@ class _WholeGameIndex:
     def locate(self, key: InfoSet) -> Slot:
         try:
             # The lookup below reads the key's fields and never hashes the
-            # key, so the game has to be compared by hand. In a run every
-            # key carries the dealer's own settings object, the one this
-            # index was built from, so the identity test answers first.
+            # key, so the game has to be compared by hand. Equality decides.
+            # The identity test only answers sooner when the table was
+            # allocated from the dealer's own settings object, as
+            # `mccfr.table_for` does; a worker keeps that sharing because
+            # its dealer and its settings arrive in one pickle.
             if key.settings is not self.settings and key.settings != self.settings:
                 raise KeyError(key)
             point = self._point[(len(key.board), key.draws, key.betting)]

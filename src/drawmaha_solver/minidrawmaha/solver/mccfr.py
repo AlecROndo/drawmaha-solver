@@ -685,6 +685,10 @@ def table_for(deal: RootSampler, table: Table | None, averages: tuple[Average, .
     by `new_solve` and `lockstep.new_lockstep`.
     """
     if table is None:
+        # Duck-typed on purpose: `game.Dealer` exposes the game it deals,
+        # and Leduc's deal is a plain function with no such attribute. That
+        # is the whole of how the two are told apart, here and in
+        # `require_one_game`, so this module imports neither game.
         settings = getattr(deal, "settings", None)
         if settings is None:
             raise ValueError(

@@ -20,13 +20,18 @@ in, and three things carry it so that nothing has to guess:
   `layout(settings)`, the grader's tree. Nothing inside `rules/`, the solver
   or the grader falls back to a default game; only an entry point names one.
 
-**Chips are whole numbers and the ante is the unit of nothing.** Results are
-in chips, and at today's ante of 1 a chip is an ante. A game with another
-ante reports in its own chips.
+**Chips are whole numbers.** Results are in chips: at the 26-chip game's
+ante of 1 a chip is an ante, and a game with another ante reports in its own
+chips, not in antes.
 
-**Fields are ints on purpose.** A key hashes its settings, and Python salts
-the hash of a `str` per process: a string field here would give every worker
-process a different hash for the same key. `test_settings.py` holds it.
+**Fields are ints on purpose.** A key's hash includes its settings, and
+Python salts the hash of a `str` per process, so a string field here would
+make the same key hash differently from one run to the next and between a
+parent and its workers. No lookup crosses a process by hash today (the
+whole-game index reads a key's fields and never hashes it), but a set of
+keys iterates in hash order and the grader's tests derive a strategy from
+`hash(key)`; ints keep both the same in every run. `test_settings.py` holds
+it.
 """
 
 from __future__ import annotations
@@ -79,6 +84,13 @@ class GameSettings:
         """
         return (self.ante, self.stack)
 
+# The game rungs 3 and 4 were built on and every committed result was solved
+# at: ante 1, 26-chip stacks, pot-sized bets. From the 2-chip ante pot a raise
+# war commits 2 -> 8 -> 26, and 25 behind truncates the third to an all-in
+# (see `game.py`). An entry point names this constant; nothing under `rules/`,
+# the solver or the grader may, and `test_settings.py` checks that they do not.
+POT_LIMIT_26 = GameSettings(ante=1, stack=26)
+
 def recorded(record: Iterable[int] | None) -> GameSettings:
     """The game a saved file was written for, from its `settings` entry or the lack of one.
 
@@ -95,10 +107,3 @@ def recorded(record: Iterable[int] | None) -> GameSettings:
         return POT_LIMIT_26
     ante, stack = (int(value) for value in record)
     return GameSettings(ante=ante, stack=stack)
-
-# The game rungs 3 and 4 were built on and every committed result was solved
-# at: ante 1, 26-chip stacks, pot-sized bets. From the 2-chip ante pot a raise
-# war commits 2 -> 8 -> 26, and 25 behind truncates the third to an all-in
-# (see `game.py`). An entry point names this constant; nothing under `rules/`,
-# the solver or the grader may, and `test_settings.py` checks that they do not.
-POT_LIMIT_26 = GameSettings(ante=1, stack=26)

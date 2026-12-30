@@ -486,14 +486,34 @@ def test_a_table_of_another_game_altogether_still_checkpoints(tmp_path):
     fresh = {("a",): RegretMatcher(2), ("b",): RegretMatcher(3)}
     assert load_solve(tmp_path / "other.npz", table=fresh, deal=Dealer(SHORT)).iteration == 0
 
-def test_a_baseline_store_records_its_game_and_refuses_another(tmp_path):
+@pytest.mark.parametrize("scheme", ["row", "class", "both", "hero"])
+def test_a_baseline_store_records_its_game_and_refuses_another(tmp_path, scheme):
     table = PackedTable.whole_game(SHORT)
-    store = new_baseline("class", table)
+    store = new_baseline(scheme, table)
     store.update([(0, 1.5)])
     store.save(tmp_path / "store.npz")
     assert Baseline.load(tmp_path / "store.npz", table).values[0] == store.values[0]
-    with pytest.raises(ValueError, match="ante 1, stack 8"):
-        Baseline.load(tmp_path / "store.npz", PackedTable.whole_game(TINY))
+    # The 8-chip tree with every chip doubled: every scheme's store is the
+    # same size, so nothing but the recorded game can tell the two apart.
+    twin = PackedTable.whole_game(GameSettings(ante=2, stack=16))
+    assert new_baseline(scheme, twin).values.size == store.values.size
+    with pytest.raises(ValueError, match=r"store is of the game \(ante 1, stack 8\)"):
+        Baseline.load(tmp_path / "store.npz", twin)
+
+def test_a_table_with_no_keys_names_no_game_and_still_takes_no_checkpoint(tmp_path):
+    # An empty listed table has no game to compare, so the game check passes
+    # it by; the widths refuse it, since a checkpoint always has rows.
+    keys = keys_met(SHORT, 5, 2, 8)
+    run = {"workers": 2, "rule": "lcfr", "averages": ()}
+    solve = train_lockstep(new_lockstep(5, table=PackedTable.listed(keys), deal=Dealer(SHORT), **run), 8)
+    save_lockstep(solve, tmp_path / "resume.npz")
+    empty = PackedTable.listed([])
+    assert empty.settings is None
+    with pytest.raises(ValueError):
+        load_lockstep(tmp_path / "resume.npz", table=empty, deal=Dealer(SHORT), **run)
+    for scheme in ("class", "both", "hero"):
+        with pytest.raises(ValueError, match="holds no keys"):
+            new_baseline(scheme, empty)
 
 def test_a_class_baseline_is_laid_out_from_its_own_games_tree():
     short, todays = PackedTable.whole_game(SHORT), PackedTable.whole_game(POT_LIMIT_26)
