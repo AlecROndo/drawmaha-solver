@@ -26,6 +26,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +41,14 @@ WIDE_COLUMNS = 8
 
 def esc(text: object) -> str:
     return html.escape(str(text), quote=True)
+
+
+def png_size(file: Path) -> tuple[int, int]:
+    """A PNG's width and height in pixels, from its header, so the page can keep an image's place before it loads."""
+    head = file.read_bytes()[:24]
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{file}: a wiki figure must be a PNG")
+    return struct.unpack(">II", head[16:24])
 
 
 def slug(text: str) -> str:
@@ -229,8 +238,9 @@ class Renderer:
                 if not (ROOT / "figures" / rel).exists():
                     raise ValueError(f"{self.page.path}: figure figures/{rel} does not exist")
                 alt = m.group(1)
+                width, height = png_size(ROOT / "figures" / rel)
                 out.append(
-                    f'<figure class="wk-fig"><img src="/figures/{esc(rel)}" alt="{esc(alt)}" loading="lazy">'
+                    f'<figure class="wk-fig"><div class="wk-shot"><img src="/figures/{esc(rel)}" alt="{esc(alt)}" width="{width}" height="{height}" loading="lazy"></div>'
                     f"<figcaption>{self.inline(alt)}</figcaption></figure>"
                 )
                 i += 1
@@ -400,6 +410,23 @@ main.wrap { max-width: none; padding: 0 var(--edge); }
 .wk-tabs .view.current { border-bottom-color: var(--ink); font-weight: 600; }
 .wk-grid { display: grid; grid-template-columns: var(--rail) minmax(0, 640px) minmax(0, 1fr); gap: 32px; }
 .wk-menu { display: none; }
+.wk-sides { grid-column: 1; }
+.wk-pages { grid-column: 2; grid-row: 1; min-width: 0; }
+.wk-tocs { grid-column: 3; grid-row: 1; }
+/* the field that finds a page, at the right end of the tabs, its results under it */
+.wk-find { position: relative; margin-left: auto; align-self: center; }
+html:not(.wk-js) .wk-find { display: none; }
+.wk-find input { width: 240px; height: 30px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: var(--r-2); background: var(--paper); font: 400 13px/1 var(--sans); color: var(--ink); }
+.wk-find input::placeholder { color: var(--ink-3); opacity: 1; }
+.wk-find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wk-found { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; width: 420px; max-height: min(440px, 70vh); overflow-y: auto; padding: 6px 0; border: 1px solid var(--rule-2); border-radius: var(--r-2); background: var(--paper); }
+.wk-found[hidden] { display: none; }
+.wk-found a { display: block; padding: 8px 14px; color: var(--ink-3); font-size: 13px; line-height: 1.4; text-decoration: none; }
+.wk-found a b { display: block; font-weight: 600; font-size: 15px; color: var(--ink); }
+/* two lines of a page's description are enough to choose by */
+.wk-found a span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.wk-found a:hover, .wk-found a[aria-selected='true'] { background: var(--paper-2); }
+.wk-found p { margin: 0; padding: 8px 14px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
 /* both rails stop under the two bars */
 .wk-grid .rail { top: calc(var(--nav-h) + var(--tabs-h)); max-height: calc(100vh - var(--nav-h) - var(--tabs-h)); padding: 48px 0 24px; }
 .wk-group + .wk-group { margin-top: 18px; }
@@ -500,17 +527,32 @@ html:not(.wk-js) .wk-grid .rail { position: static; max-height: none; }
 @media (max-width: 1024px) {
   .wk-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .wk-grid .rail { max-height: none; padding: 24px 0; border-bottom: 1px solid var(--rule); }
-  .wk-js .wk-menu { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink); transition: transform var(--t-press) var(--ease-out); }
+  .wk-js .wk-menu:not([hidden]) { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink); transition: transform var(--t-press) var(--ease-out); }
   .wk-menu:active { transform: translateY(1px); }
   .wk-menu::after { content: '+'; font: 400 17px/1 var(--mono); }
   .wk-menu[aria-expanded='true']::after { content: '\\2212'; }
-  .wk-js .wk-menu[aria-expanded='false'] + .wk-sides { display: none; }
+  .wk-js .wk-menu[aria-expanded='false'] + :is(.wk-sides, .wk-tocs) { display: none; }
+  .wk-grid > * { grid-column: 1; grid-row: auto; }
+  /* the page's own headings fold under a second button, above the page */
+  .wk-js .wk-tocs { display: block; padding: 0; }
+  .wk-tocs .drift-layer, .wk-toc .k { display: none; }
+  .wk-side a, .wk-toc a { padding-top: 10px; padding-bottom: 10px; }
+  .wk-side a[aria-current='true']::before { top: 16px; }
   .wk-page { padding-top: 32px; }
+  .wk-tabs { gap: 0 24px; }
+  .wk-find input { width: 176px; }
   footer .wrap { padding-left: var(--edge); }
 }
 @media (max-width: 768px) {
   html { scroll-padding-top: 24px; }
   .wk-tabs { position: static; flex-wrap: wrap; gap: 0 24px; }
+  .wk-find { flex: 1 0 100%; padding: 4px 0 14px; }
+  .wk-find input { width: 100%; height: 44px; font-size: 16px; } /* under 16 px a phone zooms the page when the field takes focus */
+  .wk-found { top: calc(100% - 8px); left: 0; width: auto; }
+  /* a figure keeps a width its labels can be read at, and scrolls in its frame like a wide table */
+  .wk-shot { overflow-x: auto; background: linear-gradient(to left, var(--paper) 12px, transparent) right / 24px 100% no-repeat local, linear-gradient(to left, var(--rule), transparent) right / 12px 100% no-repeat; }
+  .wk-shot img { width: 640px; max-width: none; mix-blend-mode: multiply; }
+  .wk-table.wide td.k, .wk-table.wide th:first-child { position: sticky; left: 0; background: var(--paper); box-shadow: 1px 0 0 0 var(--rule); }
   .wk-page h1 { font-size: 34px; line-height: 1.04; }
   .wk-body h2 { margin-top: 56px; font-size: 28px; line-height: 1.1; }
   .wk-body h3 { font-size: 20px; line-height: 1.2; }
@@ -531,7 +573,7 @@ SCRIPT = """<script>
   root.classList.add('wk-js');
   var all = function (selector, within) { return Array.prototype.slice.call((within || document).querySelectorAll(selector)); };
   var pages = all('.wk-page');
-  var menu = document.querySelector('.wk-menu');
+  var menus = all('.wk-menu'), menu = menus[0], contents = menus[1];
   var first = pages[0].id;
   var shown = null;
 
@@ -564,7 +606,8 @@ SCRIPT = """<script>
       if (here) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
     });
     menu.textContent = 'Pages in ' + tab;
-    menu.setAttribute('aria-expanded', 'false');
+    menus.forEach(function (m) { m.setAttribute('aria-expanded', 'false'); });
+    contents.hidden = !document.querySelector('.wk-toc:not([hidden])');
     mark(all('.wk-side a'), document.querySelector('.wk-side a[href="#' + id + '"]'));
     document.title = page.getAttribute('data-title') + ' \\u00b7 Drawmaha wiki';
     // Another page is at its place at once; a heading on this one is scrolled to.
@@ -594,8 +637,98 @@ SCRIPT = """<script>
     mark(links, named || current);
   }
 
-  menu.addEventListener('click', function () {
-    menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+  menus.forEach(function (m) {
+    m.addEventListener('click', function () {
+      m.setAttribute('aria-expanded', String(m.getAttribute('aria-expanded') !== 'true'));
+      spy();
+    });
+  });
+  // A heading picked on a phone folds the list away first, so the jump lands where the heading then is.
+  document.querySelector('.wk-tocs').addEventListener('click', function (e) {
+    if (!e.target.closest('a') || contents.getAttribute('aria-expanded') !== 'true') return;
+    contents.setAttribute('aria-expanded', 'false');
+    if (e.target.closest('a').hash === location.hash) show();
+  });
+
+  // Find a page: every word typed has to be in a page's title, description or tab, or in one of its headings.
+  var field = document.querySelector('.wk-find input'), found = document.querySelector('.wk-found'), picked = -1;
+  var entries = [];
+  pages.forEach(function (p) {
+    var title = p.getAttribute('data-title'), about = p.querySelector('.lede').textContent, tab = p.getAttribute('data-tab');
+    entries.push({ to: p.id, title: title, note: tab + ': ' + about, text: (title + ' ' + about + ' ' + tab).toLowerCase(), rank: 1 });
+    all('h2, h3', p).forEach(function (h) {
+      entries.push({ to: h.id, title: h.textContent, note: 'In ' + title + ', ' + tab, text: (h.textContent + ' ' + title).toLowerCase(), rank: 3 });
+    });
+  });
+
+  // The best eight entries for what is typed: a title that starts with it first, then pages, then headings.
+  function matches(typed) {
+    var words = typed.split(/\\s+/);
+    var score = function (e) { var at = e.title.toLowerCase().indexOf(typed); return e.rank - (at === 0 ? 1 : at > 0 ? 0.5 : 0); };
+    return entries.filter(function (e) { return words.every(function (w) { return e.text.indexOf(w) >= 0; }); })
+      .sort(function (a, b) { return score(a) - score(b); }).slice(0, 8);
+  }
+
+  // Mark one result as the one Enter opens.
+  function pick(i) {
+    var links = all('a', found);
+    picked = links.length ? (i + links.length) % links.length : -1;
+    links.forEach(function (a, k) { a.setAttribute('aria-selected', String(k === picked)); });
+    if (picked < 0) { field.removeAttribute('aria-activedescendant'); return; }
+    field.setAttribute('aria-activedescendant', links[picked].id);
+    var a = links[picked];
+    if (a.offsetTop < found.scrollTop) found.scrollTop = a.offsetTop;
+    else if (a.offsetTop + a.offsetHeight > found.scrollTop + found.clientHeight) found.scrollTop = a.offsetTop + a.offsetHeight - found.clientHeight;
+  }
+
+  // Put the results away.
+  function close() {
+    found.hidden = true;
+    field.setAttribute('aria-expanded', 'false');
+    field.removeAttribute('aria-activedescendant');
+  }
+
+  // List the results under the field as the reader types.
+  function search() {
+    var typed = field.value.trim().toLowerCase();
+    if (!typed) { close(); return; }
+    found.textContent = '';
+    var hits = matches(typed);
+    hits.forEach(function (e, k) {
+      var a = document.createElement('a'), b = document.createElement('b'), note = document.createElement('span');
+      a.href = '#' + e.to; a.id = 'wk-hit-' + k; a.tabIndex = -1; a.setAttribute('role', 'option');
+      b.textContent = e.title;
+      note.textContent = e.note;
+      a.appendChild(b); a.appendChild(note);
+      found.appendChild(a);
+    });
+    if (!hits.length) {
+      var none = document.createElement('p');
+      none.textContent = 'No title or heading matches \u201c' + field.value.trim() + '\u201d. Try one word, such as regret.';
+      found.appendChild(none);
+    }
+    found.hidden = false;
+    field.setAttribute('aria-expanded', 'true');
+    pick(0);
+  }
+
+  field.addEventListener('input', search);
+  field.addEventListener('focus', search);
+  field.addEventListener('blur', close);
+  field.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { close(); return; }
+    if (found.hidden || picked < 0) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); pick(picked + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); pick(picked - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); all('a', found)[picked].click(); }
+  });
+  found.addEventListener('mousedown', function (e) { e.preventDefault(); }); // the field keeps the focus until the click lands
+  found.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (!a) return;
+    if (a.hash === location.hash) show(); // the same address again: go back to it
+    field.value = '';
+    field.blur();
   });
   window.addEventListener('hashchange', show);
   window.addEventListener('scroll', spy, { passive: true });
@@ -654,18 +787,20 @@ def render() -> tuple[str, str, str, str]:
 
     body = f"""<nav class="wk-tabs" aria-label="Wiki sections">
 {tab_links}
+    <div class="wk-find" role="search"><input type="text" role="combobox" placeholder="Find a page" aria-label="Find a page" aria-expanded="false" aria-controls="wk-found" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go"><div class="wk-found" id="wk-found" role="listbox" aria-label="Matching pages" hidden></div></div>
 </nav>
 <div class="wk-grid">
 <button class="wk-menu" type="button" aria-expanded="false" aria-controls="wk-sides"></button>
 <div class="wk-sides" id="wk-sides">
 {chr(10).join(sides)}
 </div>
-<div class="wk-pages">
-{chr(10).join(articles)}
-</div>
-<div class="wk-tocs">
+<button class="wk-menu" type="button" aria-expanded="false" aria-controls="wk-tocs">On this page</button>
+<div class="wk-tocs" id="wk-tocs">
 {chr(10).join(tocs)}
 <span class="drift-layer" aria-hidden="true"></span>
+</div>
+<div class="wk-pages">
+{chr(10).join(articles)}
 </div>
 </div>"""
     return body, CSS, SCRIPT, "docs/wiki/ (nav.json and every page it names)"

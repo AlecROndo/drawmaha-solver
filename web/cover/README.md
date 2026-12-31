@@ -60,6 +60,13 @@ hold the archive to it.
   one faint plane in a clear margin (`.drift-layer`). If it does not load,
   the bar is the same bar without it.
 
+The wiki has two controls of its own, written by `scripts/site/wiki.py`. "Find a
+page", at the right end of the tabs, searches each page's title, description,
+tab and headings (not its body); arrows move, Enter opens, Escape closes, and
+`scripts/site/main_pages_check.mjs` drives it. On a phone the page list and "On
+this page" each fold under a button. Without a script the field is hidden and
+both lists are open.
+
 A chart is drawn twice in the page, 760 px wide and 350 px for a phone, and the
 sheet shows one. The numbers beside a chart are its last checkpoint; a script
 prints another as a reader points at the chart or uses the arrow keys. The draw-in

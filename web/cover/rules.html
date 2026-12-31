@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rules of Drawmaha · Drawmaha Solver</title>
-<meta name="description" content="Drawmaha is a split-pot draw and Omaha hybrid: five cards each, an Omaha board with one draw after the flop, and a pot paid half to the best Omaha hand and half to the best draw hand.">
+<meta name="description" content="How Drawmaha is played: five cards each, a shared board with one draw after the flop, and a pot paid half to the best Omaha hand and half to the best draw hand.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
@@ -16,7 +16,7 @@
 main { padding-bottom: 0; }
 .prose a, .fig-cap a, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
 .prose a:hover, .fig-cap a:hover, .note a:hover { text-decoration-color: var(--accent); }
-code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: max(12px, 0.86em); background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
 /* cards */
 .pc { --w: 46px; } /* the theme's .cardface at the page's size */
 
@@ -26,7 +26,7 @@ footer .wrap { max-width: none; padding: 0 var(--edge); }
 h1 { font-size: 56px; line-height: 1.06; letter-spacing: -0.045em; }
 h1 span { color: var(--faint); }
 h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
-.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; }
+.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; text-wrap: pretty; }
 .eyebrow { margin-bottom: 16px; }
 .sec { padding-top: 96px; }
 .body { max-width: 640px; margin: 16px 0 0; color: var(--ink-2); }
@@ -103,11 +103,11 @@ h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: ba
 .st-cards { display: flex; align-items: center; gap: 4px; height: 41px; margin-bottom: 16px; }
 .st-cards .pc { --w: 30px; }
 .st-cards .to { margin: 0 4px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
-.st-say { margin: 0; max-width: 26ch; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-.reads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.reads p:not(.c-label) { margin: 10px 0 0; max-width: 52ch; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.st-say { margin: 0; max-width: 26ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.reads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.reads p:not(.c-label) { margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 /* three numbers at left, the sizes and the ways on at right */
-.why { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 32px; }
+.why { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 48px; }
 .big { margin: 0; }
 .big + .big { margin-top: 32px; }
 .big b { display: block; font: 600 44px/1 var(--sans); letter-spacing: -0.04em; color: var(--ink); }
@@ -124,6 +124,7 @@ h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: ba
   .two { justify-self: start; }
   .streets { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
   .streets::before { display: none; }
+  .reads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
   .streets, .reads { grid-template-columns: minmax(0, 1fr); }
@@ -159,7 +160,7 @@ h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: ba
   <div>
     <p class="eyebrow">Rules</p>
     <h1>Omaha meets<br><span>five-card draw.</span></h1>
-    <p class="lede">Drawmaha is a split-pot draw and Omaha hybrid, played here heads-up and pot-limit. Each player holds five cards, a board is dealt as in Omaha with one draw after the flop, and at showdown the same five cards are read twice: half the pot to the best Omaha hand, half to the best five-card draw hand.</p>
+    <p class="lede">Drawmaha is a poker game with a split pot, played here by two players. Each holds five private cards, may swap any of them once, and shares five board cards with the other. Half the pot goes to the best Omaha hand, two held cards with three from the board. The other half goes to the best five-card hand held.</p>
     <p class="next"><a class="arrow" href="#streets">One hand, street by street ↓</a></p>
   </div>
   <script>document.documentElement.classList.add('js')</script>
@@ -178,18 +179,20 @@ h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: ba
 <section class="sec" id="streets">
   <p class="eyebrow">The order of one hand</p>
   <h2>Three betting rounds, one draw.</h2>
-  <p class="lede">Pot-limit throughout: a bet is at most the pot. The draw is the street Omaha never has, and it is where the tree grows.</p>
-  <ol class="streets"><li><p class="c-label">1 · no betting</p><h3>Deal</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="A♠"><b>A</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="K♠"><b>K</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-h" role="img" aria-label="7♥"><b>7</b><i aria-hidden="true">♥</i></span><span class="pc cardface su-d" role="img" aria-label="7♦"><b>7</b><i aria-hidden="true">♦</i></span><span class="pc cardface su-c" role="img" aria-label="3♣"><b>3</b><i aria-hidden="true">♣</i></span></div><p class="st-say">Five cards to each player, face down. Both ante: a bomb pot, so there is no betting before the flop.</p></li><li data-bet><p class="c-label">2 · betting round</p><h3>Flop</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="Q♠"><b>Q</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="J♠"><b>J</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-c" role="img" aria-label="7♣"><b>7</b><i aria-hidden="true">♣</i></span></div><p class="st-say">Three cards to the board, face up and shared.</p></li><li><p class="c-label">3 · no betting</p><h3>Draw</h3><div class="st-cards"><span class="gone"><span class="pc cardface su-c" role="img" aria-label="3♣"><b>3</b><i aria-hidden="true">♣</i></span></span><span class="to" role="img" aria-label="thrown for">→</span><span class="pc cardface su-s" role="img" aria-label="10♠"><b>T</b><i aria-hidden="true">♠</i></span></div><p class="st-say">Each player discards none to all five and takes as many back. A player who draws exactly one card gets it dealt face up; keep it, or take the next one face down.</p></li><li data-bet><p class="c-label">4 · betting round</p><h3>Turn</h3><div class="st-cards"><span class="pc cardface su-d" role="img" aria-label="4♦"><b>4</b><i aria-hidden="true">♦</i></span></div><p class="st-say">A fourth card to the board.</p></li><li data-bet><p class="c-label">5 · betting round</p><h3>River</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="9♠"><b>9</b><i aria-hidden="true">♠</i></span></div><p class="st-say">The fifth and last board card.</p></li><li><p class="c-label">the pot splits</p><h3>Showdown</h3><div class="st-cards"></div><p class="st-say">Half the pot to the best Omaha hand, half to the best draw hand. A tie for a half splits that half.</p></li></ol>
+  <p class="lede">The black dots are the betting rounds. The draw, which Omaha does not have, comes after the first of them.</p>
+  <ol class="streets"><li><p class="c-label">1 · no betting</p><h3>Deal</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="A♠"><b>A</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="K♠"><b>K</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-h" role="img" aria-label="7♥"><b>7</b><i aria-hidden="true">♥</i></span><span class="pc cardface su-d" role="img" aria-label="7♦"><b>7</b><i aria-hidden="true">♦</i></span><span class="pc cardface su-c" role="img" aria-label="3♣"><b>3</b><i aria-hidden="true">♣</i></span></div><p class="st-say">Five cards to each player, face down. Both players put in an ante, a forced bet, and nobody bets before the flop: a bomb pot.</p></li><li data-bet><p class="c-label">2 · betting round</p><h3>Flop</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="Q♠"><b>Q</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="J♠"><b>J</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-c" role="img" aria-label="7♣"><b>7</b><i aria-hidden="true">♣</i></span></div><p class="st-say">Three cards to the board, face up and shared.</p></li><li><p class="c-label">3 · no betting</p><h3>Draw</h3><div class="st-cards"><span class="gone"><span class="pc cardface su-c" role="img" aria-label="3♣"><b>3</b><i aria-hidden="true">♣</i></span></span><span class="to" role="img" aria-label="thrown for">→</span><span class="pc cardface su-s" role="img" aria-label="10♠"><b>T</b><i aria-hidden="true">♠</i></span></div><p class="st-say">Each player discards none to all five and takes as many back. A player who draws exactly one card gets it dealt face up; keep it, or take the next one face down.</p></li><li data-bet><p class="c-label">4 · betting round</p><h3>Turn</h3><div class="st-cards"><span class="pc cardface su-d" role="img" aria-label="4♦"><b>4</b><i aria-hidden="true">♦</i></span></div><p class="st-say">A fourth card to the board.</p></li><li data-bet><p class="c-label">5 · betting round</p><h3>River</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="9♠"><b>9</b><i aria-hidden="true">♠</i></span></div><p class="st-say">The fifth and last board card.</p></li><li><p class="c-label">6 · the pot splits</p><h3>Showdown</h3><div class="st-cards"><span class="pc cardface su-d" role="img" aria-label="9♦"><b>9</b><i aria-hidden="true">♦</i></span><span class="pc cardface su-h" role="img" aria-label="8♥"><b>8</b><i aria-hidden="true">♥</i></span><span class="pc cardface su-s" role="img" aria-label="7♠"><b>7</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-c" role="img" aria-label="6♣"><b>6</b><i aria-hidden="true">♣</i></span><span class="pc cardface su-d" role="img" aria-label="5♦"><b>5</b><i aria-hidden="true">♦</i></span></div><p class="st-say">The other player shows a straight. It wins the draw half and your straight flush wins the Omaha half, so each takes half the pot. A tie for a half splits that half.</p></li></ol>
   <div class="reads">
+    <div><p class="c-label">Betting</p><p>In turn, each player checks, bets, calls, raises or folds. A bet is at most the size of the pot. If one player folds, the other takes the whole pot.</p></div>
     <div><p class="c-label">Omaha half</p><p>Exactly two from the hand and exactly three from the board. The A♠ cannot join: only two held cards may play.</p></div>
     <div><p class="c-label">Draw half</p><p>The five held cards as they stand after the draw, no board. Against 9♦ 8♥ 7♠ 6♣ 5♦, a nine-high straight, this half is lost.</p></div>
-    <div><p class="c-label">Both at once</p><p>Every bet in the hand was made with both readings in mind. A holding right for one half and wrong for the other is the ordinary case.</p></div>
+    <div><p class="c-label">Which hand wins</p><p>Both halves use the usual poker order, best first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card. On a card, T is the ten.</p></div>
   </div>
 </section>
 
 <section class="sec" id="size">
   <p class="eyebrow">Why it is unsolved</p>
   <h2>Two rankings and a draw.</h2>
+  <p class="lede">Every bet in the hand was made with both readings in mind. A holding right for one half and wrong for the other is the ordinary case.</p>
   <div class="why">
     <div>
       <p class="big"><b>2,598,960</b><span>five-card holdings a player can be dealt, against 1,326 in hold'em and 270,725 in Omaha</span></p>

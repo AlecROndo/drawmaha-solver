@@ -555,7 +555,7 @@ BASE_CSS = """
 main { padding-bottom: 0; }
 .prose a, .fig-cap a, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
 .prose a:hover, .fig-cap a:hover, .note a:hover { text-decoration-color: var(--accent); }
-code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: max(12px, 0.86em); background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
 /* cards */
 .pc { --w: 46px; } /* the theme's .cardface at the page's size */
 """
@@ -570,7 +570,7 @@ footer .wrap { max-width: none; padding: 0 var(--edge); }
 h1 { font-size: 56px; line-height: 1.06; letter-spacing: -0.045em; }
 h1 span { color: var(--faint); }
 h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
-.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; }
+.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; text-wrap: pretty; }
 .eyebrow { margin-bottom: 16px; }
 .sec { padding-top: 96px; }
 .body { max-width: 640px; margin: 16px 0 0; color: var(--ink-2); }
@@ -712,15 +712,15 @@ def rules() -> str:
     # one hand, the same at every station: (name, label, a betting round?, cards, what happens)
     stations = [
         ("Deal", "1 · no betting", False, cards("A♠ K♠ 7♥ 7♦ 3♣"),
-         "Five cards to each player, face down. Both ante: a bomb pot, so there is no betting before the flop."),
+         "Five cards to each player, face down. Both players put in an ante, a forced bet, and nobody bets before the flop: a bomb pot."),
         ("Flop", "2 · betting round", True, cards("Q♠ J♠ 7♣"), "Three cards to the board, face up and shared."),
         ("Draw", "3 · no betting", False,
          f'<span class="gone">{cards("3♣")}</span><span class="to" role="img" aria-label="thrown for">→</span>{cards("10♠")}',
          "Each player discards none to all five and takes as many back. A player who draws exactly one card gets it dealt face up; keep it, or take the next one face down."),
         ("Turn", "4 · betting round", True, cards("4♦"), "A fourth card to the board."),
         ("River", "5 · betting round", True, cards("9♠"), "The fifth and last board card."),
-        ("Showdown", "the pot splits", False, "",
-         "Half the pot to the best Omaha hand, half to the best draw hand. A tie for a half splits that half."),
+        ("Showdown", "6 · the pot splits", False, cards("9♦ 8♥ 7♠ 6♣ 5♦"),
+         "The other player shows a straight. It wins the draw half and your straight flush wins the Omaha half, so each takes half the pot. A tie for a half splits that half."),
     ]
     streets = "".join(
         f'<li{" data-bet" if bet else ""}><p class="c-label">{label}</p><h3>{name}</h3>'
@@ -737,7 +737,7 @@ def rules() -> str:
   <div>
     <p class="eyebrow">Rules</p>
     <h1>Omaha meets<br><span>five-card draw.</span></h1>
-    <p class="lede">Drawmaha is a split-pot draw and Omaha hybrid, played here heads-up and pot-limit. Each player holds five cards, a board is dealt as in Omaha with one draw after the flop, and at showdown the same five cards are read twice: half the pot to the best Omaha hand, half to the best five-card draw hand.</p>
+    <p class="lede">Drawmaha is a poker game with a split pot, played here by two players. Each holds five private cards, may swap any of them once, and shares five board cards with the other. Half the pot goes to the best Omaha hand, two held cards with three from the board. The other half goes to the best five-card hand held.</p>
     <p class="next"><a class="arrow" href="#streets">One hand, street by street ↓</a></p>
   </div>
   {hold}
@@ -756,18 +756,20 @@ def rules() -> str:
 <section class="sec" id="streets">
   <p class="eyebrow">The order of one hand</p>
   <h2>Three betting rounds, one draw.</h2>
-  <p class="lede">Pot-limit throughout: a bet is at most the pot. The draw is the street Omaha never has, and it is where the tree grows.</p>
+  <p class="lede">The black dots are the betting rounds. The draw, which Omaha does not have, comes after the first of them.</p>
   <ol class="streets">{streets}</ol>
   <div class="reads">
+    <div><p class="c-label">Betting</p><p>In turn, each player checks, bets, calls, raises or folds. A bet is at most the size of the pot. If one player folds, the other takes the whole pot.</p></div>
     <div><p class="c-label">Omaha half</p><p>Exactly two from the hand and exactly three from the board. The A♠ cannot join: only two held cards may play.</p></div>
     <div><p class="c-label">Draw half</p><p>The five held cards as they stand after the draw, no board. Against 9♦ 8♥ 7♠ 6♣ 5♦, a nine-high straight, this half is lost.</p></div>
-    <div><p class="c-label">Both at once</p><p>Every bet in the hand was made with both readings in mind. A holding right for one half and wrong for the other is the ordinary case.</p></div>
+    <div><p class="c-label">Which hand wins</p><p>Both halves use the usual poker order, best first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card. On a card, T is the ten.</p></div>
   </div>
 </section>
 
 <section class="sec" id="size">
   <p class="eyebrow">Why it is unsolved</p>
   <h2>Two rankings and a draw.</h2>
+  <p class="lede">Every bet in the hand was made with both readings in mind. A holding right for one half and wrong for the other is the ordinary case.</p>
   <div class="why">
     <div>
       <p class="big"><b>{holdings:,}</b><span>five-card holdings a player can be dealt, against {holdem:,} in hold'em and {omaha:,} in Omaha</span></p>
@@ -809,11 +811,11 @@ def rules() -> str:
 .st-cards { display: flex; align-items: center; gap: 4px; height: 41px; margin-bottom: 16px; }
 .st-cards .pc { --w: 30px; }
 .st-cards .to { margin: 0 4px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
-.st-say { margin: 0; max-width: 26ch; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-.reads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.reads p:not(.c-label) { margin: 10px 0 0; max-width: 52ch; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.st-say { margin: 0; max-width: 26ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.reads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.reads p:not(.c-label) { margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 /* three numbers at left, the sizes and the ways on at right */
-.why { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 32px; }
+.why { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 48px; }
 .big { margin: 0; }
 .big + .big { margin-top: 32px; }
 .big b { display: block; font: 600 44px/1 var(--sans); letter-spacing: -0.04em; color: var(--ink); }
@@ -830,6 +832,7 @@ def rules() -> str:
   .two { justify-self: start; }
   .streets { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
   .streets::before { display: none; }
+  .reads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
   .streets, .reads { grid-template-columns: minmax(0, 1fr); }
@@ -842,7 +845,7 @@ def rules() -> str:
 """
     return page(
         title="Rules of Drawmaha · Drawmaha Solver",
-        description="Drawmaha is a split-pot draw and Omaha hybrid: five cards each, an Omaha board with one draw after the flop, and a pot paid half to the best Omaha hand and half to the best draw hand.",
+        description="How Drawmaha is played: five cards each, a shared board with one draw after the flop, and a pot paid half to the best Omaha hand and half to the best draw hand.",
         here="rules",
         css=css,
         body=body,
@@ -1031,7 +1034,7 @@ def benchmarks() -> str:
             figrow(
                 rps_chart,
                 facts("Chips a round", [("Exploitable for", rps["grade"]), ("Against 50% rock", f"+{rps['earned']}"), ("Its best response", f"+{rps['best']}")]),
-                f"<p><b>After {rps['iterations']} rounds the average throws each a third of the time.</b> Against a 50%-rock opponent the same ledger settles on pure paper.</p>",
+                f"<p><b>After {rps['iterations']} rounds the average throws each a third of the time.</b> Against a 50%-rock opponent the same ledger settles on pure paper. These are the graded run's numbers; the live page deals its own rounds and prints its own.</p>",
                 live(0),
             ),
         ),
@@ -1095,14 +1098,15 @@ def benchmarks() -> str:
 <div class="head">
   <div>
     <h1>Benchmarks</h1>
-    <p class="lede">Four games with known answers. Each solver is graded by exploitability: the chips per hand a best response wins against its average strategy. Zero is a Nash equilibrium. Each game was solved and graded before the next was started.</p>
+    <p class="lede">Four games with known answers. Each solver is graded by exploitability: the chips per hand a perfect opponent would win from it. Lower is better, and at zero, a Nash equilibrium, there is nothing to win.</p>
+    <p class="scale">For scale, a player who acts at random in mini-drawmaha loses {UNIFORM:.2f} chips a hand to that opponent. The best solver of that game loses {g3(LCFR[-1][1])}. The ante is one chip.</p>
   </div>
   <div class="head-fig">
     {hold}
     <div class="fig planes" data-figure="four-planes" role="group" aria-label="Four games as four planes of growing size, each with its measured exploitability" data-rows="#grades">
       <ol data-part="games">{planes}</ol>
     </div>
-    <p class="mono">One grid square per power of ten in information sets. Exploitability in chips per hand, lower is better ↓</p>
+    <p class="mono">The large number is exploitability in chips per hand, lower is better ↓<br>Information set: one decision as its player sees it. One grid square per power of ten.</p>
   </div>
 </div>
 <section id="games">{results_table()}</section>
@@ -1122,6 +1126,7 @@ def benchmarks() -> str:
 .head { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 48px; align-items: start; }
 .head-fig { display: grid; justify-items: end; gap: 12px; }
 .head-fig > .mono { text-align: right; }
+.scale { max-width: 46ch; margin: 16px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-3); }
 .planes { width: min(652px, 100%); }
 .js .planes:not([data-live]) { aspect-ratio: 652 / 470; }
 .planes ol { margin: 0; padding: 0; list-style: none; }
@@ -1184,7 +1189,7 @@ def benchmarks() -> str:
   .games .grade { order: 1; }
   .games td[data-h] { order: 2; }
   .games td[data-h]::before { content: attr(data-h) ' '; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
-  .checks th { font-size: 11px; letter-spacing: 0; padding-right: 8px; }
+  .checks th { letter-spacing: 0; padding-right: 8px; vertical-align: bottom; }
   .checks td { font-size: 12px; padding-right: 8px; }
 }
 """
@@ -1204,7 +1209,7 @@ def benchmarks() -> str:
 def releases_page() -> str:
     """The Releases page: one row a frozen strategy, its files and its command behind the row's own disclosure."""
     found = releases()
-    worst = max(r["grade"] for r in found)
+    worst, best = max(r["grade"] for r in found), min(found, key=lambda r: r["grade"])
     rows = []
     for r in found:
         shipped = "".join(f'<a href="{href}">{esc(label)} →</a>' for href, label in r["shipped"]) or "<span>no page; published only</span>"
@@ -1224,12 +1229,12 @@ def releases_page() -> str:
 <div class="head">
   <span class="drift-layer" aria-hidden="true"></span>
   <h1>Releases</h1>
-  <p class="lede">Every released strategy, graded. Each release is a frozen strategy published as a GitHub release asset and fetched by its SHA-256. Its grade is the exact best response's verdict, read from the committed file the catalogue names.</p>
+  <p class="lede">Every strategy the solver has released, frozen so that anyone can check it. The grade is exploitability: the chips per hand a perfect opponent would win from it, so a shorter bar is better. The best so far is <a href="#{best["name"]}">{best["name"]}</a>, at {g3(best["grade"])}.</p>
 </div>
 <div class="rel-heads" aria-hidden="true"><span>Release</span><span>Published</span><span>Exploitability, lower is better ↓</span><span>Shipped to</span></div>
 {"".join(rows)}
 <div class="after">
-  <p>The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
+  <p>Each release is a GitHub release asset, fetched by its SHA-256. The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
   <p class="prose">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/mini-drawmaha#ch-07">the write-up</a> traces the gap to Π's fit.</p>
 </div>
 """
@@ -1252,7 +1257,10 @@ def releases_page() -> str:
 .score small { font-size: 13px; color: var(--ink-3); }
 .track { grid-column: 1 / -1; height: 3px; background: var(--paper-2); }
 .track i { display: block; height: 100%; background: var(--ink); }
-.ships a { display: block; width: max-content; color: var(--accent); text-decoration: none; }
+.head .lede a { color: var(--accent); text-underline-offset: 3px; }
+.ships { margin: -4px 0; }
+.ships :is(a, span) { display: block; padding: 4px 0; }
+.ships a { width: max-content; color: var(--accent); text-decoration: none; }
 .ships a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ships span { color: var(--ink-3); }
 .more-file { grid-column: 1 / -1; }
