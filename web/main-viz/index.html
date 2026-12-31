@@ -43,8 +43,8 @@
 
     <section class="cap cap-hero">
       <p class="eyebrow">Demonstration · mini-drawmaha</p>
-      <h1>A network learns<br><span>what the table knows.</span></h1>
-      <p class="when-on">Cards go in at the top. Bet or check comes out at the bottom. This small network has just trained in your browser on a solved 15-card poker game.</p>
+      <h1>A network learns<br><span>when to bet.</span></h1>
+      <p class="when-on">Cards go in at the top. Bet or check comes out at the bottom. This small network <span class="while-training">is now training</span><span class="once-trained">has just trained</span> in your browser on a solved 15-card poker game.</p>
       <p class="hint when-on">Scroll to rewind, then watch it learn ↓</p>
       <p class="when-off">A small demonstration network normally trains here, in the browser, on a solved 15-card poker game. It could not start in this one.</p>
     </section>
@@ -61,15 +61,18 @@
     <section class="cap">
       <p class="eyebrow">Learning</p>
       <h2>Scattered dots become paths.</h2>
-      <p>As the weights settle, the same cards take the same few routes, and fewer corrections come back.</p>
+      <p>As the weights settle, the same cards take the same few routes. A clear path is not yet a right answer.</p>
+      <p class="live" id="live"></p>
+    </section>
+    <section class="cap">
+      <p class="eyebrow">Trained</p>
+      <h2>One clear answer, near the table's.</h2>
+      <p class="when-on">That was a 2,522-weight demonstration, not the lab's network or its method. The real strategies come next.</p>
     </section>
     <section class="cap cap-real">
-      <p class="eyebrow when-on">Trained</p>
-      <h2 class="when-on">One clear answer, near the table's.</h2>
-      <p class="eyebrow when-off">Mini-drawmaha</p>
-      <h2 class="when-off">Three strategies, each with a grade.</h2>
-      <p class="when-on">That was a 2,522-weight demonstration, not the lab's network or its method. These are the three real strategies, each graded against a perfect opponent.</p>
-      <p class="when-off">The solver ships three real strategies, each graded against a perfect opponent.</p>
+      <p class="eyebrow">The real solver · mini-drawmaha</p>
+      <h2>Three strategies, each with a grade.</h2>
+      <p>The solver ships three real strategies, each graded against a perfect opponent.</p>
       <noscript><p>Their grades are read by script, and so is the solver. The rules, the benchmarks and the wiki read without it.</p></noscript>
       <ol class="grades" id="grades" aria-label="Exploitability of the three shipped strategies, chips per hand, lower is better"></ol>
       <p class="axis">Exploitability: chips per hand a perfect opponent wins. Lower is better ↓</p>

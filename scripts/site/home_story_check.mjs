@@ -5,9 +5,9 @@
  *     uv run python scripts/site/serve_site.py   # http://localhost:4321
  *     node scripts/site/home_story_check.mjs     # in a second terminal, about 70 s
  *
- * The page (`web/main-viz/index.html`, `src/home.ts`, `src/motion/`) tells five steps as the reader scrolls. This fails if
+ * The page (`web/main-viz/index.html`, `src/home.ts`, `src/motion/`) tells six steps as the reader scrolls. This fails if
  *
- * - two captions are ever on screen together, a step's caption is not whole at its middle, or the figure's
+ * - the caption column is ever empty or two captions touch, a step's caption is not whole at its middle, or the figure's
  *   training step moves while the scroll is inside a step's rest;
  * - Tab from the top never reaches "Open the research", or reaching it leaves it out of sight;
  * - reduced motion switched on while the page is open leaves the figure moving, stops the scroll from setting its
@@ -27,18 +27,19 @@ function scrollToInPage(p) {
   scrollTo(0, track.offsetTop + (track.offsetHeight - innerHeight) * p)
 }
 
-/** Runs in the page. `ms`: how long one steady scroll from top to bottom takes. Returns the most captions seen at once and the longest run of frames with none. */
+/** Runs in the page. `ms`: how long one steady scroll from top to bottom takes. Returns the faintest the clearest caption ever was, and how many frames had two visible captions overlapping. */
 function sweepInPage(ms) {
   return new Promise((resolve) => {
     const track = document.querySelector('#track'), caps = [...document.querySelectorAll('.cap')], span = track.offsetHeight - innerHeight
     const start = performance.now()
-    let most = 0, empty = 0, emptiest = 0, frames = 0
+    let faintest = 1, touching = 0, frames = 0
     const step = (now) => {
       const f = Math.min(1, (now - start) / ms)
       scrollTo(0, span * f)
-      const seen = caps.filter((c) => Number(getComputedStyle(c).opacity) > 0.02).length
-      most = Math.max(most, seen); empty = seen ? 0 : empty + 1; emptiest = Math.max(emptiest, empty); frames += 1
-      if (f < 1) requestAnimationFrame(step); else resolve({ most, emptiest, frames })
+      const seen = caps.map((c) => ({ o: Number(getComputedStyle(c).opacity), r: c.getBoundingClientRect() })).filter((c) => c.o > 0.02)
+      faintest = Math.min(faintest, Math.max(0, ...seen.map((c) => c.o))); frames += 1
+      if (seen.some((a, i) => seen.some((b, j) => j > i && a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom))) touching += 1
+      if (f < 1) requestAnimationFrame(step); else resolve({ faintest, touching, frames })
     }
     requestAnimationFrame(step)
   })
@@ -95,12 +96,12 @@ try {
   let page = await open()
   {
     const failures = []
-    for (let k = 0; k <= 4; k++) {
+    for (let k = 0; k <= 5; k++) {
       const steps = []
       for (const d of [-0.15, 0, 0.15]) {
-        if (k + d < 0 || k + d > 4) continue
-        await inPage(send, page, scrollToInPage, (k + d) / 4)
-        await sleep(2000) // the figure follows the scroll on a soft spring: let it arrive
+        if (k + d < 0 || k + d > 5) continue
+        await inPage(send, page, scrollToInPage, (k + d) / 5)
+        await sleep(2000) // the story plays to the step the scroll chose: let it arrive
         const now = await look(page)
         steps.push(now.step)
         if (d === 0 && !(now.caps[k] > 0.99 && now.caps.every((o, i) => i === k || o < 0.01))) failures.push(`at the middle of step ${k} the captions' opacities are ${now.caps.map((o) => o.toFixed(2)).join(' ')}`)
@@ -108,9 +109,9 @@ try {
       if (new Set(steps).size !== 1) failures.push(`inside step ${k}'s rest the figure's training step moved: ${steps.join(', ')}`)
     }
     const sweep = await inPage(send, page, sweepInPage, 9000)
-    if (sweep.most !== 1) failures.push(`${sweep.most} captions were on screen together during a steady scroll`)
-    if (sweep.emptiest > sweep.frames * 0.04) failures.push(`the caption column stood empty for ${sweep.emptiest} of ${sweep.frames} frames in a row`)
-    report('five steps, one caption at a time, a rest in each', failures)
+    if (!(sweep.faintest > 0.55)) failures.push(`during a steady scroll the clearest caption fell to ${sweep.faintest.toFixed(2)} opacity`)
+    if (sweep.touching) failures.push(`two captions overlapped in ${sweep.touching} of ${sweep.frames} frames`)
+    report('six steps, always a caption to read, a rest in each', failures)
   }
 
   // ---- the keyboard ----
@@ -127,7 +128,7 @@ try {
     await sleep(1500)
     now = await look(page)
     if (now.focus !== 'Open the research') failures.push(`${presses} presses of Tab from the top never reached "Open the research" (focus is on "${now.focus}")`)
-    else if (!(now.caps[4] > 0.99) || !now.focusInView) failures.push(`"Open the research" has the focus but cannot be seen (its caption's opacity is ${now.caps[4]?.toFixed(2)}, in view: ${now.focusInView})`)
+    else if (!(now.caps[5] > 0.99) || !now.focusInView) failures.push(`"Open the research" has the focus but cannot be seen (its caption's opacity is ${now.caps[5]?.toFixed(2)}, in view: ${now.focusInView})`)
     report('Tab reaches "Open the research" and brings its step into view', failures)
   }
 
@@ -143,7 +144,7 @@ try {
     await sleep(600)
     const c = await look(page); await sleep(700); const d = await look(page)
     if (d.clock !== c.clock) failures.push(`with reduced motion switched on the figure kept moving (${(d.clock - c.clock).toFixed(2)} s of its clock in 0.7 s)`)
-    await inPage(send, page, scrollToInPage, 0.25)
+    await inPage(send, page, scrollToInPage, 0.2)
     await sleep(600)
     const e = await look(page)
     if (e.step !== 0 || !(e.caps[1] > 0.99)) failures.push(`under reduced motion the scroll no longer sets the moment (step ${e.step} and caption opacities ${e.caps.map((o) => o.toFixed(2)).join(' ')} at step 0's place)`)

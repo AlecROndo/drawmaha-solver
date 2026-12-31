@@ -82,9 +82,13 @@ measured and what is drawing:
 - One even speed, no jumps, one fixed projection. To change the feel, change
   the named constants at the top of `figure.ts`.
 
-The scroll tells five steps (`story.ts`): the trained network, step 0, the
-gradient, learning, trained. Each has a rest in its middle where only the
-flow moves, and one caption, gone before the next arrives. What a step shows
+The scroll tells six steps (`story.ts`): the trained network, step 0, the
+gradient, learning, trained, and the real strategies' grades. Each has a rest
+in its middle where only the flow moves, and one caption. The scroll chooses
+the step and the story plays there in about a second (`stepFor`, `FOLLOW`), so
+it never stops between two. Between rests the
+old caption leaves as the next follows it in, a whole caption apart: there is
+always one to read and two never touch. What a step shows
 of the network is emphasis and is drawing, never a change to a route, a count
 or the printed answer:
 
@@ -92,8 +96,9 @@ or the printed answer:
   route), and no correction before the gradient step;
 - at the gradient step the falling grains are dimmed so the blue ones, and
   the blue hairlines they travel, are what is seen;
-- at the last step a strand carrying under a tenth of the grains is quietened,
-  so the few that carry the answer stand alone.
+- once trained, a strand carrying under a tenth of the grains is quietened,
+  so the few that carry the answer stand alone;
+- at the grades the whole drawing fades back, since they are not its grades.
 
 The figure at the head of `/research` (`src/research/head.ts`) borrows this
 one's grains: the same sizes, one even speed in px, a soft spread to either
@@ -110,8 +115,8 @@ root:
   old and new deep links, a phone's width.
 - `node scripts/site/home_landing_check.mjs` counts what lands in the figure
   against the number it prints.
-- `node scripts/site/home_story_check.mjs` scrolls the homepage's five steps
-  (one caption at a time, a rest in each), tabs to "Open the research",
+- `node scripts/site/home_story_check.mjs` scrolls the homepage's six steps
+  (always a caption to read, a rest in each), tabs to "Open the research",
   switches reduced motion on and off, and loads the page with the strategy
   files blocked, with no Worker, with a Worker that crashes and with no
   script.

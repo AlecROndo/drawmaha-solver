@@ -128,11 +128,11 @@ try {
     const leans = side === 'bet' ? printed >= 0.9 : printed <= 0.1
     report(name, seen, true, leans ? [] : [`the hand should ${side} and the figure prints bet ${Math.round(printed * 100)}%`])
   }
-  // step 0 rests at a quarter of the story and the trained network at its end (`web/main-viz/src/motion/story.ts`)
-  await inPage(send, sessionId, scrollInPage, 0.25, 0.25, 0)
+  // step 0 rests a fifth of the way through the story and the trained network from four fifths on (`web/main-viz/src/motion/story.ts`)
+  await inPage(send, sessionId, scrollInPage, 0.2, 0.2, 0)
   await sleep(5000)
   // scrolled for the whole watch, so no hand is dealt meanwhile
-  await inPage(send, sessionId, scrollInPage, 0.25, 1, 6.8)
+  await inPage(send, sessionId, scrollInPage, 0.2, 0.8, 6.8)
   report('step 0 to trained by scroll', await inPage(send, sessionId, watchInPage, 7), false)
 } finally {
   await browser.close()

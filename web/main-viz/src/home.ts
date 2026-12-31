@@ -2,33 +2,61 @@
 import { strategyMenu } from './core'
 import { createGradientFigure } from './motion/figure'
 import { pageLinks } from './motion/micro'
-import { REST, captionAt } from './motion/story'
+import { BACK, captionAt } from './motion/story'
 
 const host = document.querySelector<HTMLElement>('#host')!
 const track = document.querySelector<HTMLElement>('#track')!
 const caps = [...document.querySelectorAll<HTMLElement>('.cap')]
 /** the closing line under the last caption */
 const foot = document.querySelector<HTMLElement>('.foot')!
-/** px a caption drifts as it leaves or arrives: enough to read as movement, little enough that the eye stays on the words */
-const DRIFT = 44
-/** On a narrow screen the texts sit above the figure, not beside it, so they change almost in place. */
+/** the learning step's line about the hand on screen */
+const live = document.querySelector<HTMLElement>('#live')!
+/** px of clear paper between the caption that is leaving and the one that follows it up */
+const APART = 56
+/** On a narrow screen the texts sit above the figure, not beside it, so they pass sideways and never cross it. */
 const narrow = matchMedia('(max-width: 900px)')
+/** px from each caption to the one after it; the last has none after it */
+let ways: number[] = []
+/** the scroll position the captions were last placed for */
+let shown = 0
+
+/**
+ * In: nothing. Out: nothing; `ways` holds how far apart each caption and the next must travel: the height of the
+ * one above plus `APART`, or on a narrow screen one screen's width. Measured again on every resize and once the
+ * fonts are in, because a caption that wraps to one more line would otherwise run into the next.
+ */
+function measure(): void {
+  ways = caps.slice(0, -1).map((cap, k) => narrow.matches ? innerWidth : cap.offsetTop + cap.offsetHeight - caps[k + 1].offsetTop + APART)
+}
 
 /**
  * In: the smoothed scroll position, 0 to 1. Out: nothing; each caption is placed and faded for it.
- * One caption belongs to each step and only one is ever on screen (`captionAt`): it rests whole in the middle of
- * its step, drifts up and fades as the figure begins to change, and the next rises into the same place.
+ * One caption belongs to each step (`captionAt`): it rests whole in the middle of its step, then travels up and
+ * fades while the next one follows it into the same place, so there is always one to read.
  * The last one stays, and the closing line fades in under it.
  */
 function placeCaptions(p: number): void {
+  shown = p
   caps.forEach((cap, k) => {
     const { seen, shift } = captionAt(p, k, caps.length)
+    const far = shift * (ways[shift > 0 ? k - 1 : k] ?? 0)
     cap.style.opacity = seen.toFixed(3)
-    cap.style.transform = `translate3d(0, ${(shift * (narrow.matches ? 14 : DRIFT)).toFixed(2)}px, 0)`
+    cap.style.transform = narrow.matches ? `translate3d(${far.toFixed(2)}px, 0, 0)` : `translate3d(0, ${far.toFixed(2)}px, 0)`
     // a faded caption stays in the page for the keyboard and for screen readers; it only stops taking the pointer
     cap.style.pointerEvents = seen < 0.5 ? 'none' : 'auto'
   })
   foot.style.opacity = captionAt(p, caps.length - 1, caps.length).seen.toFixed(3)
+}
+
+/**
+ * In: the network's bet frequency and the table's for the hand on screen, in whole percent. Out: nothing; the
+ * learning step's last line says how far apart they are and whether the network leans the right way, so a
+ * confident wrong answer is never left standing as if it were right.
+ */
+function sayAnswer(bet: number, table: number): void {
+  const gap = Math.abs(bet - table), points = `${gap} point${gap === 1 ? '' : 's'}`
+  const right = (bet >= 50) === (table >= 50)
+  live.textContent = right ? `On this hand it leans the right way, ${points} from the table.` : `On this hand it is still wrong, ${points} from the table.`
 }
 
 /**
@@ -38,7 +66,7 @@ function placeCaptions(p: number): void {
  */
 function bringStep(step: number): void {
   const span = track.offsetHeight - innerHeight, last = caps.length - 1
-  if (span <= 0 || Math.abs((scrollY - track.offsetTop) / span * last - step) <= REST) return
+  if (span <= 0 || Math.abs((scrollY - track.offsetTop) / span * last - step) < BACK) return
   scrollTo(0, track.offsetTop + span * step / last)
 }
 
@@ -57,10 +85,16 @@ const figure = createGradientFigure(host, {
   frame: document.querySelector<HTMLElement>('#frame')!,
   onStage: (stage) => { host.dataset.stage = String(stage) },
   onScroll: placeCaptions,
+  onTrained: () => host.classList.add('trained'),
+  onAnswer: sayAnswer,
   onError: withoutFigure,
 })
+/** Measures the captions again and puts them back where the scroll has them: after a resize, or a font arriving. */
+const replace = (): void => { if (document.documentElement.classList.contains('no-figure')) return; measure(); placeCaptions(shown) }
 figure.bindScroll(track)
-placeCaptions(0)
+replace()
+addEventListener('resize', replace)
+void document.fonts.ready.then(replace)
 caps.forEach((cap, k) => cap.addEventListener('focusin', () => { if (!document.documentElement.classList.contains('no-figure')) bringStep(k) }))
 pageLinks()
 
