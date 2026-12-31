@@ -15,6 +15,9 @@ test('a web page, an empty 404 and a dead port all say that no solver answered, 
   const absent = /No solver answered.*uv run kuhn-exploit-server/
   answer('<!DOCTYPE html>', 501)
   await expect(askLocalSolver('kuhn-exploit-server', {})).rejects.toThrow(absent)
+  // what Vite's proxy answers under `npm run dev` when nothing listens on the solver's port
+  answer('', 502)
+  await expect(askLocalSolver('kuhn-exploit-server', {})).rejects.toThrow(absent)
   answer('', 404)
   await expect(askLocalSolver('kuhn-exploit-server', {})).rejects.toThrow(absent)
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))

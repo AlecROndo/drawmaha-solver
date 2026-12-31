@@ -74,6 +74,8 @@ export function verdictLines(text: string): { verdict: string; lines: string[] }
 /**
  * In: a hand at your decision. Out: how the roll chooses there, "low rolls bet,
  * high rolls check": the mix is laid over 0 to 99 in `AGGRESSION` order.
+ * Every decision has at least two actions. A throw is named without its card, because which card depends on the mix;
+ * `n` is a throw of nothing, standing pat, and keeps its own word.
  */
 export function rollWords(h: Hand): string {
   const { legal } = spotOf(h)

@@ -49,8 +49,7 @@ const smooth = (t: number): number => t * t * (3 - 2 * t)
 export function storyAt(p: number): Scene {
   const u = clamp(p) * (STEPS.length - 1), k = Math.min(STEPS.length - 2, Math.floor(u))
   const t = smooth(clamp((u - k - REST) / (1 - 2 * REST))), a = STEPS[k], b = STEPS[k + 1]
-  const mix = (key: keyof Scene): number => a[key] + (b[key] - a[key]) * t
-  return { learned: mix('learned'), back: mix('back'), hush: mix('hush'), firm: mix('firm'), aside: mix('aside') }
+  return Object.fromEntries(SCENE_KEYS.map((key) => [key, a[key] + (b[key] - a[key]) * t])) as unknown as Scene
 }
 
 /**
