@@ -7,7 +7,7 @@ import { logScale } from './scales'
 /**
  * The whole write-up in one frame, beside its title: the table under LCFR
  * falling to the end, the rules that discard negative regret stopping four
- * times higher, vanilla faint between them, and Deep CFR starting a tenth as
+ * times higher, vanilla dotted between them, and Deep CFR starting a tenth as
  * exploitable and going flat. A still chart: the readouts are in Figures 2
  * and 9.
  */
@@ -30,7 +30,7 @@ export function LeadChart() {
       {(w) => {
         const named: Omit<End, 'y'>[] = [
           { name: 'CFR+ · DCFR', value: at('cfrplus').toFixed(0), ink: 'control' },
-          { name: 'vanilla', value: at('vanilla').toFixed(1), ink: 'control' },
+          { name: 'vanilla', value: at('vanilla').toFixed(1), ink: RULE_INK.vanilla },
           { name: 'Deep CFR', value: last(net).toFixed(1), ink: OBJ_INK.exact },
           { name: 'Table, LCFR', value: at('lcfr').toFixed(1), ink: RULE_INK.lcfr },
         ]
@@ -46,7 +46,7 @@ export function LeadChart() {
               {rules
                 .filter((r) => r.rule !== 'lcfr')
                 .map((r) => (
-                  <Line key={r.rule} ink={r.rule === 'vanilla' ? 'faint' : RULE_INK[r.rule]} pts={px(r.pts)} rings={false} />
+                  <Line key={r.rule} ink={RULE_INK[r.rule]} pts={px(r.pts)} rings={false} />
                 ))}
               <Line ink={RULE_INK.lcfr} pts={px(rules.find((r) => r.rule === 'lcfr')!.pts)} rings={false} />
               <Line ink={OBJ_INK.exact} pts={px(net)} />

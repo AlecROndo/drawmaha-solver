@@ -274,13 +274,13 @@ export function Chapters() {
           </Figure>
         </Chapter>
 
-        <Chapter id="ch-04" title={<>The answer: exploitable by {FROZEN.exploitability.toFixed(4)} at {M(hands)} hands</>}>
+        <Chapter id="ch-04" title={<>The answer: exploitable for {p100(FROZEN.exploitability)} per 100 hands</>}>
           <p>
-            The winner is frozen as the tabular solution: {FROZEN_FLOATS.toLocaleString()} float32 probabilities,{' '}
+            The winner, LCFR at {M(hands)} hands per seat, is frozen as the tabular solution: {FROZEN_FLOATS.toLocaleString()} float32 probabilities,{' '}
             {FROZEN_MB} MB compressed, published as a release asset and checked against a pinned SHA-256 on load. The
             round-2 rows the sampler's own play rarely reaches collected few or no samples and play uniform in the frozen
-            file; this chapter's reach figure measures them. Graded, BR₀ is {FROZEN.br0.toFixed(4)} and BR₁ is +
-            {FROZEN.br1.toFixed(4)}. A perfect P0 still loses, because P1 acts last in both rounds and at the draw, and the
+            file; this chapter's reach figure measures them. In chips per hand, a perfect P0
+            wins BR₀ = −{Math.abs(FROZEN.br0).toFixed(4)} from it and a perfect P1 BR₁ = +{FROZEN.br1.toFixed(4)}. P0 still loses, because P1 acts last in both rounds and at the draw, and the
             seat is worth {(-FROZEN.value_p0).toFixed(4)} a hand to P1 in self-play.
           </p>
           <Figure
@@ -527,7 +527,7 @@ export function Chapters() {
           </Figure>
         </Chapter>
 
-        <Chapter id="ch-06" title="Width is the lever">
+        <Chapter id="ch-06" title="Net size, refits and √pot">
           <p>
             Five nets were graded at one million hands, all with the spec's refit (4,000 Adam steps at 1e-3), all on
             identical hands. The sweep's verdict was fixed before its numbers existed ({SWEEP_RULE.rule}) and it picked{' '}

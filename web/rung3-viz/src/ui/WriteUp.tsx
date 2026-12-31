@@ -133,7 +133,8 @@ export function WriteUp() {
           </h1>
           <p className="abstract">
             A draw game of {(SIZES[2].infosets / 1e6).toFixed(1)} million information sets, with a pot that pays twice, is
-            solved by sampled CFR and graded by an exact best response. The two regret rules that keep negative regret beat
+            solved by sampled CFR and graded exactly by its exploitability: the chips per hundred hands a perfect
+            opponent would win from it, so lower is better. The two regret rules that keep negative regret beat
             CFR+ and DCFR by three to four times. Deep CFR on the same game and the same hands is exploitable for{' '}
             {net(100).toFixed(1)} chips per hundred hands at one million hands per seat, where the table is at{' '}
             {perHundred(lcfrAt(1_000_000)).toFixed(1)}. Run to the table's twenty million hands it flattens at{' '}

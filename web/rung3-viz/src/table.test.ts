@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { dealHand, holeOf, phaseOf, playAct, spotOf, freshSession, type Deal, type Hand, type Session } from './play'
 import { THROWS } from './minidraw'
-import { didOf, drewOf, glyphs, seatCards, turnOf, verdictLines } from './table'
+import { didOf, drewOf, endWords, glyphs, rollWords, seatCards, turnOf, verdictLines } from './table'
 
 const deals = JSON.parse(readFileSync(new URL('../public/deals/pack-00.json', import.meta.url), 'utf8')) as Deal[]
 
@@ -87,6 +87,27 @@ describe('the settled hand', () => {
       const { verdict, lines } = verdictLines(last.text)
       expect(verdict).toMatch(/win|push/)
       expect(lines).toHaveLength(h.l2 === null || h.l2.endsWith('f') ? 2 : 4)
+    })
+  })
+})
+
+describe('the line under the table', () => {
+  it('says which rolls take which action, for every kind of spot', () => {
+    const seen = new Set<string>()
+    playMany(200, (h) => { if (h.result === null) seen.add(rollWords(h)) })
+    expect([...seen].sort()).toEqual([
+      'low rolls bet, high rolls check',
+      'low rolls call, high rolls fold',
+      'low rolls raise, high rolls fold',
+      'low rolls stand pat, high rolls throw a card',
+    ])
+  })
+  it('says who took each half at a showdown, and whose chips a fold gave up', () => {
+    playMany(120, (h) => {
+      if (h.result === null) return
+      const folded = turnOf(h).say.endsWith('folded')
+      if (folded) expect(endWords(h)).toBe(h.result > 0 ? 'No showdown: you win what the solver had put in.' : 'No showdown: the solver wins what you had put in.')
+      else expect(endWords(h)).toMatch(/^Inner half \(three in hand\): (you|the solver|split), .+\. Outer half \(two in hand, two on the board\): (you|the solver|split), .+\.$/)
     })
   })
 })

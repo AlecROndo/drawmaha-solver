@@ -4,8 +4,8 @@
  * are that file's; this one only turns them into words and positions.
  */
 
-import { SUIT_GLYPH, SUITS, isFold, isThrow, throwIndex, type CardIndex, type Throw } from './minidraw'
-import { fmt, linesOf, phaseOf, replacementOf, type Deal, type Hand, type PlayRow } from './play'
+import { SUIT_GLYPH, SUITS, isFold, isThrow, throwIndex, type Act, type CardIndex, type Throw } from './minidraw'
+import { AGGRESSION, fmt, linesOf, phaseOf, replacementOf, spotOf, wordFor, type Deal, type Hand, type PlayRow } from './play'
 
 type ActionRow = Extract<PlayRow, { kind: 'action' }>
 
@@ -69,6 +69,33 @@ export function turnOf(h: Hand): { who: string; say: string } {
 export function verdictLines(text: string): { verdict: string; lines: string[] } {
   const parts = text.split(/ · | — /)
   return { verdict: parts.at(-1)!, lines: parts.slice(0, -1) }
+}
+
+/**
+ * In: a hand at your decision. Out: how the roll chooses there, "low rolls bet,
+ * high rolls check": the mix is laid over 0 to 99 in `AGGRESSION` order.
+ */
+export function rollWords(h: Hand): string {
+  const { legal } = spotOf(h)
+  const acts = AGGRESSION.filter((a) => legal.includes(a))
+  const word = (a: Act) => (isThrow(a) && a !== 'n' ? 'throw a card' : wordFor(h, a, true))
+  return `low rolls ${word(acts[0])}, high rolls ${word(acts.at(-1)!)}`
+}
+
+/** What each half of the pot compares, for a reader who has not met the game. */
+const HALF: Record<string, string> = { 'inner half': 'three in hand', 'outer half': 'two in hand, two on the board' }
+
+/** In: a hand that is over. Out: why it paid as it did: each half with what it compares and who took it, or whose chips a fold gave up. */
+export function endWords(h: Hand): string {
+  const last = h.rows.at(-1)
+  const halves = last?.kind === 'result' ? verdictLines(last.text).lines.slice(2) : []
+  if (halves.length === 0) return `No showdown: ${(h.result ?? 0) > 0 ? 'you win what the solver had put in' : 'the solver wins what you had put in'}.`
+  return halves
+    .map((line) => {
+      const [half, how] = line.split(': ')
+      return `${half[0].toUpperCase()}${half.slice(1)} (${HALF[half]}): ${how}.`
+    })
+    .join(' ')
 }
 
 /** In: a line that names cards as the pack does, "throw 6c". Out: the same with the suits drawn, "throw 6♣". */

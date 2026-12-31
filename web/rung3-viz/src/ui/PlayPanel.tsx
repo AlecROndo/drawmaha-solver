@@ -24,11 +24,17 @@ import { describeStrategy } from '../../../solver-viz/src/mini/strategies'
 import { loadedDeals, type PackState } from '../deals'
 import { SUIT_GLYPH, betWord, costOf, isThrow, rankOf, replay, suitOf, sym, type Act, type Bet, type CardIndex, type Throw } from '../minidraw'
 import { AGGRESSION, board1, board2, fmt, handNumber, holeOf, linesOf, nextHand, phaseOf, playAct, segments, spotOf, thrownCard, type Hand, type Manifest, type PlayRow, type Session } from '../play'
-import { didOf, drewOf, glyphs, seatCards, turnOf, verdictLines } from '../table'
+import { mixPct } from '../spot'
+import { didOf, drewOf, endWords, glyphs, rollWords, seatCards, turnOf, verdictLines } from '../table'
 
 type Mine = Extract<PlayRow, { kind: 'action' }>
 
-const pct = (x: number): string => (x * 100).toFixed(0)
+/** In: a decision of yours. Out: each action the strategy ever takes there, and yours, with its share: whole percents that add up to 100. */
+function mixOf(row: Mine): { act: Act; word: string; share: string }[] {
+  const acts = AGGRESSION.filter((a) => a in row.mix)
+  const shares = mixPct(acts.map((a) => row.mix[a] ?? 0))
+  return acts.map((act, k) => ({ act, word: glyphs(row.words[act] ?? ''), share: shares[k] })).filter(({ act }) => act === row.act || (row.mix[act] ?? 0) > 0)
+}
 
 /** In: which seat, and seat 0's value when the strategy plays itself. Out: that seat's own value, what matching the bot averages there. */
 const seatValue = (valueP0: number, seat: 0 | 1): number => (seat === 0 ? valueP0 : -valueP0)
@@ -36,7 +42,7 @@ const seatValue = (valueP0: number, seat: 0 | 1): number => (seat === 0 ? valueP
 const signed = (n: number, digits = 0): string => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(digits)}`
 
 /** In: rows of a hand. Out: how far your choices sat from the roll, summed in points. */
-const mistakesIn = (rows: PlayRow[]): number => rows.reduce((sum, r) => sum + (r.kind === 'action' && r.human ? Math.round(r.mistake ?? 0) : 0), 0)
+const pointsOff = (rows: PlayRow[]): number => rows.reduce((sum, r) => sum + (r.kind === 'action' && r.human ? Math.round(r.mistake ?? 0) : 0), 0)
 
 /**
  * One sentence naming the bot the pack was dealt against: its release, what
@@ -87,9 +93,9 @@ function YourRow({ row }: { row: Mine }) {
         {bands.map(({ act, start, end }) => <i key={act} data-a={bandOf(act, row.words[act])} style={{ width: `${end - start}%` }} />)}
         {row.roll !== null && <em style={{ left: `${row.roll}%` }} />}
       </span>
-      <p className="mixtext">{bands.map(({ act }) => <span key={act} data-chosen={act === row.act || undefined}>{glyphs(row.words[act] ?? '')} {pct(row.mix[act] ?? 0)}%</span>)}</p>
+      <p className="mixtext">{mixOf(row).map(({ act, word, share }) => <span key={act} data-chosen={act === row.act || undefined}>{word} {share}</span>)}</p>
       {row.roll !== null && (
-        <p className="verdict"><i>roll {row.roll}</i>{row.mistake === 0 ? 'The roll agrees' : `${Math.round(row.mistake ?? 0)}% off; the roll said ${glyphs(row.words[row.correct as Act] ?? '')}`}</p>
+        <p className="verdict"><i>roll {row.roll}</i>{row.mistake === 0 ? 'Matches the solver at this roll' : `${Math.round(row.mistake ?? 0)} points off; at this roll the solver would ${glyphs(row.words[row.correct as Act] ?? '')}`}</p>
       )}
     </div>
   )
@@ -111,9 +117,9 @@ function Coach({ rows, waiting }: { rows: PlayRow[]; waiting: boolean }) {
           }
           return <li key={i}><span className="label">{row.human ? 'You' : 'Solver'}</span>{row.human ? <YourRow row={row} /> : <h3>{row.label}{row.cost > 0 && <small> {row.cost}</small>}</h3>}</li>
         })}
-        {waiting && <li data-wait><span className="label">You</span><h3>Your move</h3></li>}
+        {waiting && <li data-wait><span className="label">You</span><div><h3>Your move</h3><p className="verdict">The solver's mix here shows once you act.</p></div></li>}
       </ol>
-      <p className="total">Mistakes this hand <b>{mistakesIn(rows)}%</b></p>
+      <p className="total"><span>Points off, lower is better ↓</span> <b>{pointsOff(rows)}</b></p>
     </aside>
   )
 }
@@ -164,7 +170,7 @@ function blockOf(h: Hand, act: Act): { word: string; cost: string } {
 export function PlayWindow({ children }: { children: ReactNode }) {
   return (
     <div className="tool play">
-      <h1 className="intro"><b>Play the solver.</b> It plays its frozen strategy exactly; the coach shows that strategy's mix after every choice you make.</h1>
+      <h1 className="intro"><b>Play the solver at mini-drawmaha.</b> Three cards each, one draw. Half the pot goes to the best three in hand, half to the best two plus the board. After each choice the coach shows the solver's mix.</h1>
       {children}
     </div>
   )
@@ -189,7 +195,7 @@ function Ledger({ settled, hands }: { settled: Hand[]; hands: number }) {
     <div className="ledger">
       <table aria-label="Settled hands">
         <thead>
-          <tr><th>Hand</th><th>Seat</th><th>Your cards · board</th><th>Your choices · the solver's mix</th><th className="r">Mistakes</th><th className="r">Result</th></tr>
+          <tr><th>Hand</th><th>Seat</th><th>Your cards · board</th><th>Your choices · the solver's mix</th><th className="r">Points off</th><th className="r">Result</th></tr>
         </thead>
         <tbody>
           {settled.map((h, i) => {
@@ -203,10 +209,10 @@ function Ledger({ settled, hands }: { settled: Hand[]; hands: number }) {
                 <td className="held">{holeOf(h.deal, h.humanSeat, h.throws).map((c) => <CardText key={c} card={c} />)}<i>·</i>{board.map((c) => <CardText key={c} card={c} />)}</td>
                 <td>
                   {mine.map((r, k) => (
-                    <span key={k}>{k > 0 && ' → '}<b>{glyphs(r.label)}</b> ({AGGRESSION.filter((a) => a in r.mix).map((a) => `${glyphs(r.words[a] ?? '')} ${pct(r.mix[a] ?? 0)}`).join(' · ')})</span>
+                    <span key={k}>{k > 0 && ' → '}<b>{glyphs(r.label)}</b> ({mixOf(r).map(({ word, share }) => `${word} ${share}`).join(' · ')})</span>
                   ))}
                 </td>
-                <td className="r">{mistakesIn(h.rows)}%</td>
+                <td className="r">{pointsOff(h.rows)}</td>
                 <td className="r"><b>{result === 0 ? '0' : signed(result, Number.isInteger(result) ? 0 : 2)}</b></td>
               </tr>
             )
@@ -295,7 +301,7 @@ export function PlayPanel({ session, setSession, pack }: { session: Session; set
             })}
           </div>
           <p className="fine cue">
-            {over ? 'Both holdings are up. The next hand swaps seats, and the deal pack moves on.' : hand && hand.pendingRoll !== null ? <><b>Roll {hand.pendingRoll}.</b> {phase === 'draw' ? 'Your cards lie low, mid, top. ' : ''}The roll picks the strategy's action for you; it grades your choice against the mix once you have made it.</> : '\u00a0'}
+            {hand && over ? `${endWords(hand)} Seats swap next hand.` : hand && hand.pendingRoll !== null ? <><b>Roll {hand.pendingRoll}.</b> The solver mixes its play, so a roll from 0 to 99 picks its action here: {rollWords(hand)}. The coach compares yours once you act.</> : '\u00a0'}
           </p>
         </section>
         <Coach rows={hand?.rows ?? []} waiting={hand !== null && !over} />
@@ -312,6 +318,7 @@ export function PlayPanel({ session, setSession, pack }: { session: Session; set
             <summary>How this page works</summary>
             <p>{packWords(manifest)}</p>
             <p>The pack is {deals} pre-dealt hands, the same {deals} for every visitor, reshuffled each sitting, not fresh draws; the seats alternate and the coach's roll is drawn live, so a deal plays differently each time it comes round. The solver never adapts to you.</p>
+            <p>Points off is how far your roll lay from the part of the mix your action owns. Zero means the solver would have done the same at that roll. It measures distance from the mix, not chips lost.</p>
             <p>
               The bot never looks a strategy up in the browser. Python dealt {deals} hands as fixed deck orders and recorded the frozen strategy’s mix at every decision either player can reach in each, about 480 nodes a deal, plus the showdown of every post-draw world (uv run minidraw-deals). The page follows the path it is on and reads the vector. The pot-limit betting grammar is the one thing transcribed to TypeScript, and minidraw.test.ts pins it against the same thirteen round-1 lines the Python suite pins. Your rolls grade you against that mix; the solver’s cards and mix stay face down until the hand ends.
             </p>
