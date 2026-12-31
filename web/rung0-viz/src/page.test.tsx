@@ -68,8 +68,8 @@ describe('the numbers', () => {
   test('self-play: the round, the average now, the grade', () => {
     const text = words(<Numbers engine={simOf('self-play', 3943).engine} />)
     expect(text).toContain('Round 3 943')
-    expect(text).toContain('Average, now ↓')
-    expect(text).toContain('Grade, 100k rounds 0.0009')
+    expect(text).toContain('Exploitability ↓')
+    expect(text).toContain('Graded run ↓ 0.0009 in Python, 100,000 rounds')
   })
   test('a scored mode: chips, chips a round, and the best reply they are measured against', () => {
     const { engine } = simOf('vs-fixed', 500)

@@ -77,7 +77,7 @@ function lastActed(seat: number, s: Line): Spot | null {
 
 /**
  * One seat at the node the cursor is on: its actions when it is to act, what
- * it likely holds, then a row per rank. A row can be locked (◇ to ◆) and
+ * it likely holds, then a row per rank. A row can be locked and
  * edited; a locked row is what the exploit run holds still. Wherever a row has
  * moved off Nash, the Nash mix stays under it as a slim lane.
  */
@@ -153,7 +153,7 @@ export function SeatPanel({
                   setEditing(locked ? null : key)
                 }}
               >
-                {locked ? '◆' : '◇'}
+                {locked ? 'Unlock' : 'Lock'}
               </button>
               {locked && editing === key && (
                 <div className="editor mono">

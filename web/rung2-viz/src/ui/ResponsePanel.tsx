@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Big, Switch } from '../../../rung0-viz/src/bench/parts'
+import { Big, LocalOnly, Switch } from '../../../rung0-viz/src/bench/parts'
 import type { Exploit } from './useExploit'
 
 /** One Leduc iteration walks 9,450 nodes (~50 ms), so budgets stay small. */
@@ -11,7 +11,7 @@ const f5 = (v: number | null): string => (v === null ? '—' : `${v < 0 ? '−' 
 /** What the locks so far would be graded against. */
 function guidance({ lockedCount, fullSeat }: Exploit): string {
   if (lockedCount === 0)
-    return 'Nothing is locked. Lock a row with ◇ in a seat panel and drag it off Nash, or lock a whole seat: that case has an exact answer to check against.'
+    return 'Nothing is locked. Press Lock on a row in a seat panel and drag it off Nash, or lock a whole seat: that case has an exact answer to check against.'
   if (fullSeat !== null)
     return `All 144 of P${fullSeat}’s spots are locked, so an exact best response exists. The re-solve will be graded against it.`
   return `${lockedCount} spot${lockedCount > 1 ? 's' : ''} locked. A partial lock still runs, but the rest of that seat keeps learning: the answer is a constrained equilibrium, not a best response, so there is no exact ceiling.`
@@ -63,11 +63,9 @@ export function ResponsePanel({ x }: { x: Exploit }) {
           </p>
         )}
         {!run && !x.error && x.lockedCount > 0 && (
-          <p className="mono">
-            Ready. The run POSTs your locked rows to the local Python solver and re-solves with them held still, at
-            roughly a second per twenty iterations.
-          </p>
+          <p className="mono">Ready. A run re-solves with your rows held still, at roughly a second per twenty iterations.</p>
         )}
+        {!run && !x.error && <LocalOnly server="leduc-exploit-server" />}
       </div>
 
       {run && run.exploiter !== null && (

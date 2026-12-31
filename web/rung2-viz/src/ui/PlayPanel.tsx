@@ -26,7 +26,7 @@ function Graded({ row }: { row: ActionRow }) {
       <h3>{row.label}</h3>
       <MixBar row={row.mix} line={row.line} roll={row.roll} />
       <p className="mono nums">
-        {actsOf(row.mix).map((a) => {
+        {actsOf(row.mix).filter((a) => a === row.act || row.mix[a]! >= 0.005).map((a) => {
           const said = `${word(a, row.line)} ${pct(row.mix[a]!)}`
           return <span key={a}>{a === row.act ? <b>{said}</b> : said}</span>
         })}
@@ -34,7 +34,7 @@ function Graded({ row }: { row: ActionRow }) {
       {row.roll !== null && (
         <p className="mono">
           roll {row.roll}{' '}
-          <b>{off === 0 ? 'The roll agrees' : `${off}% off; the roll said ${word(row.correct!, row.line)}`}</b>
+          <b>{off === 0 ? 'Matches the solver at this roll' : `${off} point${off === 1 ? '' : 's'} off; at this roll the solver would ${word(row.correct!, row.line)}`}</b>
         </p>
       )}
     </div>
@@ -73,7 +73,7 @@ function Coach({ hand, outcome }: { hand: Hand; outcome: string | null }) {
         )}
       </ol>
       <p className="mono total">
-        Mistakes this hand <b>{`${mistakes}%`}</b>
+        <span>Points off, lower is better ↓</span> <b>{mistakes}</b>
       </p>
     </aside>
   )

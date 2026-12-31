@@ -40,7 +40,7 @@ export function TracePanel({ engine, running }: { engine: Engine; running: boole
         <br />
         One round moves each regret by u − ⟨σ, u⟩: the baseline is the strategy's expected utility against the revealed
         throw, not the sampled throw's payoff.
-        {running && ' Pause and press → to follow one update, line by line.'}
+        {running && ' Pause, then Step ×1, to follow one update line by line.'}
       </p>
       {!running && (
         <table className="trace mono" aria-label="The last round's arithmetic, step by step">

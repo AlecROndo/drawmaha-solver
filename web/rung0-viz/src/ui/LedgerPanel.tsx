@@ -62,7 +62,7 @@ export function LedgerPanel({ engine, running }: { engine: Engine; running: bool
 
   return (
     <section className="sec" id="ledger">
-      <p className="eyebrow">The ledger of {selfPlay ? `player ${player}` : 'the learner'}</p>
+      <p className="eyebrow">The ledger of {selfPlay ? `player ${player}` : engine.config.mode === 'vs-you' ? 'the bot' : 'the learner'}</p>
       <h2>Positive regret sets the next throw.</h2>
       <p className="lede">
         σ is built from R⁺ = max(R, 0) only, so a regret below zero never drives play; its bar is drawn hollow.
@@ -77,8 +77,14 @@ export function LedgerPanel({ engine, running }: { engine: Engine; running: bool
           />
         )}
         <span className="mono">
-          After round <b>{fmtIter(engine.iteration)}</b>, the average is exploitable for{' '}
-          <b>{fmt(exploitability(avg), 4)}</b> chips per round.
+          {engine.iteration === 0 ? (
+            'Before the first round nothing is regretted, so every throw has a third.'
+          ) : (
+            <>
+              After round <b>{fmtIter(engine.iteration)}</b>, the average is exploitable for{' '}
+              <b>{fmt(exploitability(avg), 4)}</b> chips per round.
+            </>
+          )}
         </span>
       </div>
       <div className="flow">

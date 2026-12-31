@@ -1,5 +1,20 @@
 /* The Kuhn tree: an SVG of boxes, bars and hairline branches over one canvas of grains.
-   It is drawn at 1040 x 500 and scales with its container; under 760 px it scrolls inside itself. */
+   It is drawn at 1040 x 500 and never smaller, so its type stays at 12 px: a narrower window scrolls it. */
+.gt-frame {
+  container-type: inline-size;
+}
+
+.gt-hint {
+  display: none;
+}
+
+@container (max-width: 1039px) {
+  .gt-hint {
+    display: block;
+    margin-bottom: 12px;
+  }
+}
+
 .gt {
   width: 100%;
   overflow-x: auto;
@@ -7,7 +22,7 @@
 
 .gt-inner {
   position: relative;
-  min-width: 760px;
+  min-width: 1040px;
   aspect-ratio: 1040 / 500;
 }
 
@@ -46,8 +61,8 @@
 }
 
 .gt-caption {
-  font: 500 11px/1 var(--mono);
-  letter-spacing: var(--track-label);
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.02em;
   fill: var(--ink);
 }
 

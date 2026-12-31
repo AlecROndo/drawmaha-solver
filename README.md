@@ -255,7 +255,7 @@ The **Play the solver** view deals one hand at a time on three rows: the solver'
 
 ### Breaking it
 
-Lock any rank's row with ◇ in a seat panel, drag its frequencies off Nash, and press Run: the locked rows are POSTed to a local Python process (`uv run leduc-exploit-server`, port 8001 — `src/drawmaha_solver/leduc/exploiter.py` re-solving with your rows held still). Every bar then shows the response in full colour over a muted lane where Nash stood, so the baseline is never hidden while you read what your edit did to the whole game. Lock a whole seat and the run is graded against an exact best response, rung 1's four numbers included.
+Press Lock on any rank's row in a seat panel, drag its frequencies off Nash, and press Run: the locked rows are POSTed to a local Python process (`uv run leduc-exploit-server`, port 8001 — `src/drawmaha_solver/leduc/exploiter.py` re-solving with your rows held still). Every bar then shows the response in full colour over a muted lane where Nash stood, so the baseline is never hidden while you read what your edit did to the whole game. Lock a whole seat and the run is graded against an exact best response, rung 1's four numbers included.
 
 ## Rung 3 — Mini-drawmaha
 

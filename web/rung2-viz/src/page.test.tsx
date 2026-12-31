@@ -52,7 +52,7 @@ describe('the band', () => {
     expect(html).toContain('<h1>Leduc poker:<span>exploitable by 0.011.</span></h1>')
     expect(html).toContain('href="https://drawmaha.app/benchmarks"')
     const text = words(<App />)
-    for (const w of ['288 information sets', 'Exploitability ↓', '−0.0874', '−0.0856', 'linear-program', 'committed 2,000-iteration solve', 'No CFR runs in TypeScript'])
+    for (const w of ['288 information sets', 'Runs need the Python solver on your own computer', 'Exploitability ↓', '−0.0874', '−0.0856', 'linear-program', 'committed 2,000-iteration solve', 'No CFR runs in TypeScript'])
       expect(text).toContain(w)
   })
 })
@@ -122,8 +122,8 @@ describe('a hand against the solver', () => {
   })
   test('after you act: your mix, the roll, the grade and the total', () => {
     const text = words(<PlayPanel session={playAct(start(), 'r', SOLVE.strategy, () => 0.5)} setSession={nothing} />)
-    expect(text).toMatch(/roll 50 (The roll agrees|\d+% off; the roll said check)/)
-    expect(text).toMatch(/Mistakes this hand \d+%/)
+    expect(text).toMatch(/roll 50 (Matches the solver at this roll|\d+ points? off; at this roll the solver would check)/)
+    expect(text).toMatch(/Points off, lower is better ↓ \d+/)
   })
   test('a finished hand shows both cards and deals the next', () => {
     let s = start()
