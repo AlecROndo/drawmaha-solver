@@ -1,7 +1,7 @@
 /**
  * Both seats: the other seat's range beside yours, theirs already filtered
  * by what they did on the flop (their betting range when they bet, their
- * checking range when they checked), and in the middle your hovered
+ * checking range when they checked), and over them your picked
  * region's showdown-now equity against their whole range, split into the two
  * halves and the scoop proxy (inner × outer, the halves treated as
  * independent — they are not, so it is a proxy and is labelled one). Under
@@ -12,7 +12,7 @@
  * from the same 49 cards. The page says so.
  */
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { Cell, GridView } from '../engine/aggregate'
 import type { Node } from '../engine/policy'
@@ -29,33 +29,109 @@ export interface Equity {
   scooped: number
 }
 
-/** A thumbnail of the two-half grid: depth = `weight(cell)`, colour = the cell's dominant action (or ink when `plain`). */
-export function Thumb({ game, view, weight, plain, hover, onHover }: { game: GameUI; view: GridView; weight: (c: Cell) => number; plain?: boolean; hover?: { row: number; col: number } | null; onHover?: (p: { row: number; col: number } | null) => void }) {
-  const INNER_ROWS = game.rows
-  const OUTER_COLS = game.cols
+type Region = { row: number; col: number }
+
+/**
+ * A thumbnail of the two-half grid, in the matrix's own row order: depth =
+ * `weight(cell)`, colour = the cell's dominant action (or ink when `plain`).
+ * With `onPick` every region is a button that hovering, focusing or pressing
+ * picks, and `picked` is outlined.
+ */
+export function Thumb({ game, view, weight, plain, picked, onPick }: { game: GameUI; view: GridView; weight: (c: Cell) => number; plain?: boolean; picked?: Region | null; onPick?: (p: Region) => void }) {
   const max = Math.max(1e-9, ...view.cells.flat().map(weight))
   return (
-    <div className="heat" style={{ gridTemplateColumns: `repeat(${OUTER_COLS.length}, 1fr)` }} onMouseLeave={() => onHover?.(null)}>
-      {INNER_ROWS.map((_, ri) => {
-        const i = INNER_ROWS.length - 1 - ri
-        return OUTER_COLS.map((_, j) => {
+    <div className="heat" style={{ gridTemplateColumns: `repeat(${game.cols.length}, minmax(0, 1fr))` }}>
+      {game.rows.map((r, i) =>
+        game.cols.map((k, j) => {
           const c = view.cells[i][j]
-          if (c.n === 0) return <i key={`${i}-${j}`} className="void" />
+          const key = `${i}-${j}`
+          if (c.n === 0) return <i key={key} className="void" />
           const a = Math.pow(weight(c) / max, 0.5)
           const ink = plain ? 'var(--ink)' : `var(--rx-${dominant(c)})`
-          const hov = hover && hover.row === i && hover.col === j
-          return (
-            <i
-              key={`${i}-${j}`}
-              className={hov ? 'hov' : ''}
-              style={{ background: `color-mix(in srgb, ${ink} ${(5 + 85 * Math.min(1, a)).toFixed(0)}%, var(--paper-2))` }}
-              onMouseEnter={() => onHover?.({ row: i, col: j })}
-              title={`${INNER_ROWS[i].label} × ${OUTER_COLS[j].label} · ${pct(c.share)}`}
-            />
-          )
-        })
-      })}
+          const style = { background: `color-mix(in srgb, ${ink} ${(5 + 85 * Math.min(1, a)).toFixed(0)}%, var(--paper-2))` }
+          const name = `${r.label} × ${k.label} · ${pct(c.share)}`
+          if (!onPick) return <i key={key} style={style} title={name} />
+          const on = picked?.row === i && picked.col === j
+          const pick = () => onPick({ row: i, col: j })
+          return <button key={key} type="button" className={on ? 'hov' : ''} style={style} aria-label={name} aria-pressed={on} onMouseEnter={pick} onFocus={pick} onClick={pick} />
+        }),
+      )}
     </div>
+  )
+}
+
+/** The region with the most of the range in it, where the comparison opens before anything is picked. */
+export function largestRegion(view: GridView): Region {
+  let best = { row: 0, col: 0 }
+  view.cells.forEach((cells, row) =>
+    cells.forEach((c, col) => {
+      if (c.share > view.cells[best.row][best.col].share) best = { row, col }
+    }),
+  )
+  return best
+}
+
+/**
+ * The two ranges side by side, for both games: the picked region's equity in
+ * one line over the two maps, and the row names between them, since the maps
+ * share their rows. `region`: the picked region; `figures`: its equities by
+ * name, the first set large, null where one cannot be scored yet; `note`:
+ * what the equities leave out; `left`, `right`: each map with its heading.
+ */
+export function SideBySide({ game, region, figures, note, left, right }: { game: GameUI; region: Region; figures: readonly (readonly [string, number | null])[]; note: string; left: { title: string; map: React.ReactNode }; right: { title: string; map: React.ReactNode } }) {
+  const axis = (
+    <div className="vs-axis">
+      <span>{game.cols[0].label}</span>
+      <span>with the board →</span>
+      <span>{game.cols[game.cols.length - 1].label}</span>
+    </div>
+  )
+  // Twice: between the maps where they stand side by side, and beside the second where a phone stacks them.
+  const names = (cls: string) => (
+    <div className={cls}>
+      <div className="lbl">hand alone ↓</div>
+      <div className="vs-rows">
+        {game.rows.map((r) => (
+          <span key={r.label}>{r.label}</span>
+        ))}
+      </div>
+      <div className="vs-axis" />
+    </div>
+  )
+  return (
+    <>
+      <div className="vs-read">
+        <p className="vs-name">
+          <b>
+            {game.rows[region.row].label} <span>×</span> {game.cols[region.col].label}
+          </b>
+          <small>against their range, if the hands were shown now</small>
+        </p>
+        <dl>
+          {figures.map(([name, v]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{v === null ? '—' : pct0(v)}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="vs-note">Point at or press a region of the second map. {note}</p>
+      </div>
+      <div className="vs">
+        <div className="side">
+          <div className="lbl">{left.title}</div>
+          {left.map}
+          {axis}
+        </div>
+        {names('names')}
+        {names('names again')}
+        <div className="side">
+          <div className="lbl">{right.title}</div>
+          {right.map}
+          {axis}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -81,58 +157,31 @@ export function Versus({
 }) {
   const INNER_ROWS = game.rows
   const OUTER_COLS = game.cols
-  const [hover, setHover] = useState<{ row: number; col: number } | null>(null)
+  const [picked, setPicked] = useState<Region | null>(null)
   const theirWeight = (c: Cell) => c.share * (villainAct === 'pot' ? c.p : c.c)
   const myWeight = (c: Cell) => c.share * c.c
   const theirKept = theirs.all[villainAct === 'pot' ? 'p' : 'c']
-  const eq = hover ? equityOf(hover.row, hover.col) : null
+  // A new flop can empty the picked region; the comparison then returns to the largest.
+  const region = picked && mine.cells[picked.row][picked.col].n > 0 ? picked : largestRegion(mine)
+  const eq = useMemo(() => equityOf(region.row, region.col), [equityOf, region.row, region.col])
   const yourAct = node === 'facing' ? 'call' : 'check'
 
   return (
     <div className="versus">
-      <div className="vs">
-        <div className="side">
-          <div className="lbl">
-            <span>seat 0 · their {villainAct === 'pot' ? 'betting' : 'checking'} range</span>
-            <span className="dimmer">{pct0(theirKept)} kept</span>
-          </div>
-          <Thumb game={game} view={theirs} weight={theirWeight} />
-          <p className="legend-line">depth = how much of their range is here after they {villainAct === 'pot' ? 'bet' : 'checked'} · colour = what the region mostly did</p>
-        </div>
-        <div className="mid">
-          <div className="vsn">vs</div>
-          <div className="eq">
-            <span className="dimmer">{hover ? `${INNER_ROWS[hover.row].label} × ${OUTER_COLS[hover.col].label}` : 'hover a cell on your side'}</span>
-            <b>{eq ? pct0(eq.total) : '—'}</b>
-            <span className="dimmer">showdown-now equity vs their range</span>
-            <div className="two">
-              <span>
-                inner <b>{eq ? pct0(eq.inner) : '—'}</b>
-              </span>
-              <span>
-                outer <b>{eq ? pct0(eq.outer) : '—'}</b>
-              </span>
-            </div>
-            <div className="two">
-              <span>
-                scoop <b>{eq ? pct0(eq.scoop) : '—'}</b>
-              </span>
-              <span>
-                scooped <b>{eq ? pct0(eq.scooped) : '—'}</b>
-              </span>
-            </div>
-          </div>
-          <span className="dimmer small">no draws realised · scoop = inner × outer as if independent · card removal between the seats is ignored</span>
-        </div>
-        <div className="side">
-          <div className="lbl">
-            <span>you · seat 1 · whole range</span>
-            <span className="dimmer">colour = your mix</span>
-          </div>
-          <Thumb game={game} view={mine} weight={(c) => c.share} hover={hover} onHover={setHover} />
-          <p className="legend-line">depth = share of your range · colour = what the region mostly does now</p>
-        </div>
-      </div>
+      <SideBySide
+        game={game}
+        region={region}
+        figures={[
+          ['equity', eq.total],
+          ['inner', eq.inner],
+          ['outer', eq.outer],
+          ['scoop', eq.scoop],
+          ['scooped', eq.scooped],
+        ]}
+        note="No draws played out; scoop is inner × outer; card removal ignored."
+        left={{ title: `Seat 0, ${villainAct === 'pot' ? 'betting' : 'checking'} range`, map: <Thumb game={game} view={theirs} weight={theirWeight} plain /> }}
+        right={{ title: 'You, by action', map: <Thumb game={game} view={mine} weight={(c) => c.share} picked={region} onPick={setPicked} /> }}
+      />
 
       <div className="lbl" style={{ marginTop: 22 }}>
         the hand so far, as ranges
@@ -141,10 +190,10 @@ export function Versus({
         <Frame who="deal · flop" what="both ranges" kept="100%">
           <Thumb game={game} view={mine} weight={(c) => c.share} plain />
         </Frame>
-        <Frame who="seat 0" what={villainAct === 'pot' ? 'bets pot' : 'checks'} cls={villainAct === 'pot' ? 'p' : 'c'} kept={pct0(theirKept)} keptLabel="their range kept">
+        <Frame who="seat 0" what={villainAct === 'pot' ? 'bets pot' : 'checks'} cls={villainAct === 'pot' ? 'p' : 'c'} kept={pct0(theirKept)} keptLabel="kept">
           <Thumb game={game} view={theirs} weight={theirWeight} plain />
         </Frame>
-        <Frame who="you" what={yourAct} cls="c" kept={pct0(mine.all.c)} keptLabel="your range kept" now>
+        <Frame who="you" what={yourAct} cls="c" kept={pct0(mine.all.c)} keptLabel="kept" now>
           <Thumb game={game} view={mine} weight={myWeight} plain />
         </Frame>
         <Frame who="seat 0 · draw" what="throws" kept="" keptLabel="throw-count mix">
@@ -153,7 +202,7 @@ export function Versus({
         <Frame who="you · draw" what="throw" kept="" keptLabel="throw-count mix">
           <ThrowBars t={throwsMine} />
         </Frame>
-        <Frame who="turn" what="needs the network" kept="—">
+        <Frame who="turn" what="not trained" kept="—">
           <div className="heat" style={{ gridTemplateColumns: `repeat(${OUTER_COLS.length}, 1fr)` }}>
             {Array.from({ length: INNER_ROWS.length * OUTER_COLS.length }, (_, k) => (
               <i key={k} className="void" />

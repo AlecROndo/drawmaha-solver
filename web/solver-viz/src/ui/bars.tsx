@@ -83,12 +83,16 @@ export function MixKey({ mix, node }: { mix: Mix; node: 'facing' | 'open' }) {
       </span>
       <span className="p">
         <i />
-        pot <b>{pct0(mix.p)}</b>
+        {actionWord('p', node)} <b>{pct0(mix.p)}</b>
       </span>
     </span>
   )
 }
 
-/** The action a mix band stands for, in the node's own words. */
+/**
+ * The action a mix band stands for, in the node's own words. The `p` band is
+ * the pot-sized bet: a bet where the betting opens, a raise where it faces
+ * one, the words the hand so far prints for the same button.
+ */
 export const actionWord = (key: 'f' | 'c' | 'p', node: 'facing' | 'open'): string =>
-  key === 'f' ? 'fold' : key === 'c' ? (node === 'facing' ? 'call' : 'check') : 'pot'
+  key === 'f' ? 'fold' : key === 'c' ? (node === 'facing' ? 'call' : 'check') : node === 'facing' ? 'raise' : 'bet'
