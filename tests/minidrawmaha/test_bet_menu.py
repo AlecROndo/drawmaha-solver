@@ -8,15 +8,23 @@ encoder's refusal, the checkpoint's record, and the grader's ban.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from drawmaha_solver.minidrawmaha.exploitability import banning, minidrawmaha_game
+from drawmaha_solver.minidrawmaha.exploitability import (
+    banning,
+    best_response_value,
+    exploitability,
+    gains_by_infoset,
+    minidrawmaha_game,
+)
 from drawmaha_solver.minidrawmaha.rules.cards import DECK
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_decision_points
 from drawmaha_solver.minidrawmaha.rules.features import HEAD_WIDTH, legal_gather, public_features
@@ -167,6 +175,55 @@ def test_a_ban_removes_one_size_from_one_seat_and_nothing_else():
             else:
                 assert node.actions == was.actions
         assert opened
+
+
+class Always(Mapping):
+    """A profile over every key of a game: seat 0 opens `first`, everything else is an even split."""
+
+    def __init__(self, first: Action):
+        self.first = first
+
+    def __getitem__(self, key):
+        actions = key.legal_actions()
+        if key.player == 0 and key.betting == ((),):
+            return np.array([1.0 if action is self.first else 0.0 for action in actions])
+        return np.full(len(actions), 1.0 / len(actions))
+
+    def __iter__(self):
+        raise NotImplementedError
+
+    def __len__(self):
+        raise NotImplementedError
+
+
+@pytest.mark.skipif(
+    not os.environ.get("MINIDRAWMAHA_FULL_GRADE"),
+    reason="walks a whole small game six times, about 80 s; set MINIDRAWMAHA_FULL_GRADE=1",
+)
+def test_a_spots_frequency_counts_the_other_seats_play_and_a_ban_never_gains():
+    # 7 chips behind a pot of 10: half is 5, the full bet the 7-chip shove.
+    settings = GameSettings(ante=5, stack=12, sizes=MENU.sizes)
+    game = minidrawmaha_game(settings)
+    profile = Always(S)
+    reached = {}
+    frequency = gains_by_infoset(profile, responder=1, game=game)
+    for node in game.decisions:
+        if node.player == 1 and node.public[1] in (((X,),), ((P,),), ((S,),)) and not node.public[0]:
+            reached[node.public[1]] = float(frequency[node.index][1].sum())
+    # Seat 0 always bets small, so seat 1 is only ever facing that.
+    assert reached == {((X,),): 0.0, ((P,),): 0.0, ((S,),): pytest.approx(1.0)}
+
+    free = best_response_value(profile, responder=0, game=game)
+    for banned in (S, P):
+        cut = banning(game, seat=0, action=banned)
+        assert best_response_value(profile, responder=0, game=cut) <= free + 1e-12
+    with pytest.raises(ValueError, match="wide"):
+        exploitability(profile, game=cut)
+
+
+def test_there_is_nothing_to_ban_in_a_game_with_one_bet_size():
+    with pytest.raises(ValueError, match="never has two bet sizes"):
+        banning(minidrawmaha_game(GameSettings.pot_limit(ante=1, stack=3)), seat=0, action=P)
 
 
 def test_a_whole_game_table_of_a_menu_has_three_columns_where_both_sizes_are_open():

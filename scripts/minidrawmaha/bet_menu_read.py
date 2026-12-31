@@ -7,15 +7,15 @@ Everything is exact under the checkpoint's average strategy: no hands are
 sampled. Chips are reported in antes.
 
 - **share**: of the bets made where both sizes were on offer, the part that
-  were the small one. Each spot counts as often as play reaches it, so a
-  corner of the tree the solver never visited (whose row is still an even
+  were the small one. Each spot counts as often as play reaches it (both
+  seats' play and the deck, `gains_by_infoset`'s frequency), so a corner of the tree the solver never visited (whose row is still an even
   split) carries almost no weight.
 - **ban**: what a best responder loses when one of its two sizes is taken
   away and the opponent does not change. The opponent is a real solve with
   real mistakes, so part of a loss is the small bet picking those up: compare
   it with the exploitability printed beside it.
 - **swap**: what a seat loses when it keeps its own strategy but puts in the
-  pot every time it would have bet small. Neither seat best-responds here.
+  pot every time it would have bet small. The other seat keeps its strategy.
 """
 
 from __future__ import annotations
