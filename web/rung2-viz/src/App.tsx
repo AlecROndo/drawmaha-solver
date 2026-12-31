@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Big, Eyebrow, Switch } from '../../rung0-viz/src/bench/parts'
+import { Big, Eyebrow, Onward, Switch } from '../../rung0-viz/src/bench/parts'
 import { freshSession, type Session } from './play'
 import { SOLVE } from './solve'
 import type { Step, Walk } from './timeline'
@@ -128,6 +128,10 @@ export default function App() {
             ? 'The percentages on the round-1 actions are how often the average strategy reaches each branch, so the 288 spots are weighted by how often play arrives at them. Round-2 actions carry none: a reach conditioned on the board is not computed. Exploit runs are live: the locked rows are POSTed to a local Python process running src/drawmaha_solver/leduc/, the same walk with your rows held still. No CFR runs in TypeScript; the browser draws numbers Python computed.'
             : PROVENANCE}
         </p>
+
+        <Onward to="/mini-drawmaha" name="Mini-drawmaha">
+          6,220,050 information sets and a draw. Here the solver has to sample, and four regret rules are raced.
+        </Onward>
       </main>
 
       <Footer />

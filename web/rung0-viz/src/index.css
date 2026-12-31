@@ -17,10 +17,25 @@
   align-items: start;
 }
 
-.hero-fig .mono {
+/* one height for every mode's words, so the switch under them stays under the pointer */
+.hero .lede {
+  min-height: calc(6 * 1.55em);
+}
+
+/* three fixed columns and even figures, so nothing moves while the numbers run */
+.hero .bigs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.hero .bigs dd:not(.big-note) {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-fig .cap {
   max-width: 78ch;
-  margin: 12px 0 0 auto;
-  text-align: right;
+  margin-top: 12px;
 }
 
 .console {
@@ -98,7 +113,7 @@ kbd {
   padding: 1px 6px;
   border: 1px solid var(--rule-2);
   border-radius: var(--r-1);
-  font: 400 11px/1.5 var(--mono);
+  font: 400 12px/1.5 var(--mono);
   color: var(--ink);
 }
 
@@ -130,7 +145,7 @@ table.recent td {
 
 .flow > span {
   font: 400 13px/1 var(--mono);
-  color: var(--faint);
+  color: var(--ink-3);
   text-align: center;
 }
 
@@ -188,6 +203,13 @@ table.recent td {
   margin-top: 72px;
 }
 
+/* a finger has no Space bar */
+@media (hover: none) {
+  .keyed {
+    display: none;
+  }
+}
+
 /* ---------- narrow ---------------------------------------------------------- */
 
 @media (max-width: 1180px) {
@@ -200,11 +222,6 @@ table.recent td {
     width: 100%;
     max-width: 640px;
   }
-
-  .hero-fig .mono {
-    margin-left: 0;
-    text-align: left;
-  }
 }
 
 @media (max-width: 1024px) {
@@ -214,6 +231,14 @@ table.recent td {
 }
 
 @media (max-width: 768px) {
+  .hero .lede {
+    min-height: calc(8 * 1.55em);
+  }
+
+  .hero .bigs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .flow {
     grid-template-columns: minmax(0, 1fr);
   }

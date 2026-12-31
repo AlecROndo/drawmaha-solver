@@ -180,7 +180,7 @@ export function PlayPanel() {
   return (
     <section className="sec" id="play">
       <p className="eyebrow">Play against it</p>
-      <h2>How fast you lose.</h2>
+      <h2>You against the equilibrium.</h2>
       <p className="cap after">
         The bot plays the solved average strategy, exploitable for {SOLVE.exploitabilityAverage[FINAL].toFixed(5)} chips
         a hand, and never adapts to you.

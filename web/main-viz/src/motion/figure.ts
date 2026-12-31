@@ -16,9 +16,9 @@
  *   - a unit's mark is its output for this hand; the two fine lines on a plane cross where that activity is centred;
  *   - the thread on layer 2 is the run's error wound in around that crossing: its distance from the crossing is the
  *     error left, so it curls to rest there as training settles.
- * What the scroll's five steps show of that state is `story.ts`'s: which moment of the run, whether the backward pass is
- * drawn (not before the gradient step), the fall dimmed under it at that step, and the thin strands quietened at the last.
- * Those three are emphasis, stated as drawing: they never change a route, a count or the printed answer.
+ * What the scroll's six steps show of that state is `story.ts`'s: which moment of the run, whether the backward pass is
+ * drawn (not before the gradient step), the fall dimmed under it at that step, the thin strands quietened once it is trained, and the whole drawing stepped back behind the real grades.
+ * Those four are emphasis, stated as drawing: they never change a route, a count or the printed answer.
  * Every grain moves at one even speed along its path, whatever the path's shape. One fixed parallel projection is
  * used for every plane, so all edges agree. Nothing here trains: the worker does, and `run.ts` hands back the
  * network at any moment. When it may draw is `frames.ts`'s (on screen, tab showing, motion wanted: under
@@ -30,15 +30,19 @@ import { findExample, loadExamples, type TrainingSet } from './examples'
 import { createFrames, REDUCED, type Frames } from './frames'
 import { H, IN, OFFSET, forward, newPass } from './net'
 import { newMoment, startRun, type Run } from './run'
-import { STEPS, stepAt, storyAt, type Scene } from './story'
+import { STEPS, stepAt, stepFor, storyAt, type Scene } from './story'
 
 export interface FigureOptions {
   /** the box the figure is fitted to */
   frame: HTMLElement
   /** every frame the smoothed scroll position changes, 0 to 1: captions are placed from this */
   onScroll: (p: number) => void
-  /** the scroll crossed into beat n (0 to 4) */
+  /** the scroll crossed into beat n (0 to 5) */
   onStage: (stage: number) => void
+  /** once: the whole run is recorded and the arrival's play-through of it is over, so the page may say the network has trained */
+  onTrained: () => void
+  /** the answer on screen changed: the network's bet frequency and the table's for this hand, each in whole percent */
+  onAnswer: (bet: number, table: number) => void
   /** the table could not be read or the training could not run: the figure has removed itself, and the page must stop describing it */
   onError: (message: string) => void
 }
@@ -111,11 +115,15 @@ const LEVELS = 12
 /** radius of the mark of a unit that is fully on, as a share of the plane's half-side */
 const MARK = 0.036
 /** how far the falling grains dim at the gradient step, so the corrections rising through them are what is seen */
-const HUSH = 0.6
-/** at the last step, a strand carrying under this share of the grains is quietened in proportion, by at most `QUIET_BY` */
+const HUSH = 0.86
+/** at the gradient step a correction is drawn this much larger, with a tail this long behind it (px at the design size): its tail points back down, so its way up reads at a glance */
+const SWELL = 0.5, TAIL = 11
+/** how far the drawing fades once the page has gone on to the real strategies */
+const STAND_BACK = 0.68
+/** once trained, a strand carrying under this share of the grains is quietened in proportion, by at most `QUIET_BY` */
 const QUIET_UNDER = 0.1, QUIET_BY = 0.92
-/** how fast the figure's scroll position follows the page's (rad/s of a critically damped spring: a wheel notch is taken up in about a third of a second) */
-const FOLLOW = 18
+/** how fast the story plays to the step the scroll has chosen (rad/s of a critically damped spring: one step takes a little over a second, starting and ending softly) */
+const FOLLOW = 3.2
 
 /** In: three numbers. Out: the middle one. */
 const clamp = (x: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, x))
@@ -269,7 +277,9 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
   const on = new Uint8Array(4)
   let hold: Card[] = [], board: Card = card('6h'), handIndex = 0, example = -1, handClock = 0
   /** the network's bet frequency and the table's for the hand on screen, the run's mean error in points, and the same at step 0 and at the run's end */
-  let bet = 0.5, tableBet = 0.5, off = 0, offStart = 1, offEnd = 0, barShown = ''
+  let bet = 0.5, tableBet = 0.5, off = 0, offStart = 1, offEnd = 0, barShown = '', told = ''
+  /** whether the page has been told the network is trained */
+  let trained = false
 
   // ---- where things are (CSS px inside the host) ----
   let width = 0, height = 0, dpr = 1
@@ -349,8 +359,8 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
       cardX[i] = x + cardW / 2; cardY[i] = yCards + cardH
       cardEls[i].style.cssText = `width:${cardW}px;height:${cardH}px;transform:translate(${x}px,${yCards}px);font-size:${cardW * 0.4}px`
     }
-    capEls[0].style.transform = `translate(${Math.round(cx - row / 2)}px,${yCards - 19}px)`
-    capEls[1].style.transform = `translate(${Math.round(cardX[3] - cardW / 2)}px,${yCards - 19}px)`
+    capEls[0].style.transform = `translate(${Math.round(cx - row / 2)}px,${yCards - 21}px)`
+    capEls[1].style.transform = `translate(${Math.round(cardX[3] - cardW / 2)}px,${yCards - 21}px)`
     const hw = S * (AX - BX)
     // a layer's name stands outside its plane's left corner, where no line or grain goes; if the frame has no room there, above that corner
     layerEls.forEach((el, i) => {
@@ -702,6 +712,8 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
 
   /** one path per gap, tone and step of opacity, filled once per frame: thousands of grains cost a few dozen fills */
   const piles: (Path2D | null)[] = new Array(3 * TONES.length * LEVELS).fill(null)
+  /** the corrections' tails, one path per gap, drawn only while the gradient step asks for them */
+  const tails: (Path2D | null)[] = [null, null, null]
 
   /**
    * In: the time. Out: nothing; every grain has been put on its gap's pile for its tone and opacity.
@@ -711,7 +723,7 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
    * grain dims as its strand's share of all grains falls under `QUIET_UNDER`.
    */
   function gather(time: number): void {
-    piles.fill(null)
+    piles.fill(null); tails.fill(null)
     const add = (gap: number, tone: number, alpha: number, r: number) => {
       if (alpha < 0.03) return
       const key = (gap * TONES.length + tone) * LEVELS + Math.min(LEVELS - 1, Math.floor(alpha * LEVELS))
@@ -738,12 +750,22 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
       let alpha = 0.9 * up.show[i]
       if (gap === 2) alpha *= smooth(clamp((1 - t) / 0.14))
       if (gap === 0) alpha *= smooth(clamp(t / 0.2))
-      add(gap, TONES.length - 1, alpha, up.r[i] * scale)
+      add(gap, TONES.length - 1, alpha, up.r[i] * scale * (1 + SWELL * scene.hush))
+      if (scene.hush < 0.05 || alpha < 0.3) continue
+      // the tail runs down the grain's own path, back the way it came
+      const x = at[0], y = at[1], drop = Math.max(20 * scale, ends[3] - ends[1])
+      up.t[i] = Math.min(1, t + TAIL * scale * scene.hush / drop)
+      place(up, i, time, 0.35)
+      up.t[i] = t
+      const tail = tails[gap] ?? (tails[gap] = new Path2D())
+      tail.moveTo(x, y); tail.lineTo(at[0], at[1])
     }
   }
 
-  /** In: which gap. Fills that gap's piles: its grains appear, each tone and opacity as one path. */
+  /** In: which gap. Fills that gap's piles: its grains appear, each tone and opacity as one path, over the corrections' tails. */
   function grains(gap: number): void {
+    const tail = tails[gap]
+    if (tail) { ctx.lineWidth = 1.3 * scale; ctx.strokeStyle = `rgba(${TONES[TONES.length - 1]}, ${(0.26 * scene.hush).toFixed(3)})`; ctx.stroke(tail) }
     for (let tone = 0; tone < TONES.length; tone++) for (let level = 0; level < LEVELS; level++) {
       const pile = piles[(gap * TONES.length + tone) * LEVELS + level]
       if (!pile) continue
@@ -779,8 +801,13 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
       barShown = bar
       outEls.forEach((el, i) => { el.style.setProperty('--gf-v', (i ? 1 - bet : bet).toFixed(3)); el.style.setProperty('--gf-t', (i ? 1 - tableBet : tableBet).toFixed(3)) })
     }
-    outEls[0].style.opacity = String(0.36 + 0.64 * clamp(bet * 1.6))
-    outEls[1].style.opacity = String(0.36 + 0.64 * clamp((1 - bet) * 1.6))
+    outEls.forEach((el, i) => el.style.setProperty('--gf-o', (0.62 + 0.38 * clamp((i ? 1 - bet : bet) * 1.6)).toFixed(3)))
+    canvas.style.opacity = scene.aside > 0.001 ? (1 - STAND_BACK * scene.aside).toFixed(3) : ''
+    if (set) {
+      const answer = `${share} ${Math.round(tableBet * 100)}`
+      if (answer !== told) { told = answer; options.onAnswer(share, Math.round(tableBet * 100)) }
+    }
+    if (!trained && fallCurve && intro >= 1) { trained = true; options.onTrained() }
     if (clock - meterAt > 0.1 || dt === 0) {
       meterAt = clock
       const step = Math.round(moment.step)
@@ -889,7 +916,8 @@ export function createGradientFigure(host: HTMLElement, options: FigureOptions):
     bindScroll(track) {
       const read = () => {
         const span = track.offsetHeight - innerHeight
-        scrollTarget = span > 0 ? clamp((scrollY - track.offsetTop) / span) : 0
+        const last = STEPS.length - 1
+        scrollTarget = span > 0 ? stepFor((scrollY - track.offsetTop) / span, Math.round(scrollTarget * last)) / last : 0
         if (motion.matches) stillFrame()
       }
       addEventListener('scroll', read, { passive: true }); addEventListener('resize', read)

@@ -20,8 +20,12 @@ export function Numbers({ engine }: { engine: Engine }) {
     return (
       <dl className="bigs">
         <Big name="Round">{fmtIter(n)}</Big>
-        <Big name="Average, now ↓">{now}</Big>
-        <Big name="Grade, 100k rounds">0.0009</Big>
+        <Big name="Exploitability ↓" note="this run's average, chips/round">
+          {now}
+        </Big>
+        <Big name="Graded run ↓" note="in Python, 100,000 rounds">
+          0.0009
+        </Big>
       </dl>
     )
   }
@@ -57,13 +61,15 @@ export function LastTen({ engine }: { engine: Engine }) {
   const dist = engine.config.fixedDist ?? [1 / 3, 1 / 3, 1 / 3]
   const replyEv = ACTIONS.map((_, a) => dist.reduce((s, q, b) => s + q * PAYOFF[a][b], 0))
   const best = replyEv.indexOf(Math.max(...replyEv))
+  // only the even mix gives every reply the same, which is nothing
+  const even = replyEv[best] < 0.0005
 
   return (
     <section className="sec">
       <p className="eyebrow">The last ten rounds</p>
       <h2>
         {vsYou
-          ? 'The bot wins by countering whatever you throw too often.'
+          ? 'The bot counters whatever you throw too often.'
           : 'Regret alone finds the counter to a fixed opponent.'}
       </h2>
       <div className="beside">
@@ -99,6 +105,8 @@ export function LastTen({ engine }: { engine: Engine }) {
           <p className="body">
             {vsYou ? (
               "The bot's chips against you, and your last ten rounds."
+            ) : even ? (
+              'The opponent is throwing the even mix, the Nash: every reply to it earns 0 a round.'
             ) : (
               <>
                 The learner's chips against the fixed mix. The best reply to it, pure {ACTIONS[best]}, earns{' '}

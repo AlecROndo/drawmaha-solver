@@ -5,6 +5,10 @@ export function actionName(a: Action): string {
   return ACTIONS[a]
 }
 
+/** What a chart says under itself before the first round. */
+export const noRounds = (vsYou: boolean): string =>
+  vsYou ? 'No rounds yet: pick a throw to start the lines.' : 'No rounds yet: press Run or Step to start the lines.'
+
 /** Fixed-decimals number, e.g. 0.333. */
 export function fmt(x: number, digits = 3): string {
   return x.toFixed(digits)

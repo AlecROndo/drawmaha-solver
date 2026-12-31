@@ -1,10 +1,34 @@
-/** The small pieces the three benchmark pages share: the eyebrow, the switch, the slider, the big numbers. */
+/** The small pieces the three benchmark pages share: the eyebrow, the switch, the slider, the big numbers, the way on. */
+
+/** Where the site's other pages are: in the site itself, or the live one from an app's own dev server. */
+const HOME = import.meta.env.DEV ? 'https://drawmaha.app' : ''
 
 /** The way back to the page that grades all the games, then this game's name. */
 export function Eyebrow({ game }: { game: string }) {
   return (
     <p className="eyebrow">
-      <a href="https://drawmaha.app/benchmarks">Benchmarks</a> · {game}
+      <a href={`${HOME}/benchmarks`}>Benchmarks</a> · {game}
+    </p>
+  )
+}
+
+/** The page's last line: the next, larger game, and what it adds. */
+export function Onward({ to, name, children }: { to: string; name: string; children: React.ReactNode }) {
+  return (
+    <nav className="onward" aria-label="The next game">
+      <span className="label">Next game</span>
+      <a href={`${HOME}${to}`}>{name}</a>
+      <p className="cap">{children}</p>
+    </nav>
+  )
+}
+
+/** Said beside a run button, before it is pressed: the site cannot do this run, the reader's own computer can. */
+export function LocalOnly({ server }: { server: string }) {
+  return (
+    <p className="mono">
+      <b>Runs need the Python solver on your own computer.</b> Start <code>uv run {server}</code> and open this page
+      from <code>npm run dev</code>. Here you can lock and edit, not run.
     </p>
   )
 }

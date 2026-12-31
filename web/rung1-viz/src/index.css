@@ -1,10 +1,31 @@
 /*
  * The Kuhn page's own layout, on top of the theme and the benchmark pages'
- * shared sheet: the scrubber under the tree, the answer sheet, the locks and
+ * shared sheet: the scrubber over the tree, the answer sheet, the locks and
  * the hand's log. The tree's own rules are in ui/GameTree.css.
  */
 
 @import '../../rung0-viz/src/bench/bench.css';
+
+/* leaves the tree its full 1040 px beside the numbers in a 1440 px window */
+.stage {
+  grid-template-columns: 234px minmax(0, 1fr);
+}
+
+@media (max-width: 1432px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .stage .bigs.down {
+    flex-direction: row;
+  }
+}
+
+/* the run rewrites these, so their figures keep one width */
+.bigs dd:not(.big-note) {
+  font-variant-numeric: tabular-nums;
+}
 
 .blurb {
   margin-left: 12px;
@@ -37,9 +58,9 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule);
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .scrub .btn {
@@ -138,8 +159,11 @@
     flex-wrap: wrap;
   }
 
+  /* a line of its own at every count, or the page moves when it wraps */
   .scrub .mono {
+    width: 100%;
     min-width: 0;
+    text-align: left;
   }
 
   .sheet th {

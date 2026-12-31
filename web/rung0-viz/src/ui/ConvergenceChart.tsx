@@ -1,14 +1,14 @@
 import { LineChart } from '../bench/LineChart'
 import type { Engine } from '../sim/engine'
 import { ACTIONS } from '../sim/game'
-import { fmt, fmtIter } from './format'
+import { fmt, fmtIter, noRounds } from './format'
 import { roundAxis } from './roundAxis'
 import { samples } from './samples'
 import { useReading } from './useReading'
 
 const FINDING = {
   'self-play': "Each action's share of the average walks to one third, the uniform Nash.",
-  'vs-fixed': 'Against a fixed opponent the average walks to the action that beats it.',
+  'vs-fixed': 'Against a fixed opponent the average walks to the throw that does best.',
   'vs-you': 'Against you the average moves toward what beats your throws.',
 } as const
 
@@ -41,7 +41,7 @@ export function ConvergenceChart({ engine }: { engine: Engine }) {
           last: now && fmt(now.avg[i]),
         }))}
         read={
-          point && (
+          point ? (
             <>
               Round {fmtIter(point.t)}:{' '}
               {ACTIONS.map((name, i) => (
@@ -51,6 +51,8 @@ export function ConvergenceChart({ engine }: { engine: Engine }) {
                 </span>
               ))}
             </>
+          ) : (
+            noRounds(engine.config.mode === 'vs-you')
           )
         }
         {...chart}

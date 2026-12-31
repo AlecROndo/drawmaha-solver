@@ -47,7 +47,7 @@ export function LearnTab({ view, strategy, onView, onStrategy }: { view: LearnVi
   }
   return (
     <div className="tool learn">
-      <h1 className="intro"><b>Every spot, every hand it could hold.</b> Pick an action to follow it; the strategy behind the numbers changes at right.</h1>
+      <h1 className="intro"><b>Mini-drawmaha: every spot, every hand it could hold.</b> Pick an action to follow it. “Solved by” changes the strategy behind the numbers.</h1>
       <div className="learn-top">
         <Path model={model} />
         <Switch label="What the grid shows" choices={VIEWS} value={view} onChange={onView} />
@@ -73,7 +73,7 @@ export function LearnTab({ view, strategy, onView, onStrategy }: { view: LearnVi
           </div>
         </aside>
       </div>
-      <p className="under">{which ? 'A card on the board cannot be dealt again.' : over ? 'The grid keeps the last decision. Press a step in the path to go back to it.' : `Rows: what the three in hand make. Columns: what two of them make with the board. ${versus ? 'A deeper box is more hands.' : 'A taller bar is more hands. Tick a row or a column to keep only that.'}`}</p>
+      <p className="under">{which ? 'A card on the board cannot be dealt again.' : over ? `The grid still shows ${spot ? `P${spot.model.current.spot.player}'s` : 'the last'} decision, the last of the hand. Press a step in the path to go back to it.` : `Rows: what the three in hand make. Columns: what two of them make with the board. ${versus ? 'A deeper box is more hands.' : 'A taller bar is more hands. Tick a row or a column to keep only that.'}`}</p>
       <details className="how"><summary>How this page works</summary><p><MiniFootnote /></p></details>
     </div>
   )

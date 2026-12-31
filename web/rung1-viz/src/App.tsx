@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Eyebrow, Switch } from '../../rung0-viz/src/bench/parts'
+import { Eyebrow, Onward, Switch } from '../../rung0-viz/src/bench/parts'
 import { ExploitTab } from './ui/ExploitTab'
 import { SolveTab } from './ui/SolveTab'
 import { Footer, TopBar } from './ui/site'
@@ -74,6 +74,10 @@ export default function App() {
             </>
           )}
         </p>
+
+        <Onward to="/rung2" name="Leduc poker">
+          Six cards, two betting rounds and a board card. There is no closed form, so OpenSpiel's solve is the check.
+        </Onward>
       </main>
 
       <Footer />

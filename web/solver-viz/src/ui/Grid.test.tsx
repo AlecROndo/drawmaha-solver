@@ -78,7 +78,8 @@ describe('the headers as the filter', () => {
     expect([...none.matchAll(/<button[^>]*class="ch [^"]*axbtn"/g)]).toHaveLength(FULL_GAME.cols.length)
     expect(none).not.toContain('aria-pressed="true"')
     expect(none).not.toContain('clear the filter')
-    expect(none).toContain('inner ↓ · outer →')
+    expect(none).toContain('inner ↓ hand alone')
+    expect(none).toContain('outer → with the board')
 
     const kept = renderToStaticMarkup(<Grid {...base} rows={new Set([1])} cols={null} />)
     expect([...kept.matchAll(/class="rh axbtn[^"]*"[^>]*aria-pressed="true"/g)]).toHaveLength(1)

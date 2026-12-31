@@ -33,9 +33,9 @@ export const RIBBON_KEYS: { key: RibbonView; label: string }[] = [
   { key: 'scoop', label: 'scoop' },
 ]
 
-/** The gap between the bands and a class's name, an 11.5 px Onest character's average advance, and the characters a share (" 6.2%") adds. */
+/** The gap between the bands and a class's name, a 12 px Onest character's average advance, and the characters a share (" 6.2%") adds. */
 const NAME_GAP = 8
-const CHAR_W = 6.3
+const CHAR_W = 6.6
 const SHARE_CHARS = 5
 
 export function Ribbon({
@@ -78,7 +78,7 @@ export function Ribbon({
 /**
  * `bins`, `classes`, `rview`, `percentile`: as `Ribbon` takes them; `w` and
  * `h`: the drawing's size in px, which is also its viewBox, so a label is
- * the same 11.5 px in a 300 px column and in a 150 px tile.
+ * the same 12 px in a 300 px column and in a 150 px tile.
  * Returns the strip alone: the class stack (the bands in the left half, each
  * named at its right) or the sorted slices across the full width.
  * `Ribbon` draws it at the measured box.
@@ -117,7 +117,7 @@ function RibbonDrawing({ bins, classes, rview, percentile, w: W, h: H }: { bins:
       bands.push(
         <g key={label}>
           {fills(cell, top, Math.max(0, h - 1), BW, label)}
-          {h >= 13 && (
+          {h >= 14 && (
             <text x={BW + NAME_GAP} y={top + Math.min(h / 2, 12) + 4} className="rx-band-name">
               {label.length > room ? `${label.slice(0, Math.max(1, room - 1))}…` : label}
               {label.length + SHARE_CHARS <= room && (

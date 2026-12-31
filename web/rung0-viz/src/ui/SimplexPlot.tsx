@@ -217,7 +217,7 @@ function paint(ctx: CanvasRenderingContext2D, width: number, engine: Engine, ink
   }
 
   const pct = selfPlay ? ` ${Math.round(cornerShare(z) * 100)}%` : ''
-  ctx.font = `500 11px ${inks.mono}`
+  ctx.font = `500 12px ${inks.mono}`
   ctx.letterSpacing = '0.08em'
   ctx.fillStyle = inks.muted
   label(ctx, `${ACTIONS[0]}${pct}`.toUpperCase(), big[0][0], big[0][1] + 24, 'center', width)

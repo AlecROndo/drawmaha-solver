@@ -148,7 +148,7 @@ export function Grid({
 
   return (
     <div className="gridblock">
-      <div className={dense ? 'grid2 dense' : 'grid2'} style={{ gridTemplateColumns: `144px repeat(${OUTER_COLS.length}, minmax(0, 1fr))` }}>
+      <div className={dense ? 'grid2 dense' : 'grid2'} style={{ gridTemplateColumns: `var(--rh-w) repeat(${OUTER_COLS.length}, minmax(var(--cell-w), 1fr))` }}>
         {rows || cols ? (
           <button
             type="button"
@@ -162,7 +162,10 @@ export function Grid({
             clear the filter ×
           </button>
         ) : (
-          <div className="corner">inner ↓ · outer →</div>
+          <div className="corner">
+            <span>inner ↓ hand alone</span>
+            <span>outer → with the board</span>
+          </div>
         )}
         {OUTER_COLS.map((c, j) => {
           const cls = `ch ${cols && !cols.has(j) ? 'off' : ''}`

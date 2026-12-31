@@ -23,10 +23,16 @@ export function Sheet({
       if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKey)
-    // Focus lands on the sheet so a keyboard user is where the content is.
-    ref.current?.focus()
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
+  // Focus lands on the sheet so a keyboard user is where the content is, and goes back to the button that opened it.
+  useEffect(() => {
+    const opener = document.activeElement
+    ref.current?.focus()
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus()
+    }
+  }, [])
   return (
     <div className="sheet" role="dialog" aria-label={title} tabIndex={-1} ref={ref}>
       <div className="sheet-bar">

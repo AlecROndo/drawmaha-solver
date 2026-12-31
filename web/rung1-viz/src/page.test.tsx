@@ -61,11 +61,11 @@ describe('the solve', () => {
   test('says what every number is, which way is better, and what it is checked against', () => {
     const text = words(<App />)
     for (const w of [
-      'Average ↓', 'Current ÷ average', 'iteration 100,000 of 100,000', 'chips per hand, lower is better',
+      'Exploitability ↓', 'times as exploitable', 'iteration 100,000 of 100,000', 'chips per hand, lower is better',
       '−0.05555 against the exact −1/18', 'The bluff is discovered, not supplied', 'anywhere in [0, ⅓]',
       'Only the average converges', 'both axes log', '1/√T', 'Only the average carries a guarantee',
       'All twelve spots end within 0.003 of the closed form', 'Largest gap now', 'by construction',
-      'How fast you lose', 'never adapts to you', 'Seats alternate', 'deterministic: no seed',
+      'You against the equilibrium', 'never adapts to you', 'Seats alternate', 'deterministic: no seed',
     ])
       expect(text).toContain(w)
   })
@@ -91,7 +91,7 @@ describe('a hand against the equilibrium', () => {
 describe('the exploit view', () => {
   test('before a run: how to lock, what a run gives, and no run without a lock', () => {
     const text = words(<ExploitView x={state({})} />)
-    for (const w of ['A locked spot never learns', 'Lock all of P1', 'Lock all of P0', 'Nothing is locked', 'all 64 pure strategies'])
+    for (const w of ['A locked spot never learns', 'Lock all of P1', 'Lock all of P0', 'Nothing is locked', 'all 64 pure strategies', 'Runs need the Python solver on your own computer'])
       expect(text).toContain(w)
     expect(renderToStaticMarkup(<ExploitView x={state({})} />)).toMatch(/disabled="">Run CFR/)
   })

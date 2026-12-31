@@ -20,8 +20,12 @@ export function SolveTab() {
         <div>
           <dl className="bigs down">
             <Big name="Iteration">{SOLVE.iterations[index].toLocaleString('en-US')}</Big>
-            <Big name="Average ↓">{grade(average)}</Big>
-            <Big name="Current ÷ average">{Math.round(SOLVE.exploitabilityCurrent[index] / average)}×</Big>
+            <Big name="Exploitability ↓" note="the average strategy">
+              {grade(average)}
+            </Big>
+            <Big name="Current strategy" note="times as exploitable">
+              {Math.round(SOLVE.exploitabilityCurrent[index] / average)}×
+            </Big>
           </dl>
           <p className="mono">
             Exploitability in chips per hand, lower is better ↓. At 100,000 iterations:{' '}
@@ -30,7 +34,6 @@ export function SolveTab() {
           </p>
         </div>
         <div>
-          <GameTree index={index} bet={SOLVE.bet} hairline={SOLVE.closedForm} playing={playing} />
           <Scrubber
             iterations={SOLVE.iterations}
             index={index}
@@ -38,6 +41,7 @@ export function SolveTab() {
             onToggle={toggle}
             onScrub={scrub}
           />
+          <GameTree index={index} bet={SOLVE.bet} hairline={SOLVE.closedForm} playing={playing} />
           <p className="mono under">
             Bar: P(bet), or P(call) facing a bet. Tick: the closed form at the α = {SOLVE.alpha.toFixed(3)} this run
             found. Grains: the share of all hands on that branch.

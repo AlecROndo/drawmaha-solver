@@ -127,13 +127,13 @@ export function headLabel(d: Decision): string {
  * The colour a played step or an option wears, named for its action: a bet or
  * a raise, a call, a check, a fold, and at the draw a throw or standing pat.
  * The tone says push or not; the word tells the rest apart, and a throw's word
- * starts with "throw".
+ * starts with "throw" ("threw" once it is played).
  */
 export type Hue = 'bet' | 'call' | 'check' | 'fold' | 'draw' | 'pat'
 
 export function hueOf(tone: Tone, word: string): Hue {
-  if (word.startsWith('throw')) return 'draw'
-  if (word === 'stand pat') return 'pat'
+  if (word.startsWith('throw') || word.startsWith('threw')) return 'draw'
+  if (word === 'stand pat' || word === 'stood pat') return 'pat'
   if (tone === 'p') return 'bet'
   return word === 'call' || word === 'fold' ? word : 'check'
 }

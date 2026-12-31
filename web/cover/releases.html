@@ -16,7 +16,7 @@
 main { padding-bottom: 0; }
 .prose a, .fig-cap a, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
 .prose a:hover, .fig-cap a:hover, .note a:hover { text-decoration-color: var(--accent); }
-code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: max(12px, 0.86em); background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
 /* cards */
 .pc { --w: 46px; } /* the theme's .cardface at the page's size */
 
@@ -26,7 +26,7 @@ footer .wrap { max-width: none; padding: 0 var(--edge); }
 h1 { font-size: 56px; line-height: 1.06; letter-spacing: -0.045em; }
 h1 span { color: var(--faint); }
 h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
-.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; }
+.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; text-wrap: pretty; }
 .eyebrow { margin-bottom: 16px; }
 .sec { padding-top: 96px; }
 .body { max-width: 640px; margin: 16px 0 0; color: var(--ink-2); }
@@ -95,7 +95,10 @@ h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: ba
 .score small { font-size: 13px; color: var(--ink-3); }
 .track { grid-column: 1 / -1; height: 3px; background: var(--paper-2); }
 .track i { display: block; height: 100%; background: var(--ink); }
-.ships a { display: block; width: max-content; color: var(--accent); text-decoration: none; }
+.head .lede a { color: var(--accent); text-underline-offset: 3px; }
+.ships { margin: -4px 0; }
+.ships :is(a, span) { display: block; padding: 4px 0; }
+.ships a { width: max-content; color: var(--accent); text-decoration: none; }
 .ships a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ships span { color: var(--ink-3); }
 .more-file { grid-column: 1 / -1; }
@@ -155,12 +158,12 @@ h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: ba
 <div class="head">
   <span class="drift-layer" aria-hidden="true"></span>
   <h1>Releases</h1>
-  <p class="lede">Every released strategy, graded. Each release is a frozen strategy published as a GitHub release asset and fetched by its SHA-256. Its grade is the exact best response's verdict, read from the committed file the catalogue names.</p>
+  <p class="lede">Every strategy the solver has released, frozen so that anyone can check it. The grade is exploitability: the chips per hand a perfect opponent would win from it, so a shorter bar is better. The best so far is <a href="#tabular">tabular</a>, at 0.061.</p>
 </div>
 <div class="rel-heads" aria-hidden="true"><span>Release</span><span>Published</span><span>Exploitability, lower is better ↓</span><span>Shipped to</span></div>
 <article class="rel" id="deep-pot-pi"><div><h2>deep-pot-pi</h2><p>Deep CFR, 4 × 256 net, the policy net Π at iteration 200, regret targets ÷ √pot</p></div><p class="when">2026-10-28</p><div class="score"><b>0.116</b><small>chips/hand at 2M hands per seat</small><span class="track"><i style="width:84.9%"></i></span></div><div class="ships"><span>no page; published only</span></div><details class="more-file"><summary class="file"><span class="unseen">deep-pot-pi: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-pot0.5-t200">rung4-deep-pot0.5-t200</a></dd><dt>File</dt><dd>deep-pot0.5-256x4-s16000-lr5e-4-t200-pi.npz</dd><dt>Grade read from</dt><dd>figures/rung4/pot_0.5-256x4-s16000-lr5e-4.json · deep/00200/pi</dd><dt>Exported by</dt><dd>not exported to a page</dd></dl></details></article><article class="rel" id="deep-pot-exact"><div><h2>deep-pot-exact</h2><p>Deep CFR, 4 × 256 net, the exact average at iteration 200, regret targets ÷ √pot</p></div><p class="when">2026-10-28</p><div class="score"><b>0.086</b><small>chips/hand at 2M hands per seat</small><span class="track"><i style="width:63.0%"></i></span></div><div class="ships"><a href="/play">Play →</a></div><details class="more-file"><summary class="file"><span class="unseen">deep-pot-exact: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-pot0.5-t200">rung4-deep-pot0.5-t200</a></dd><dt>File</dt><dd>deep-pot0.5-256x4-s16000-lr5e-4-t200-exact.npz</dd><dt>Grade read from</dt><dd>figures/rung4/pot_0.5-256x4-s16000-lr5e-4.json · deep/00200/exact</dd><dt>Exported by</dt><dd>uv run minidraw-deals</dd></dl></details></article><article class="rel" id="deep-pi"><div><h2>deep-pi</h2><p>Deep CFR, 4 × 256 net, the policy net Π at iteration 500</p></div><p class="when">2026-10-26</p><div class="score"><b>0.136</b><small>chips/hand at 5M hands per seat</small><span class="track"><i style="width:100.0%"></i></span></div><div class="ships"><a href="/explorer">Range explorer →</a><a href="/learn">Learn →</a></div><details class="more-file"><summary class="file"><span class="unseen">deep-pi: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-t500">rung4-deep-t500</a></dd><dt>File</dt><dd>deep-256x4-s16000-lr5e-4-t500-pi.npz</dd><dt>Grade read from</dt><dd>figures/rung4/sweep_256x4-s16000-lr5e-4.json · deep/00500/pi</dd><dt>Exported by</dt><dd>uv run minidraw-ranges --release deep-pi</dd></dl></details></article><article class="rel" id="deep-exact"><div><h2>deep-exact</h2><p>Deep CFR, 4 × 256 net, the exact average at iteration 500</p></div><p class="when">2026-10-26</p><div class="score"><b>0.108</b><small>chips/hand at 5M hands per seat</small><span class="track"><i style="width:79.2%"></i></span></div><div class="ships"><a href="/explorer">Range explorer →</a><a href="/learn">Learn →</a></div><details class="more-file"><summary class="file"><span class="unseen">deep-exact: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung4-deep-t500">rung4-deep-t500</a></dd><dt>File</dt><dd>deep-256x4-s16000-lr5e-4-t500-exact.npz</dd><dt>Grade read from</dt><dd>figures/rung4/sweep_256x4-s16000-lr5e-4.json · deep/00500/exact</dd><dt>Exported by</dt><dd>uv run minidraw-ranges --release deep-exact</dd></dl></details></article><article class="rel" id="tabular"><div><h2>tabular</h2><p>Tabular LCFR, the linear average at 2,000,000 iterations</p></div><p class="when">2026-10-02</p><div class="score"><b>0.061</b><small>chips/hand at 20M hands per seat</small><span class="track"><i style="width:45.0%"></i></span></div><div class="ships"><a href="/explorer">Range explorer →</a><a href="/learn">Learn →</a></div><details class="more-file"><summary class="file"><span class="unseen">tabular: </span></summary><dl><dt>Tag</dt><dd><a href="https://github.com/AlecROndo/drawmaha-solver/releases/tag/rung3-lcfr-2m">rung3-lcfr-2m</a></dd><dt>File</dt><dd>strategy-lcfr-2m.npz</dd><dt>Grade read from</dt><dd>figures/rung3/answer_sheet.json · frozen_strategy</dd><dt>Exported by</dt><dd>uv run minidraw-ranges --release tabular</dd></dl></details></article>
 <div class="after">
-  <p>The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
+  <p>Each release is a GitHub release asset, fetched by its SHA-256. The catalogue is <code>RELEASES</code> in <code>src/drawmaha_solver/minidrawmaha/answer/releases.py</code>; each grade is read from the file and key it names (<code>figures/rung3/answer_sheet.json</code>, <code>figures/rung4/</code>). An export copies the grade into its manifest, and the tests hold the copy to the file.</p>
   <p class="prose">Π is the original Deep CFR's policy net: a second net fit to the strategies a run sampled, standing in for their average. The exact average sums those strategies with no second fit, and it is less exploitable than the Π of the same run; <a href="/mini-drawmaha#ch-07">the write-up</a> traces the gap to Π's fit.</p>
 </div>
 

@@ -114,8 +114,12 @@ body {
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: 'tnum' 1;
   overflow-x: hidden;
+}
+
+/* Onest's fixed-width figures leave a gap on both sides of a 1, so they are kept for columns that line up; words, headings and lone numbers read normally */
+table {
+  font-variant-numeric: tabular-nums;
 }
 
 a {
@@ -1320,7 +1324,7 @@ footer a:hover {
   }
 
   .navbtn {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.02em;
   }
 
@@ -1366,6 +1370,13 @@ footer a:hover {
   .foot-line {
     flex-direction: column;
     gap: 8px;
+  }
+}
+
+/* the narrowest phones: six links at 12 px would run off the edge */
+@media (max-width: 359px) {
+  .navbtn {
+    font-size: 11px;
   }
 }
 

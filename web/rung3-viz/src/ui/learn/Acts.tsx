@@ -10,7 +10,7 @@ export function Acts({ model, spot, stale, onPreview }: { model: MiniModel; spot
   const { decision, line, onLine, setPicking } = model
   if (decision.kind === 'over' || decision.kind === 'board2') {
     const { who, detail } = spotWords(line)
-    return <div className="acts-note"><b>{decision.kind === 'over' ? who : "The solver's play depends on this card."}</b><span>{decision.kind === 'over' ? detail : 'Pick it at left.'}</span></div>
+    return <div className="acts-note"><b>{decision.kind === 'over' ? who : "The solver's play depends on this card."}</b><span>{decision.kind === 'over' ? detail : 'Pick it from the deck.'}</span></div>
   }
   if (!spot) return <div className="acts-note"><span>{model.loadError ? 'No answer until the strategy loads.' : model.waiting}</span></div>
   const text = mixPct(spot.actions.map((a) => spot.whole.all[a.slot]))

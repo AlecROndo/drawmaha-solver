@@ -47,10 +47,10 @@ export function FullFootnote() {
 }
 
 const GRID_NOTE = (inHand: string) =>
-  `Rows: what the ${inHand} in hand make. Columns: what two of them make with the board. A cell’s tint is the action most of its region takes, deeper for a larger region; the bar along its foot is the region’s whole mix. Press a row or column header to keep only that region; press a cell to pin it.`
+  `Rows: what the ${inHand} in hand make. Columns: what two of them make with the board. A cell’s tint is the action most of its region takes, deeper for a larger region; the bar along its foot is the region’s whole mix. Press a row or column header to keep only that region; press a cell to see it at right.`
 const RIBBON_NOTE = 'By class, each band is one inner class at its share of the range in view, split by its mix, the strongest on top. The other keys sort every holding by one equity, weakest at the bottom.'
 const LEDGER_NOTE = 'The range as rows that open: an inner class, the outer columns within it, the hands in that cell. An action in the spot’s key sorts the classes by it.'
-const DECK_NOTE = 'Press a card to hold it; the range narrows to the holdings that contain every held card. The bar under a card is how over-represented it is among the holdings that bet the pot.'
+const DECK_NOTE = 'Press a card to hold it; the range narrows to the holdings that contain every held card. The bar under a card is how over-represented it is among the holdings that bet or raise.'
 
 /** One sentence per panel, per game, in the order the page lays the panels out. */
 export const PANEL_NOTES: Record<GameId, readonly (readonly [string, string])[]> = {

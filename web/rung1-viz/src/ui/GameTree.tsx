@@ -277,41 +277,44 @@ export function GameTree(props: GameTreeProps) {
   const canvasRef = useGrains(shares, playing)
 
   return (
-    <div className="gt">
-      <div className="gt-inner" data-playing={playing ? '' : undefined}>
-        <canvas ref={canvasRef} aria-hidden="true" />
-        <svg
-          viewBox={`0 0 ${TREE_W} ${TREE_H}`}
-          role={onToggleLock ? 'group' : 'img'}
-          aria-label="The Kuhn poker tree: four decisions, each with a bar for jack, queen and king showing how often the strategy bets or calls there, and five ways the hand ends."
-        >
-          {BRANCHES.map((b) => {
-            const c = b.curve
-            // the action's name sits at the arriving end: above a branch that climbs, below one that falls
-            const above = c[7] <= c[1] && b.from !== 'pb'
-            return (
-              <g key={`${b.from}-${b.act}`}>
-                <path className="gt-strand" d={pathOf(b)} />
-                <text className="gt-act" x={c[6] - 10} y={c[7] + (above ? -12 : 20)} textAnchor="end">
-                  {actionLabel(b.act, b.from)}
+    <div className="gt-frame">
+      <p className="mono gt-hint">Swipe the tree sideways to follow a hand to its end.</p>
+      <div className="gt">
+        <div className="gt-inner" data-playing={playing ? '' : undefined}>
+          <canvas ref={canvasRef} aria-hidden="true" />
+          <svg
+            viewBox={`0 0 ${TREE_W} ${TREE_H}`}
+            role={onToggleLock ? 'group' : 'img'}
+            aria-label="The Kuhn poker tree: four decisions, each with a bar for jack, queen and king showing how often the strategy bets or calls there, and five ways the hand ends."
+          >
+            {BRANCHES.map((b) => {
+              const c = b.curve
+              // the action's name sits at the arriving end: above a branch that climbs, below one that falls
+              const above = c[7] <= c[1] && b.from !== 'pb'
+              return (
+                <g key={`${b.from}-${b.act}`}>
+                  <path className="gt-strand" d={pathOf(b)} />
+                  <text className="gt-act" x={c[6] - 10} y={c[7] + (above ? -12 : 20)} textAnchor="end">
+                    {actionLabel(b.act, b.from)}
+                  </text>
+                </g>
+              )
+            })}
+            {TERMINAL_NODES.map((leaf) => (
+              <g key={leaf.key}>
+                <text className="gt-leaf-code" x={leaf.x + 12} y={leaf.y - 4}>
+                  {leaf.key}
+                </text>
+                <text className="gt-leaf-text" x={leaf.x + 12} y={leaf.y + 13}>
+                  {leaf.text}
                 </text>
               </g>
-            )
-          })}
-          {TERMINAL_NODES.map((leaf) => (
-            <g key={leaf.key}>
-              <text className="gt-leaf-code" x={leaf.x + 12} y={leaf.y - 4}>
-                {leaf.key}
-              </text>
-              <text className="gt-leaf-text" x={leaf.x + 12} y={leaf.y + 13}>
-                {leaf.text}
-              </text>
-            </g>
-          ))}
-          {DECISION_NODES.map((node) => (
-            <NodeBox key={node.key || 'root'} node={node} {...props} />
-          ))}
-        </svg>
+            ))}
+            {DECISION_NODES.map((node) => (
+              <NodeBox key={node.key || 'root'} node={node} {...props} />
+            ))}
+          </svg>
+        </div>
       </div>
     </div>
   )

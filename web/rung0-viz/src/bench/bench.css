@@ -58,13 +58,9 @@ footer .wrap {
   text-wrap: balance;
 }
 
-/* words set their figures naturally; readouts keep the theme's tabular ones */
-.bench h1,
-.bench h2,
-.bench h3,
-.bench .lede,
-.body {
-  font-feature-settings: 'tnum' 0;
+/* figures in a sentence that change while a run plays hold their place */
+.cap {
+  font-variant-numeric: tabular-nums;
 }
 
 .bench h1 + .lede {
@@ -109,6 +105,11 @@ footer .wrap {
   color: var(--ink);
 }
 
+/* a path or a command, in the voice it stands in */
+.bench code {
+  font: inherit;
+}
+
 /* a solver that could not be reached */
 .mono.bad {
   color: var(--act-bet);
@@ -120,6 +121,35 @@ footer .wrap {
   margin-top: 72px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
+}
+
+/* the last line of a page: the next game, in one row */
+.onward {
+  display: grid;
+  grid-template-columns: 250px auto minmax(0, 1fr);
+  gap: 8px 48px;
+  align-items: baseline;
+  margin-top: 72px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ink);
+}
+
+.onward a {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: color 0.15s;
+}
+
+.onward .cap {
+  max-width: 90ch;
+}
+
+.onward a:hover {
+  color: var(--accent);
 }
 
 /* the headline at left, what the page is and its switch at right */
@@ -281,6 +311,7 @@ footer .wrap {
   margin-top: 8px;
   font: 400 13px/1.45 var(--sans);
   letter-spacing: 0;
+  white-space: normal;
   color: var(--ink-3);
 }
 
@@ -484,10 +515,6 @@ footer .wrap {
   border-bottom: 1px solid var(--rule);
 }
 
-.told li .label {
-  font-size: 11px;
-}
-
 .told h3 {
   font-weight: 500;
 }
@@ -666,6 +693,10 @@ footer .wrap {
   .stage .bigs.down {
     flex-direction: row;
   }
+
+  .onward {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 768px) {
@@ -687,6 +718,12 @@ footer .wrap {
 
   .bigs {
     gap: 20px 32px;
+  }
+
+  /* two columns that hold still while the numbers in them grow */
+  .stage .bigs.down {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .bigs dd,
