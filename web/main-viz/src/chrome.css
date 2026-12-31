@@ -50,7 +50,7 @@ footer a:hover { color: var(--ink); }
   .signed { position: absolute; right: var(--page-pad); top: 22px; }
   .signed small { display: inline; }
   .nav { justify-content: space-between; gap: 0 var(--s-1); }
-  .navbtn { padding: 14px 0; font-size: 11px; letter-spacing: 0.02em; }
+  .navbtn { padding: 14px 0; font-size: 12px; letter-spacing: 0.02em; }
   .navbtn::after { bottom: 9px; }
   .nav { --rule-lift: 9px; }
   /* two rows here: there is no line between the wordmark and the links for the strand to run along */
@@ -58,6 +58,8 @@ footer a:hover { color: var(--ink); }
   .foot-cols { grid-template-columns: 1fr; }
   .foot-line { flex-direction: column; gap: var(--s-2); }
 }
+/* the narrowest phones: six links at 12 px would run off the edge */
+@media (max-width: 359px) { .navbtn { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) {
   .navbtn::after { transition: none; }
   .navbtn:active { transform: none; }

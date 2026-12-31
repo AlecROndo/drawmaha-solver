@@ -206,7 +206,7 @@ export function mountDrift(host) {
       }
       return true
     }
-    for (const p of paths) for (let i = 1; i < 14; i++) { p.at((i / 14) * (p.length - 3), spot); if (!clear(spot[0], spot[1]) || !clear(spot[0] - 5, spot[1]) || !clear(spot[0] + 5, spot[1])) return }
+    for (const p of paths) for (let i = 1; i < 14; i++) { p.at((i / 14) * (p.length - 3), spot); if (!clear(spot[0], spot[1]) || !clear(spot[0] - 14, spot[1]) || !clear(spot[0] + 14, spot[1])) return }
     const width = document.documentElement.clientWidth, height = top - box.bottom
     Object.assign(below.style, { top: `${box.bottom}px`, width: `${width}px`, height: `${height}px` })
     document.body.append(below)

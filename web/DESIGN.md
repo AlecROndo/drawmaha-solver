@@ -47,7 +47,9 @@ and the chrome; each page's own sheet sets its frame and its headline.
   An action's name on a cell tinted with that action is mixed a quarter
   toward ink to keep it (`.cell .dom`).
 - **Two voices, no serif.** Onest (`--sans`) sets words, headings and large
-  numbers, with tabular numerals. DM Mono (`--mono`) sets labels, chart
+  numbers. Its tabular figures leave a gap beside every 1, so they are for
+  columns that line up and for a readout that changes while it is watched;
+  a lone number, a heading and prose are set normally. DM Mono (`--mono`) sets labels, chart
   ticks, code and the figures in a table. A label is `--t-label` in capitals
   at `--track-label`: the eyebrow, a figure's number, a table's head, a
   button, the top bar. Capitals are for a label of a few words, never a
@@ -105,7 +107,7 @@ and the chrome; each page's own sheet sets its frame and its headline.
   ink. Spades and clubs wear ink, hearts and diamonds `--suit-red` `#8a1748`,
   a wine kept apart from the bet red so a card never reads as an action. A
   ten is `T`, one character like every other rank. A surface sets only `--w`
-  (60 px at a table, 26 in the coach); Kuhn and Leduc, games of ranks
+  (60 px at a table, 28 in the coach); Kuhn and Leduc, games of ranks
   without suits, set `.letter` and show the rank alone, larger. Face down is
   a fine hatch, not yet dealt a dashed outline. The rank is the card's own
   `<b>` and the suit its own `<i>`, direct children: every rank or suit rule
@@ -235,8 +237,8 @@ strand, carries that material onto every page.
 - What moves is a count or a frequency the page also prints. The homepage's
   network is a demonstration and says so beside its numbers
   (`scripts/site/home_landing_check.mjs` holds the two together).
-- The reader is in charge: the homepage's scroll sets the moment, forwards and
-  backwards; the simplex and the tree move only while a run plays; Benchmarks'
+- The reader is in charge: the homepage's scroll chooses the step, forwards and
+  backwards, and the figure plays its way there without stopping halfway; the simplex and the tree move only while a run plays; Benchmarks'
   grains run through once and rest.
 - Under reduced motion each opens still and complete, and the static pages'
   figures and the bar's strand stop when it is switched on while the page is open
