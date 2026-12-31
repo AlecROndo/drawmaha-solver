@@ -826,8 +826,8 @@ def vr_deep() -> Experiment:
             f"without the baseline that won in the tabular solver: public node × each seat's hand class × outcome, a "
             f"running mean, sign-corrected. The network ({config['depth']} × {config['width']}, "
             f"{config['steps']:,} Adam steps per refit, targets ÷ √pot, {walks:,} walks per seat per iteration) is "
-            f"the same in both, and still sees the exact hand: the hand classes key only the baseline. The {seeds} "
-            f"seeds are paired, and the average strategy is graded by exact best response at "
+            f"the same in both, and still sees the exact hand: the hand classes key only the baseline. Each of the "
+            f"{seeds} seeds is run both ways, and the average strategy is graded by exact best response at "
             f"{', '.join(hands(count) for count in marks[:-1])} and {hands(last)} hands."
         ),
         result=(
@@ -841,16 +841,17 @@ def vr_deep() -> Experiment:
             (
                 "A likely reason, not isolated here: at these hand counts sampling noise is not what limits Deep "
                 "CFR. A table row learns only from its own visits, so a quieter sample helps it directly. The "
-                "advantage network fits one function to all the stored regrets, which averages much of their noise, "
-                "and a baseline cannot reduce the error of the fit itself. The previous experiment points the same "
-                "way: its refit gained less on the full memory than on a part of it. The hand-class key also "
+                "advantage network fits one function to all the stored regrets, which averages much of their noise. "
+                "What is left is then mostly approximation and optimization error, which a baseline does not touch. "
+                "The previous experiment points the same way: its refit gained less on the full memory than on a "
+                "part of it. The hand-class key also "
                 "removes only part of the variance (Baseline keying by bucket)."
             ),
             (
                 f"The three plain runs lie within {spread:.1f}% of each other at {hands(last)} hands, so a gain of the "
                 "tabular size would show. One reading differs: the single network Π fitted to the average is "
                 + ", ".join(f"{g:.1f}%" for g in fitted[last])
-                + f" lower with the baseline at {hands(last)} hands, but {-mean(fitted[middle]):.1f}% higher on "
+                + f" lower with the baseline at {hands(last)} hands ({mean(fitted[last]):.1f}% on average), but {-mean(fitted[middle]):.1f}% higher on "
                 f"average at {hands(middle)}. That fit adds an error of its own, so this does not settle whether Π "
                 "gains. Not tested: a finer key, more hands, or a game with more bet sizes."
             ),

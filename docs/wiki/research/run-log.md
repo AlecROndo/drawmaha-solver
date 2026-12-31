@@ -122,14 +122,14 @@ The LCFR table's average at iteration 10,000,000 (graded 0.0157) fitted straight
 
 ### 10. A quieter sample did not make a better net
 
-VR-MCCFR subtracts a stored guess from each sampled return, so the regrets it stores are less noisy and still unbiased. In the table that was worth 13% at 1M hands. Trained into Deep CFR from the first iteration, with three paired seeds, it is worth nothing measurable:
+VR-MCCFR subtracts a stored guess from each sampled return, so the regrets it stores are less noisy and still unbiased. In the table that was worth 13% at 1M hands. Trained into Deep CFR from the first iteration, with three seeds run both ways, it is worth nothing measurable:
 
 | exact average at 1M hands | seed 0 | seed 1 | seed 2 |
 | --- | ---: | ---: | ---: |
 | plain Deep CFR | 0.1077 | 0.1072 | 0.1066 |
 | with the baseline | 0.1068 | 0.1065 | 0.1068 |
 
-That is 0.4% lower on average, and it was slightly higher at 200k and 500k hands. A likely reason, not isolated: the refit already averages over many noisy samples, and what limits the net here is the fit, which a baseline cannot improve. The runs also show how big run-to-run noise is for this config: the three plain seeds lie within 1.0% of each other. Sources: [`figures/rung4/vr/`](repo:figures/rung4/vr) and [`docs/notes/vr-preregistration.md`](repo:docs/notes/vr-preregistration.md).
+That is 0.4% lower on average, and it was slightly higher at 200k and 500k hands. The policy net Π is 6.6% lower on average at 1M hands but 2.7% higher at 500k, so it does not change the reading. A likely reason, not isolated: the refit already averages over many noisy samples, so what is left is mostly approximation and optimization error, which a baseline does not touch. The runs also show how big run-to-run noise is for this config: the three plain seeds lie within 1.0% of each other. Sources: [`figures/rung4/vr/`](repo:figures/rung4/vr) and [`docs/notes/vr-preregistration.md`](repo:docs/notes/vr-preregistration.md).
 
 :::cards
 - [Where the project stands](wiki:research/status) The scoreboard in one page.

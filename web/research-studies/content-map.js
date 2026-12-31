@@ -4067,7 +4067,7 @@
    "id": "vr-deep",
    "title": "VR-MCCFR in Deep CFR",
    "method": "Deep CFR trained on VR-MCCFR samples, with the class-keyed running-mean baseline",
-   "what": "Deep CFR on mini-drawmaha, trained from the first iteration to 1M hands per seat with and without the baseline that won in the tabular solver: public node × each seat's hand class × outcome, a running mean, sign-corrected. The network (4 × 256, 16,000 Adam steps per refit, targets ÷ √pot, 10,000 walks per seat per iteration) is the same in both, and still sees the exact hand: the hand classes key only the baseline. The 3 seeds are paired, and the average strategy is graded by exact best response at 200k, 500k and 1M hands.",
+   "what": "Deep CFR on mini-drawmaha, trained from the first iteration to 1M hands per seat with and without the baseline that won in the tabular solver: public node × each seat's hand class × outcome, a running mean, sign-corrected. The network (4 × 256, 16,000 Adam steps per refit, targets ÷ √pot, 10,000 walks per seat per iteration) is the same in both, and still sees the exact hand: the hand classes key only the baseline. Each of the 3 seeds is run both ways, and the average strategy is graded by exact best response at 200k, 500k and 1M hands.",
    "result": "No gain. At 1M hands the baselined runs grade 0.1068 against 0.1077, 0.1065 against 0.1072, 0.1068 against 0.1066 chips per hand, 0.4% lower on average and lower in 2 of 3 seeds. At 200k and 500k hands they are 0.6% and 0.7% higher. The tabular solver gained 13% from the same baseline at 1M hands.",
    "status": "NULL",
    "date": "2026-12-31",
@@ -4356,8 +4356,8 @@
     }
    ],
    "why": [
-    "A likely reason, not isolated here: at these hand counts sampling noise is not what limits Deep CFR. A table row learns only from its own visits, so a quieter sample helps it directly. The advantage network fits one function to all the stored regrets, which averages much of their noise, and a baseline cannot reduce the error of the fit itself. The previous experiment points the same way: its refit gained less on the full memory than on a part of it. The hand-class key also removes only part of the variance (Baseline keying by bucket).",
-    "The three plain runs lie within 1.0% of each other at 1M hands, so a gain of the tabular size would show. One reading differs: the single network Π fitted to the average is 13.0%, 3.3%, 3.5% lower with the baseline at 1M hands, but 2.7% higher on average at 500k. That fit adds an error of its own, so this does not settle whether Π gains. Not tested: a finer key, more hands, or a game with more bet sizes."
+    "A likely reason, not isolated here: at these hand counts sampling noise is not what limits Deep CFR. A table row learns only from its own visits, so a quieter sample helps it directly. The advantage network fits one function to all the stored regrets, which averages much of their noise. What is left is then mostly approximation and optimization error, which a baseline does not touch. The previous experiment points the same way: its refit gained less on the full memory than on a part of it. The hand-class key also removes only part of the variance (Baseline keying by bucket).",
+    "The three plain runs lie within 1.0% of each other at 1M hands, so a gain of the tabular size would show. One reading differs: the single network Π fitted to the average is 13.0%, 3.3%, 3.5% lower with the baseline at 1M hands (6.6% on average), but 2.7% higher on average at 500k. That fit adds an error of its own, so this does not settle whether Π gains. Not tested: a finer key, more hands, or a game with more bet sizes."
    ],
    "seeds": 3,
    "angle": "variance",

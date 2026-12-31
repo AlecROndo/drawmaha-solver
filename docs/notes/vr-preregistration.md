@@ -245,6 +245,8 @@ mean), seeds 0–2 paired, seed-major, under `~/drawmaha-vr-net/runs/`, grades `
 
 **2026-12-31, Stage 3's result: no win.** All six runs reached t = 100 (1M hands per seat). Grades:
 `figures/rung4/vr/net-<arm>-s<seed>.json`, copied from the race directory. Gains are (plain − VR) ÷ plain.
+The two runs of a seed are dealt the same hands (a walk is drawn from (seed, t, seat, walk)), but their
+strategies part after the first refit, so pairing removes only part of the seed noise.
 
 | exact average | plain s0 / s1 / s2 | `vr_class` s0 / s1 / s2 | gains | mean |
 |---|---|---|---|---|
