@@ -5,6 +5,12 @@ description: What landed on main, day by day, newest first — read from the mer
 
 Nearly every change reaches `main` through a pull request, and its subject states the finding. This page groups them by the day they merged and says in plain words what each day changed. Numbers in brackets are the pull requests on GitHub; the full history is `git log origin/main`.
 
+## December 31, 2026
+
+### Deep CFR — a variance-reduction baseline that helped the table does not help the net
+
+- **Three paired seeds to 1M hands per seat**, with and without the VR-MCCFR baseline: 0.1067 against 0.1072 chips per hand on average, 0.4% lower, where the table had gained 13%. It is on the [research page](/research#vr-deep) and is finding 10 of [the run log](wiki:research/run-log).
+
 ## December 30, 2026
 
 ### Site — every page in one style

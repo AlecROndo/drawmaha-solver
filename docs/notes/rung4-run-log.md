@@ -8,7 +8,7 @@ and `tests/deepcfr/test_rung4_quotes.py` checks the scoreboard and the README's 
 against those files: if a number here disagrees with its file, the file wins and this note is the bug.
 
 Exploitability is in chips per hand, ante 1, from the exact best-response walk. Uniform random
-play is 4.842. All runs are seed 0, K = 10,000 walks per seat per iteration, 50M-row
+play is 4.842. All runs in the scoreboard are seed 0, K = 10,000 walks per seat per iteration, 50M-row
 reservoirs and 10,000-row minibatches, so iteration t has seen 10,000·t hands per seat, the
 same hands LCFR had seen at lockstep iteration 1,000·t. Rows do not depend on the worker count
 W (`collect.py` draws every walk from (seed, t, seat, walk)), so a Mac run and a Modal run of
@@ -210,6 +210,14 @@ teacher's own irregularity at rarely visited rows is the limit, one split does n
 everything. The write-up is the preprint in `~/Desktop/Claude/poker/rung4-distill/` and the
 wiki page `docs/wiki/research/distillation.md`.
 
+**10. A VR-MCCFR baseline on the walks does not help Deep CFR.** The class-keyed baseline that made the
+table 13% less exploitable at 1M hands was trained into the ÷ √pot arm's config from the first
+iteration, three paired seeds. The exact average at t = 100 is 0.1068 / 0.1065 / 0.1068 with it against
+0.1077 / 0.1072 / 0.1066 without: 0.4% lower on average, two seeds of three. At t = 20 and t = 50 it is
+0.6% and 0.7% higher. Files: `figures/rung4/vr/`; the rule, the secondary readings and the clock are in
+`docs/notes/vr-preregistration.md`. The plain side also gives the ÷ √pot arm its second and third seed:
+at 1M hands the three lie within 1.0% of each other. The baseline stays off.
+
 ## The Modal main run: started, then stopped
 
 The Modal trainer's directory `deep/` on the volume `drawmaha-rung4` holds a 3 × 64 run with
@@ -318,8 +326,8 @@ catalogue edit and a re-export.
   the floor is about half capacity and half training, and a 4 × 512 copy of the table grades
   0.0175, so a wider net trained the same way is capped near its own copy and the larger gain is
   in the training.
-- A second seed for any arm. Every comparison above is one seed, so differences under ~10% are
-  suggestive, not settled.
+- A second seed for any arm but ÷ √pot, which has three at t = 100 (finding 10). Every comparison in
+  findings 1 to 9 is one seed, so differences under ~10% are suggestive, not settled.
 - The targeted-sampling race: five arms × three seeds, a table screen then the network final,
   pre-registered in `docs/notes/targeting-preregistration.md` (the launcher is
   `scripts/deepcfr/targeting_experiment.py`). Nothing has been raced with the boost yet.

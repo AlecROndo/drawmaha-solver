@@ -11,6 +11,7 @@ const SHORT: Record<string, string> = {
   convergence: 'Deep CFR vs LCFR', averages: 'Exact average vs Π', 'size-sweep': 'Width and depth', distill: 'Distilling the table',
   'rules-tabular': 'Tabular rules', 'rules-deep': 'Rules in Deep CFR', 'pot-targets': 'Pot-normalised targets', rtcfr: 'RTCFR+',
   targeted: 'Targeted sampling', pcs: 'Public chance', baselines: 'Baseline keying', 'vr-mccfr': 'VR-MCCFR', 'vr-targets': 'Baselined targets',
+  'vr-deep': 'VR in Deep CFR',
 }
 
 /** In: an experiment. Out: its name short enough for the map. */

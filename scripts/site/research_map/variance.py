@@ -4,7 +4,7 @@ External-sampling MCCFR samples the chance cards and the opponent's actions,
 so every regret it stores is unbiased and noisy. VR-MCCFR (Schmid et al.,
 AAAI 2019) subtracts a baseline, a control variate, from each sampled return.
 Mini-drawmaha is too large for a baseline per history, so the baseline is
-kept per bucket, and the area argues three things in order:
+kept per bucket, and the area argues four things in order:
 
 - `baselines`: how much of a sampled regret's variance any baseline could
   remove, by stage of the hand, and how much of that each bucket key and
@@ -13,12 +13,15 @@ kept per bucket, and the area argues three things in order:
   tabular solver over three paired seeds, at equal hands and at equal
   training time, with Leduc as the game where a per-history key fits;
 - `vr-targets`: what the same baseline does to the sampled regrets Deep
-  CFR's advantage network is fitted to, and to one refit on them.
+  CFR's advantage network is fitted to, and to one refit on them;
+- `vr-deep`: what it does to exploitability when Deep CFR is trained with it
+  from the first iteration, over three paired seeds.
 
 Every number is read from `figures/rung3/vr/` (the records of
 `scripts/minidrawmaha/vr_ceiling.py`, `vr_analysis.py`, `vr_leduc.py` and
-`scripts/deepcfr/vr_labels.py`), plus the refit configuration from rung 4's
-÷ √pot run.
+`scripts/deepcfr/vr_labels.py`) and `figures/rung4/vr/` (the Deep CFR runs'
+grades, `scripts/deepcfr/targeting_experiment.py --tier net`), plus the refit
+configuration from rung 4's ÷ √pot run.
 """
 
 from __future__ import annotations
@@ -50,6 +53,11 @@ SEEDS = (0, 1, 2)
 TARGETS = tuple(f"{VR}labels-s{seed}.json" for seed in SEEDS)
 TARGETS_SIGNED = tuple(f"{VR}labels-folded-s{seed}.json" for seed in SEEDS)
 REFIT_CONFIG = "figures/rung4/pot_0.5-256x4-s16000-lr5e-4.json"
+
+# The Deep CFR runs trained with and without the baseline: one grade file per arm per seed.
+DEEP = {
+    arm: tuple(f"figures/rung4/vr/net-{arm}-s{seed}.json" for seed in SEEDS) for arm in ("none", "vr_class")
+}
 
 EXPLOITABILITY = Axis("exploitability, chips per hand (lower is better ↓)", "log", "lower")
 HANDS = Axis("hands per seat", "log")
@@ -492,7 +500,7 @@ def vr_mccfr() -> Experiment:
                 f"{hands(peak * walks)} hands without isolating its cause; the removable share in round 2 falling as "
                 "the strategy trains (Baseline keying by bucket) is consistent with it. In the tabular solver the walk "
                 f"is the whole iteration, so a {slower:.2f}× cost per iteration cancels the gain; in Deep CFR the "
-                "network refit dominates an iteration, which is the setting the next experiment looks at."
+                "network refit dominates an iteration, which is the setting the next two experiments look at."
             ),
             (
                 "Leduc is small enough for the baseline per history that Schmid et al. use. There the same walk gains "
@@ -682,9 +690,10 @@ def vr_targets() -> Experiment:
                 "What is not established: the two memories come from different runs. At this mark the baselined run's "
                 f"own average strategy is already {tabular_gain:.0f}% less exploitable, so the refit compares targets "
                 "that are both lower in variance and sampled under a different sequence of strategies. A refit on one "
-                "run's samples with and without the correction was not run, and no Deep CFR training with the baseline "
-                "has been graded, so the result is one refit per seed on tabular-run memories. The sign correction "
-                "lowers the target variance further in round 1 and does not change the refit's direction."
+                "run's samples with and without the correction was not run, so the result is one refit per seed on "
+                "tabular-run memories. Deep CFR trained with the baseline from the first iteration (the next "
+                "experiment) does not show the gain. The sign correction lowers the target variance further in "
+                "round 1 and does not change the refit's direction."
             ),
         ),
         status="WIN",
@@ -705,11 +714,170 @@ def vr_targets() -> Experiment:
     )
 
 
+# ------------------------------------------------------------------ vr-deep
+
+
+def deep_grades(arm: str, column: str) -> dict[int, list[float]]:
+    """One arm's exploitability in the Deep CFR runs: hands per seat → one grade per seed, in `SEEDS` order.
+
+    `arm` is 'none' (plain sampling) or 'vr_class' (the baselined walk);
+    `column` is what was graded: 'exact' (the average over every iteration's
+    network), 'pi' (one network fitted to that average) or 'current'. Every
+    curve, gain and sentence of `vr_deep` is read through here.
+    """
+    by_seed = []
+    for path in DEEP[arm]:
+        entries = [entry for key, entry in load(path).items() if key.endswith(f"/{column}")]
+        by_seed.append({entry["hands_per_seat"]: entry["exploitability"] for entry in entries})
+    return {count: [grades[count] for grades in by_seed] for count in sorted(by_seed[0])}
+
+
+def deep_gains(column: str) -> dict[int, list[float]]:
+    """Per hand count, each seed's reduction in exploitability with the baseline, in percent of the plain run's.
+
+    Positive is better with the baseline. Paired by seed, the same
+    definition as the tabular comparison's `gains`.
+    """
+    plain, baselined = deep_grades("none", column), deep_grades("vr_class", column)
+    return {
+        count: [100 * (1 - after / before) for before, after in zip(plain[count], baselined[count], strict=True)]
+        for count in plain
+    }
+
+
+def seed_line(by_hands: dict[int, list[float]], name: str, tone: int) -> Series:
+    """Seed values by hand count as one line: their mean, with the lowest and highest seed as the band."""
+    return Series(
+        name,
+        tuple((count, mean(values)) for count, values in by_hands.items()),
+        tone,
+        tuple((count, min(values), max(values)) for count, values in by_hands.items()),
+    )
+
+
+def vr_deep() -> Experiment:
+    """Deep CFR trained with the class-keyed baseline from the first iteration, against plain Deep CFR, three seeds."""
+    plain, baselined = deep_grades("none", "exact"), deep_grades("vr_class", "exact")
+    gain, fitted = deep_gains("exact"), deep_gains("pi")
+    marks = list(gain)
+    last, middle = marks[-1], marks[-2]
+    config = next(iter(load(DEEP["vr_class"][0]).values()))["config"]
+    walks, seeds = config["walks"], len(SEEDS)
+    if config["pot_power"] != 0.5 or config["baseline"] != "class" or config["baseline_alpha"] is not None:
+        raise ValueError(f"{DEEP['vr_class'][0]} is not the ÷ √pot run with the class-keyed running mean")
+
+    signed = load(TABULAR_SIGNED)
+    tabular = {
+        count: [100 * g for g in signed["by_mark"][str(count // walks_per_iteration())]["gains"].values()]
+        for count in marks
+    }
+    pairs = ", ".join(
+        f"{after:.4f} against {before:.4f}" for after, before in zip(baselined[last], plain[last], strict=True)
+    )
+    lower = sum(g > 0 for g in gain[last])
+    spread = 100 * (max(plain[last]) - min(plain[last])) / min(plain[last])
+    objects = (("average of every network", "exact"), ("one network fitted to it (Π)", "pi"))
+    require(max(abs(g) for count in marks for g in gain[count]) < 3, "no seed differs by 3% or more at any mark")
+    require(mean(gain[marks[0]]) < 0 and mean(gain[middle]) < 0, "the mean is slightly worse at the first two marks")
+    require(min(fitted[last]) > 0 > mean(fitted[middle]), "Π is lower in every seed at the last mark, higher before it")
+
+    curves = Figure(
+        title=f"Deep CFR reaches {mean(plain[last]):.3f} at {hands(last)} hands with the baseline and without it",
+        kind="line",
+        x=HANDS,
+        y=EXPLOITABILITY,
+        series=(seed_line(plain, "Deep CFR", 1), seed_line(baselined, "with the class-keyed baseline", 2)),
+        sources=(*DEEP["none"], *DEEP["vr_class"]),
+        note=f"Mean of {seeds} paired seeds, the band is their range. Exact best response to the average strategy.",
+    )
+    gains = Figure(
+        title=(
+            f"At {hands(last)} hands the same baseline gains {mean(tabular[last]):.0f}% in the table and "
+            f"{mean(gain[last]):.1f}% in Deep CFR"
+        ),
+        kind="line",
+        x=HANDS,
+        y=Axis("reduction in exploitability against plain sampling, % (higher is better ↑)", "linear", "higher"),
+        series=(seed_line(tabular, "tabular LCFR", 1), seed_line(gain, "Deep CFR", 2)),
+        sources=(*DEEP["none"], *DEEP["vr_class"], TABULAR_SIGNED, MEAN[EARLY]),
+        note=f"Mean of {seeds} paired seeds at equal hands, the band is their range.",
+    )
+    by_object = Figure(
+        title=(
+            f"At {hands(last)} hands the network fitted to the average grades {mean(fitted[last]):.0f}% lower, "
+            f"the average itself {mean(gain[last]):.1f}%"
+        ),
+        kind="bars",
+        x=Axis("the strategy graded", "band"),
+        y=Axis("exploitability, chips per hand (lower is better ↓)", "linear", "lower"),
+        series=tuple(
+            Series(name, tuple((label, mean(deep_grades(arm, column)[last])) for label, column in objects), tone)
+            for arm, name, tone in (("none", "Deep CFR", 1), ("vr_class", "with the class-keyed baseline", 2))
+        ),
+        sources=(*DEEP["none"], *DEEP["vr_class"]),
+        note=f"Mean of {seeds} seeds. At {hands(middle)} hands the fitted network is worse with the baseline.",
+    )
+    return Experiment(
+        id="vr-deep",
+        title="VR-MCCFR in Deep CFR",
+        method="Deep CFR trained on VR-MCCFR samples, with the class-keyed running-mean baseline",
+        what=(
+            f"Deep CFR on mini-drawmaha, trained from the first iteration to {hands(last)} hands per seat with and "
+            f"without the baseline that won in the tabular solver: public node × each seat's hand class × outcome, a "
+            f"running mean, sign-corrected. The network ({config['depth']} × {config['width']}, "
+            f"{config['steps']:,} Adam steps per refit, targets ÷ √pot, {walks:,} walks per seat per iteration) is "
+            f"the same in both, and still sees the exact hand: the hand classes key only the baseline. Each of the "
+            f"{seeds} seeds is run both ways, and the average strategy is graded by exact best response at "
+            f"{', '.join(hands(count) for count in marks[:-1])} and {hands(last)} hands."
+        ),
+        result=(
+            f"No gain. At {hands(last)} hands the baselined runs grade {pairs} chips per hand, "
+            f"{mean(gain[last]):.1f}% lower on average and lower in {lower} of {seeds} seeds. At "
+            f"{hands(marks[0])} and {hands(middle)} hands they are {-mean(gain[marks[0]]):.1f}% and "
+            f"{-mean(gain[middle]):.1f}% higher. The tabular solver gained {mean(tabular[last]):.0f}% from the same "
+            f"baseline at {hands(last)} hands."
+        ),
+        why=(
+            (
+                "A likely reason, not isolated here: at these hand counts sampling noise is not what limits Deep "
+                "CFR. A table row learns only from its own visits, so a quieter sample helps it directly. The "
+                "advantage network fits one function to all the stored regrets, which averages much of their noise. "
+                "What is left is then mostly approximation and optimization error, which a baseline does not touch. "
+                "The previous experiment points the same way: its refit gained less on the full memory than on a "
+                "part of it. The hand-class key also "
+                "removes only part of the variance (Baseline keying by bucket)."
+            ),
+            (
+                f"The three plain runs lie within {spread:.1f}% of each other at {hands(last)} hands, so a gain of the "
+                "tabular size would show. One reading differs: the single network Π fitted to the average is "
+                + ", ".join(f"{g:.1f}%" for g in fitted[last])
+                + f" lower with the baseline at {hands(last)} hands ({mean(fitted[last]):.1f}% on average), but {-mean(fitted[middle]):.1f}% higher on "
+                f"average at {hands(middle)}. That fit adds an error of its own, so this does not settle whether Π "
+                "gains. Not tested: a finer key, more hands, or a game with more bet sizes."
+            ),
+        ),
+        status="NULL",
+        headline="The tabular gain does not carry over: level with plain Deep CFR at equal hands",
+        date="2026-12-31",
+        figures=(curves, gains, by_object),
+        cites=(VR_MCCFR, DEEP_CFR),
+        stats=(
+            Stat(
+                f"−{mean(gain[last]):.1f}%", f"exploitability at {hands(last)} hands per seat, {seeds} seeds"
+            ),
+            Stat(f"{lower} of {seeds}", "seeds lower with the baseline"),
+            Stat(f"−{mean(tabular[last]):.0f}%", "the same baseline in the tabular solver, same hands"),
+        ),
+        follows=("vr-mccfr", "vr-targets"),
+        seeds=seeds,
+    )
+
+
 # ------------------------------------------------------------------ the area
 
 
 def area() -> Area:
-    """The variance-reduction area: the bucket keys, the tabular result, the regret targets."""
+    """The variance-reduction area: the bucket keys, the tabular result, the regret targets, the Deep CFR runs."""
     return Area(
         id="variance",
         name="Variance reduction",
@@ -719,8 +887,8 @@ def area() -> Area:
             "is unbiased and noisy. VR-MCCFR (Schmid et al. 2019) subtracts a baseline, a control variate, from "
             "each sampled return. Mini-drawmaha is too large for a baseline per history, so the baseline is stored "
             "per bucket. These experiments measure how much variance each bucket key removes at each stage of the "
-            "hand, what the best key does to exploitability in the tabular solver, and what it does to the regret "
-            "targets Deep CFR's advantage network is fitted to."
+            "hand, what the best key does to exploitability in the tabular solver, what it does to the regret targets "
+            "Deep CFR's advantage network is fitted to, and whether Deep CFR trained with it does better."
         ),
-        experiments=(baselines(), vr_mccfr(), vr_targets()),
+        experiments=(baselines(), vr_mccfr(), vr_targets(), vr_deep()),
     )

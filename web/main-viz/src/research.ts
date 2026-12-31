@@ -1,5 +1,5 @@
 /**
- * The research page: a table of contents at the side, the 13 experiments as charts grouped by area, and a
+ * The research page: a table of contents at the side, the 14 experiments as charts grouped by area, and a
  * sheet that opens one experiment beside them (over them on a narrow screen). All words and numbers come
  * from core/research.ts; this file only places them. The address says what is open: #e=<experiment id> or
  * #a=<area id>.

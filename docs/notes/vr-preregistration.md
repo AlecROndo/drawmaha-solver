@@ -242,3 +242,31 @@ mean), seeds 0–2 paired, seed-major, under `~/drawmaha-vr-net/runs/`, grades `
   loss and not extended.
 - **Smoke first:** one `vr_class` net-tier cell at seed 0, t = 2, under a throwaway directory, then
   resumed to t = 3, to show the store rides the net loop and its resume on mps. Not graded for the record.
+
+**2026-12-31, Stage 3's result: no win.** All six runs reached t = 100 (1M hands per seat). Grades:
+`figures/rung4/vr/net-<arm>-s<seed>.json`, copied from the race directory. Gains are (plain − VR) ÷ plain.
+The two runs of a seed are dealt the same hands (a walk is drawn from (seed, t, seat, walk)), but their
+strategies part after the first refit, so pairing removes only part of the seed noise.
+
+| exact average | plain s0 / s1 / s2 | `vr_class` s0 / s1 / s2 | gains | mean |
+|---|---|---|---|---|
+| t = 20 | 0.4186 / 0.4240 / 0.4328 | 0.4254 / 0.4337 / 0.4240 | −1.6 / −2.3 / +2.0% | −0.6% |
+| t = 50 | 0.1711 / 0.1690 / 0.1715 | 0.1724 / 0.1736 / 0.1692 | −0.8 / −2.7 / +1.4% | −0.7% |
+| **t = 100** | 0.1077 / 0.1072 / 0.1066 | 0.1068 / 0.1065 / 0.1068 | +0.8 / +0.6 / −0.2% | **+0.4%** |
+
+The rule asked for lower in all three pairs and a mean gain of at least 10%; neither holds. No abort
+rule fired. The table gained 13.2% at the same mark from the same store.
+
+- **Secondary, Π:** mean gain −0.7% at t = 20, −2.7% at t = 50, +6.6% at t = 100 (13.0 / 3.3 / 3.5%, lower
+  in every pair, under the bar). It changes sign between marks, so it is reported and not claimed.
+- **Secondary, the current iterate:** +2.2%, −1.3%, −8.6%, with seeds up to 29% apart in either direction.
+- **Clock:** the walks took a median 6.2–7.1 s an iteration with the store against 4.4–5.1 s plain, 1 to 3 s
+  on an iteration of about 155 s. Whole iterations varied from 143 s to 422 s with the Mac's other
+  load and with battery power, so the two arms are not ranked on the clock.
+- **How it ran:** on the Mac, in legs, code pinned to `1630515`, paused and resumed several times; a resume
+  continues the saved state. The first leg (seed 0 to t = 20, seed 1 plain to t = 19) ran on 2026-12-22
+  from the branch that held that commit. Every run's saved config was checked against its arm on resume.
+- **By-product:** the plain arm is the ÷ √pot config, so that config now has three seeds at 1M hands:
+  0.1077 / 0.1072 / 0.1066, within 1.0% of each other.
+
+**What follows:** the baseline stays off in Deep CFR (`baseline=None`, already the default).
