@@ -119,3 +119,6 @@ the label study at one mark (`scripts/deepcfr/vr_labels.py`); and the figures
 `scripts/minidrawmaha/vr_analysis.py` draws from them. The race's own grades live in
 `~/drawmaha-vr/` and `~/drawmaha-race/`, outside the repo, as the race's do.
 
+`rung4/vr/net-<arm>-s<seed>.json` are that test's Deep CFR runs, `none` against `vr_class`, three seeds,
+graded at t = 20, 50 and 100 by `scripts/deepcfr/targeting_experiment.py --tier net`.
+

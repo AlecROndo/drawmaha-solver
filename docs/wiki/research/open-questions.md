@@ -7,11 +7,11 @@ Two lists feed this page. The first is the run log's "Not yet run" — experimen
 
 ## On mini-drawmaha: what would move the 0.068 floor
 
-The best Deep CFR net flattens at 0.068 chips/hand from 10M hands, and the table passes it by 20M ([where the project stands](wiki:research/status)). Every comparison so far is one seed, so a difference under about 10% is suggestive, not settled. The untried arms, each with the question it answers:
+The best Deep CFR net flattens at 0.068 chips/hand from 10M hands, and the table passes it by 20M ([where the project stands](wiki:research/status)). Almost every comparison so far is one seed, so a difference under about 10% is suggestive, not settled. The untried arms, each with the question it answers:
 
 | Arm | The question it answers |
 | --- | --- |
-| **A second seed** of any arm | How big run-to-run noise really is. The only estimate today is two raw runs 0.005 apart that also differ in learning rate. |
+| **A second seed** of any arm but ÷ √pot | How big run-to-run noise is beyond one config. ÷ √pot has three seeds at 1M hands, within 1.0% of each other ([finding 10](wiki:research/run-log)); every other arm has one. |
 | **A bigger net, or a cross-entropy Π, to t = 2,000 under ÷ pot** | Is 0.068 a capacity floor (a bigger net moves it) or a fitting floor (a better objective moves it)? |
 | **÷ √pot at learning rate 1e-3** | The two single-seed gains (√pot targets, the full rate) have not been tried together — and it is the pairing the default config now runs, so the default is an ungraded config. |
 | **A raw-target arm with a looser gradient clip** | Separates the pot weighting from the clipping regime it changes: dividing targets shrinks the gradients, so the clip of 1.0 bites less. |
@@ -53,7 +53,7 @@ These come from the audit and are open because no code for the full game exists 
 - **Rake.** Whether the solver targets raked or rake-free play is not stated anywhere; today's games are rake-free.
 
 :::cards
-- [The run log](wiki:research/run-log) Every arm already run, and its eight findings.
+- [The run log](wiki:research/run-log) Every arm already run, and its ten findings.
 - [Full Drawmaha](wiki:research/full-drawmaha) The target game and the plan for it.
 - [Literature map](wiki:research/literature) The nine notes the audit was written against.
 :::

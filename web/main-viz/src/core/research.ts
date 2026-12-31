@@ -1,5 +1,5 @@
 /**
- * The research page's content: 5 areas and 13 experiments, read from
+ * The research page's content: 5 areas and 14 experiments, read from
  * web/research-studies/content-map.js when the app starts or builds. Nothing here is retyped.
  * These exploitabilities come from different runs than the solver's strategies; never pair the two.
  */
@@ -67,7 +67,7 @@ export interface ResearchMap {
 
 /** The 5 research areas in the site's order. */
 export const areas: readonly Area[] = map.angles
-/** All 13 experiments in the site's order. */
+/** All 14 experiments in the site's order. */
 export const experiments: readonly Experiment[] = map.tests
 
 /** In: an area's id. Out: its experiments, in order. For an area's section or list. */

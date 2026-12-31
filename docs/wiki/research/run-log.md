@@ -1,6 +1,6 @@
 ---
 title: The Deep CFR run log, digested
-description: Every Deep CFR arm trained on mini-drawmaha, its settings, its grades, and the nine findings they add up to.
+description: Every Deep CFR arm trained on mini-drawmaha, its settings, its grades, and the ten findings they add up to.
 ---
 
 The lab notebook for Deep CFR is [`docs/notes/rung4-run-log.md`](repo:docs/notes/rung4-run-log.md): every arm, where it ran, with which net and refit, what the exact grader said. This page is a reader's digest of it. When the two disagree, the notebook wins — and the notebook itself loses to the files under `figures/rung4/`, which `tests/deepcfr/test_rung4_quotes.py` checks it against.
@@ -36,7 +36,7 @@ Net is depth × width; "÷ pot^k" is how the regret targets were scaled before t
 
 Each arm's file under `figures/rung4/` also holds Π, the current iterate, each seat's best response, the training clock and the full config. The JSON names spell nets width × depth: `sweep_256x4` is four hidden layers of 256.
 
-## The nine findings
+## The ten findings
 
 ### 1. Width was the lever that mattered
 
@@ -119,6 +119,17 @@ A grade takes several minutes and competes with a live trainer for cores, so gra
 ### 9. Distilling the table into the net splits the plateau into capacity and training
 
 The LCFR table's average at iteration 10,000,000 (graded 0.0157) fitted straight into the rung-4 net by reach-weighted cross-entropy grades 0.0389 at 4 × 256 and 0.0175 at 4 × 512, against Deep CFR's 0.0685. So at Deep CFR's size at most about a third of the plateau is what the net cannot hold (a 400,000-step copy grades 0.0331, 33%; the 100,000-step one 44%) and the rest is what its training did not find, and one doubling of the width removes almost all of the first part. [Distilling the table into the net](wiki:research/distillation) has the method, the ablations and the caveats.
+
+### 10. A quieter sample did not make a better net
+
+VR-MCCFR subtracts a stored guess from each sampled return, so the regrets it stores are less noisy and still unbiased. In the table that was worth 13% at 1M hands. Trained into Deep CFR from the first iteration, with three paired seeds, it is worth nothing measurable:
+
+| exact average at 1M hands | seed 0 | seed 1 | seed 2 |
+| --- | ---: | ---: | ---: |
+| plain Deep CFR | 0.1077 | 0.1072 | 0.1066 |
+| with the baseline | 0.1068 | 0.1065 | 0.1068 |
+
+That is 0.4% lower on average, and it was slightly higher at 200k and 500k hands. A likely reason, not isolated: the refit already averages over many noisy samples, and what limits the net here is the fit, which a baseline cannot improve. The runs also show how big run-to-run noise is for this config: the three plain seeds lie within 1.0% of each other. Sources: [`figures/rung4/vr/`](repo:figures/rung4/vr) and [`docs/notes/vr-preregistration.md`](repo:docs/notes/vr-preregistration.md).
 
 :::cards
 - [Where the project stands](wiki:research/status) The scoreboard in one page.

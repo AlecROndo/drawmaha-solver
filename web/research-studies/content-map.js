@@ -51,7 +51,7 @@
    "id": "variance",
    "name": "Variance reduction",
    "question": "How much sampling variance a baseline can remove, by how it is keyed, and what that buys",
-   "blurb": "External-sampling MCCFR samples the chance cards and the opponent's actions, so every regret it stores is unbiased and noisy. VR-MCCFR (Schmid et al. 2019) subtracts a baseline, a control variate, from each sampled return. Mini-drawmaha is too large for a baseline per history, so the baseline is stored per bucket. These experiments measure how much variance each bucket key removes at each stage of the hand, what the best key does to exploitability in the tabular solver, and what it does to the regret targets Deep CFR's advantage network is fitted to."
+   "blurb": "External-sampling MCCFR samples the chance cards and the opponent's actions, so every regret it stores is unbiased and noisy. VR-MCCFR (Schmid et al. 2019) subtracts a baseline, a control variate, from each sampled return. Mini-drawmaha is too large for a baseline per history, so the baseline is stored per bucket. These experiments measure how much variance each bucket key removes at each stage of the hand, what the best key does to exploitability in the tabular solver, what it does to the regret targets Deep CFR's advantage network is fitted to, and whether Deep CFR trained with it does better."
   }
  ],
  "tests": [
@@ -3847,7 +3847,7 @@
     }
    ],
    "why": [
-    "With an empty store b = 0 and the walk is plain MCCFR, so the first iteration's gain is exactly 0; the gain then grows as the running means fill. In this solver exploitability follows the number of sampled hands, so a per-sample variance cut of share s is worth at most the plain curve read at hands / (1 − s). The repository records the fade after 500k hands without isolating its cause; the removable share in round 2 falling as the strategy trains (Baseline keying by bucket) is consistent with it. In the tabular solver the walk is the whole iteration, so a 1.21× cost per iteration cancels the gain; in Deep CFR the network refit dominates an iteration, which is the setting the next experiment looks at.",
+    "With an empty store b = 0 and the walk is plain MCCFR, so the first iteration's gain is exactly 0; the gain then grows as the running means fill. In this solver exploitability follows the number of sampled hands, so a per-sample variance cut of share s is worth at most the plain curve read at hands / (1 − s). The repository records the fade after 500k hands without isolating its cause; the removable share in round 2 falling as the strategy trains (Baseline keying by bucket) is consistent with it. In the tabular solver the walk is the whole iteration, so a 1.21× cost per iteration cancels the gain; in Deep CFR the network refit dominates an iteration, which is the setting the next two experiments look at.",
     "Leduc is small enough for the baseline per history that Schmid et al. use. There the same walk gains 25–38% from 2,000 hands on, every seed lower at each of those marks, against 4–17% with hand-class buckets here. The two games differ, so this locates the gap without proving the bucket key is its cause. The sign correction at chance positions shared by both seats matters with a per-history key (before it the Leduc gain was at most 9%) and little with hand classes: 13.2% against 12.9% at 1M hands, 8.9% against 8.7% at 2M."
    ],
    "seeds": 3,
@@ -4055,12 +4055,315 @@
    ],
    "why": [
     "A squared-error fit converges to the conditional mean of its targets, so target variance is pure estimation noise: with a fixed number of stored samples per information set, a lower-variance target gives a closer fit, and the fewer the samples the more it matters. The larger gain on 25% of the rows in every seed has that shape. The round-2 reading rests on few re-walk visits per information set and varies most across seeds.",
-    "What is not established: the two memories come from different runs. At this mark the baselined run's own average strategy is already 17% less exploitable, so the refit compares targets that are both lower in variance and sampled under a different sequence of strategies. A refit on one run's samples with and without the correction was not run, and no Deep CFR training with the baseline has been graded, so the result is one refit per seed on tabular-run memories. The sign correction lowers the target variance further in round 1 and does not change the refit's direction."
+    "What is not established: the two memories come from different runs. At this mark the baselined run's own average strategy is already 17% less exploitable, so the refit compares targets that are both lower in variance and sampled under a different sequence of strategies. A refit on one run's samples with and without the correction was not run, so the result is one refit per seed on tabular-run memories. Deep CFR trained with the baseline from the first iteration (the next experiment) does not show the gain. The sign correction lowers the target variance further in round 1 and does not change the refit's direction."
    ],
    "seeds": 3,
    "angle": "variance",
    "from": [
     "vr-mccfr"
+   ]
+  },
+  {
+   "id": "vr-deep",
+   "title": "VR-MCCFR in Deep CFR",
+   "method": "Deep CFR trained on VR-MCCFR samples, with the class-keyed running-mean baseline",
+   "what": "Deep CFR on mini-drawmaha, trained from the first iteration to 1M hands per seat with and without the baseline that won in the tabular solver: public node × each seat's hand class × outcome, a running mean, sign-corrected. The network (4 × 256, 16,000 Adam steps per refit, targets ÷ √pot, 10,000 walks per seat per iteration) is the same in both, and still sees the exact hand: the hand classes key only the baseline. The 3 seeds are paired, and the average strategy is graded by exact best response at 200k, 500k and 1M hands.",
+   "result": "No gain. At 1M hands the baselined runs grade 0.1068 against 0.1077, 0.1065 against 0.1072, 0.1068 against 0.1066 chips per hand, 0.4% lower on average and lower in 2 of 3 seeds. At 200k and 500k hands they are 0.6% and 0.7% higher. The tabular solver gained 13% from the same baseline at 1M hands.",
+   "status": "NULL",
+   "date": "2026-12-31",
+   "figures": [
+    {
+     "title": "Deep CFR reaches 0.107 at 1M hands with the baseline and without it",
+     "kind": "line",
+     "x": {
+      "label": "hands per seat",
+      "scale": "log",
+      "better": null
+     },
+     "y": {
+      "label": "exploitability, chips per hand (lower is better ↓)",
+      "scale": "log",
+      "better": "lower"
+     },
+     "series": [
+      {
+       "name": "Deep CFR",
+       "points": [
+        [
+         200000,
+         0.42515230554773
+        ],
+        [
+         500000,
+         0.17052146579958571
+        ],
+        [
+         1000000,
+         0.10717377206068053
+        ]
+       ],
+       "tone": 1,
+       "band": [
+        [
+         200000,
+         0.41861940189805835,
+         0.43284109832744555
+        ],
+        [
+         500000,
+         0.16895124112257037,
+         0.17150394632652094
+        ],
+        [
+         1000000,
+         0.10664444789027153,
+         0.10766176493349805
+        ]
+       ]
+      },
+      {
+       "name": "with the class-keyed baseline",
+       "points": [
+        [
+         200000,
+         0.4277207082554173
+        ],
+        [
+         500000,
+         0.17172685587198147
+        ],
+        [
+         1000000,
+         0.10670875886241733
+        ]
+       ],
+       "tone": 2,
+       "band": [
+        [
+         200000,
+         0.4240326253052935,
+         0.43371719760809846
+        ],
+        [
+         500000,
+         0.1691798379040626,
+         0.1735834203683707
+        ],
+        [
+         1000000,
+         0.10653462560165237,
+         0.10682797093330662
+        ]
+       ]
+      }
+     ],
+     "sources": [
+      "figures/rung4/vr/net-none-s0.json",
+      "figures/rung4/vr/net-none-s1.json",
+      "figures/rung4/vr/net-none-s2.json",
+      "figures/rung4/vr/net-vr_class-s0.json",
+      "figures/rung4/vr/net-vr_class-s1.json",
+      "figures/rung4/vr/net-vr_class-s2.json"
+     ],
+     "note": "Mean of 3 paired seeds, the band is their range. Exact best response to the average strategy."
+    },
+    {
+     "title": "At 1M hands the same baseline gains 13% in the table and 0.4% in Deep CFR",
+     "kind": "line",
+     "x": {
+      "label": "hands per seat",
+      "scale": "log",
+      "better": null
+     },
+     "y": {
+      "label": "reduction in exploitability against plain sampling, % (higher is better ↑)",
+      "scale": "linear",
+      "better": "higher"
+     },
+     "series": [
+      {
+       "name": "tabular LCFR",
+       "points": [
+        [
+         200000,
+         15.976303917807824
+        ],
+        [
+         500000,
+         16.732168249617292
+        ],
+        [
+         1000000,
+         13.189358207110581
+        ]
+       ],
+       "tone": 1,
+       "band": [
+        [
+         200000,
+         15.908778576706897,
+         16.067134119114872
+        ],
+        [
+         500000,
+         16.538006649948496,
+         17.015589129579965
+        ],
+        [
+         1000000,
+         12.83467759749798,
+         13.743877534606542
+        ]
+       ]
+      },
+      {
+       "name": "Deep CFR",
+       "points": [
+        [
+         200000,
+         -0.6267704655807468
+        ],
+        [
+         500000,
+         -0.717024526199835
+        ],
+        [
+         1000000,
+         0.43225614969458387
+        ]
+       ],
+       "tone": 2,
+       "band": [
+        [
+         200000,
+         -2.292656450387609,
+         2.0350361960056795
+        ],
+        [
+         500000,
+         -2.74172549134446,
+         1.355134078392306
+        ],
+        [
+         1000000,
+         -0.17208869909846047,
+         0.834172541904532
+        ]
+       ]
+      }
+     ],
+     "sources": [
+      "figures/rung4/vr/net-none-s0.json",
+      "figures/rung4/vr/net-none-s1.json",
+      "figures/rung4/vr/net-none-s2.json",
+      "figures/rung4/vr/net-vr_class-s0.json",
+      "figures/rung4/vr/net-vr_class-s1.json",
+      "figures/rung4/vr/net-vr_class-s2.json",
+      "figures/rung3/vr/folded/verdict-vr_class.json",
+      "figures/rung3/vr/schemes-mean-t10-100k-hands.json"
+     ],
+     "note": "Mean of 3 paired seeds at equal hands, the band is their range."
+    },
+    {
+     "title": "At 1M hands the network fitted to the average grades 7% lower, the average itself 0.4%",
+     "kind": "bars",
+     "x": {
+      "label": "the strategy graded",
+      "scale": "band",
+      "better": null
+     },
+     "y": {
+      "label": "exploitability, chips per hand (lower is better ↓)",
+      "scale": "linear",
+      "better": "lower"
+     },
+     "series": [
+      {
+       "name": "Deep CFR",
+       "points": [
+        [
+         "average of every network",
+         0.10717377206068053
+        ],
+        [
+         "one network fitted to it (Π)",
+         0.15113112639637363
+        ]
+       ],
+       "tone": 1,
+       "band": []
+      },
+      {
+       "name": "with the class-keyed baseline",
+       "points": [
+        [
+         "average of every network",
+         0.10670875886241733
+        ],
+        [
+         "one network fitted to it (Π)",
+         0.14132790008989157
+        ]
+       ],
+       "tone": 2,
+       "band": []
+      }
+     ],
+     "sources": [
+      "figures/rung4/vr/net-none-s0.json",
+      "figures/rung4/vr/net-none-s1.json",
+      "figures/rung4/vr/net-none-s2.json",
+      "figures/rung4/vr/net-vr_class-s0.json",
+      "figures/rung4/vr/net-vr_class-s1.json",
+      "figures/rung4/vr/net-vr_class-s2.json"
+     ],
+     "note": "Mean of 3 seeds. At 500k hands the fitted network is worse with the baseline."
+    }
+   ],
+   "cites": [
+    {
+     "authors": "Schmid, M., Burch, N., Lanctot, M., Moravčík, M., Kadlec, R. & Bowling, M.",
+     "year": 2019,
+     "title": "Variance Reduction in Monte Carlo Counterfactual Regret Minimization (VR-MCCFR) for Extensive Form Games using Baselines",
+     "venue": "AAAI 2019",
+     "arxiv": "1809.03057",
+     "url": "",
+     "cited_in": "src/drawmaha_solver/minidrawmaha/solver/baseline.py"
+    },
+    {
+     "authors": "Brown, N., Lerer, A., Gross, S. & Sandholm, T.",
+     "year": 2019,
+     "title": "Deep Counterfactual Regret Minimization",
+     "venue": "ICML 2019",
+     "arxiv": "1811.00164",
+     "url": "",
+     "cited_in": "src/drawmaha_solver/deepcfr/fit.py"
+    }
+   ],
+   "headline": "The tabular gain does not carry over: level with plain Deep CFR at equal hands",
+   "stats": [
+    {
+     "value": "−0.4%",
+     "label": "exploitability at 1M hands per seat, 3 seeds"
+    },
+    {
+     "value": "2 of 3",
+     "label": "seeds lower with the baseline"
+    },
+    {
+     "value": "−13%",
+     "label": "the same baseline in the tabular solver, same hands"
+    }
+   ],
+   "why": [
+    "A likely reason, not isolated here: at these hand counts sampling noise is not what limits Deep CFR. A table row learns only from its own visits, so a quieter sample helps it directly. The advantage network fits one function to all the stored regrets, which averages much of their noise, and a baseline cannot reduce the error of the fit itself. The previous experiment points the same way: its refit gained less on the full memory than on a part of it. The hand-class key also removes only part of the variance (Baseline keying by bucket).",
+    "The three plain runs lie within 1.0% of each other at 1M hands, so a gain of the tabular size would show. One reading differs: the single network Π fitted to the average is 13.0%, 3.3%, 3.5% lower with the baseline at 1M hands, but 2.7% higher on average at 500k. That fit adds an error of its own, so this does not settle whether Π gains. Not tested: a finer key, more hands, or a game with more bet sizes."
+   ],
+   "seeds": 3,
+   "angle": "variance",
+   "from": [
+    "vr-mccfr",
+    "vr-targets"
    ]
   }
  ]

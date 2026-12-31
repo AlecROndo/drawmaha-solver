@@ -10,7 +10,7 @@ live**: `content-map.js` is what the Research page reads as well.
 |---|---|---|---|
 | `/research-studies` | `index.html` | the page that sets the two side by side | choosing one |
 | `/research-studies/a.html` | `a.html` | an **angle** (five of them); its moons are its tests. Lists beside the map name every test, as in B | what the angles are, how much sits on each, and every test at a glance |
-| `/research-studies/b.html` | `b.html` | a **test** (13 of them), on the ring of the day it finished | when each test happened and what led to what |
+| `/research-studies/b.html` | `b.html` | a **test** (14 of them), on the ring of the day it finished | when each test happened and what led to what |
 
 ## Addresses
 

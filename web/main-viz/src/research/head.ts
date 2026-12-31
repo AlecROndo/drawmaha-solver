@@ -1,6 +1,6 @@
 /**
  * The map at the head of the research page: the five areas as five thin square sheets stepping down from
- * left to right, the thirteen experiments as status marks on their area's sheet, and dots travelling from
+ * left to right, the fourteen experiments as status marks on their area's sheet, and dots travelling from
  * each experiment to the ones that grew out of it (the data's `from`): fine grains at one even speed, a current and not a string of beads. It is an index: a sheet's name goes
  * to that area, a mark opens that experiment, and pointing at a mark names it and what it grew out of.
  * The sheets are the home figure's (same projection, the same hairline frame, ticks and two faint grid hues, the
@@ -77,7 +77,7 @@ export function createHead(inArea: (areaId: string) => Experiment[], glyph: (sta
         marks.get(e.id)!.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`
       })
     })
-    // experiments with no parent among the thirteen start from just above their own mark
+    // experiments with no parent among the fourteen start from just above their own mark
     for (const l of links) if (!spot.has(l.from)) { const to = spot.get(l.to)!; spot.set(`${l.from}>${l.to}`, [to[0] - S * 0.5, Math.max(4, to[1] - S * 1.1)]) }
     // each link's length on screen, so its grains can keep one speed and one spacing
     for (const l of links) {
