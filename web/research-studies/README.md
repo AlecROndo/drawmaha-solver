@@ -454,5 +454,6 @@ http.server`. That server knows no rewrite, so the map's link to
 The scene is drawn 1160 px wide and scaled down as one piece on a narrower
 window, by `zoom` and not by a transform: a zoomed box is laid out at its
 scaled size, so the stage grows with the pane and the map sticks to the
-window where it should. It was drawn as a desktop study and has not been laid
-out for a phone.
+window where it should. It was drawn as a desktop study and is too small to
+read on a phone, so under 768 px the page says so and links `/research`
+(`.narrow-note`).

@@ -463,7 +463,7 @@
 
 .ring-label {
   position: absolute;
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -708,7 +708,7 @@
 .lineage h4,
 .pane h4 {
   margin: 0 0 8px;
-  font: 500 11px var(--mono);
+  font: 500 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -1249,7 +1249,7 @@
   color: var(--accent);
 }
 
-.choose p {
+.choose p:not(.eyebrow) {
   font: 15px/1.55 var(--sans);
   color: var(--ink-2);
   margin: 10px 0 0;
@@ -1261,6 +1261,37 @@
   padding-left: 18px;
   font: 14px/1.6 var(--sans);
   color: var(--ink-2);
+}
+
+/* a phone: one column. The drawings stay 1160 px scenes scaled to fit, too
+   small to read there, so the page says so and links the page that reads well */
+.narrow-note {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .orbit-head {
+    display: block;
+  }
+  .switch {
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .switch a {
+    height: 44px;
+  }
+  .choose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend-row span {
+    white-space: normal;
+  }
+  .narrow-note {
+    display: block;
+    margin: 20px 0 0;
+    font: 15px/1.5 var(--sans);
+    color: var(--ink);
+  }
 }
 
 /* ---------- motion that needs a pointer, and motion that can be turned off - */

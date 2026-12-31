@@ -75,12 +75,12 @@ function markHands(x: number | null): void {
   for (const chart of synced) chart.setMark(x)
 }
 
-/** In: an experiment. Out: its tile, a link to its sheet: status, date, title, first chart, headline. */
+/** In: an experiment. Out: its tile, a link to its sheet: status, date, title, headline, first chart: what was found, then the evidence. */
 function tile(e: Experiment): HTMLAnchorElement {
   const chart = createChart(e.figures[0], true)
   const el = h('a', { class: 'tile m-press', href: `#e=${e.id}`, 'data-id': e.id, 'aria-label': `${e.title}. ${STATUS[e.status].word}, ${e.date}. ${e.headline}` },
     h('p', { class: 'tile-meta' }, statusOf(e.status), h('time', { datetime: e.date }, e.date)),
-    h('h3', {}, e.title), chart.el, h('p', { class: 'tile-line' }, e.headline))
+    h('h3', {}, e.title), h('p', { class: 'tile-line' }, e.headline), chart.el)
   el.style.viewTransitionName = `tile-${e.id}`
   const area = areas.find((a) => a.id === e.angle)!
   tiles.set(e.id, { el, chart, words: [e.title, e.headline, e.method, e.what, e.result, area.name, ...e.why].join(' ').toLowerCase() })
@@ -119,11 +119,12 @@ function spy(): void {
 }
 
 /**
- * In: an element. Out: nothing. Brings its top to just under the header in 480 ms, by our own steps, not the
+ * In: an element. Out: nothing. Brings its top to its scroll margin, clear of whatever sticks above it, in 480 ms, by our own steps, not the
  * browser's smooth scroll (which a capture taken mid-scroll shows with the fixed header and sheet out of place).
  */
 function glide(to: Element): void {
-  const goal = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, scrollY + to.getBoundingClientRect().top - 72))
+  const clear = parseFloat(getComputedStyle(to).scrollMarginTop) || 72
+  const goal = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, scrollY + to.getBoundingClientRect().top - clear))
   const from = scrollY, began = performance.now()
   if (reduced() || Math.abs(goal - from) < 2) { scrollTo({ top: goal, behavior: 'instant' }); return }
   const run = ++gliding
@@ -139,18 +140,22 @@ let gliding = 0
 addEventListener('wheel', () => { gliding++ }, { passive: true })
 addEventListener('touchstart', () => { gliding++ }, { passive: true })
 
+/** Puts the contents where the screen has room for them: at the side, or in the fold above the wall. */
+function placeRail(): void {
+  $(wide.matches ? 'rail' : 'contents').append(rail.el)
+}
+
 /** Fills the head line, the wall's five areas and the list of terms from the data. */
 function buildWall(): void {
   const number = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'][experiments.length] ?? String(experiments.length)
-  const bad = experiments.filter((e) => e.status === 'NEGATIVE').length
-  $('lede').textContent = `${number} experiments on solving mini-drawmaha. Where one direction is better, the chart says which. Nulls and ${bad === 1 ? 'the one negative result' : 'negative results'} are shown at the same size as the wins.`
+  $('lede').textContent = `${number} experiments on solving mini-drawmaha, each with its finding above its chart. A win beat what it was compared with, a null made no difference beyond noise, a negative was worse, and settled is a measurement with no winner to name.`
   $('wall').append(...areas.map((a) => h('section', { class: 'area', 'aria-labelledby': `area-${a.id}` },
-    h('div', { class: 'area-head' }, h('h2', { id: `area-${a.id}` }, a.name), h('a', { class: 'm-link', href: `#a=${a.id}`, 'aria-label': `About ${a.name}` }, 'About')),
+    h('div', { class: 'area-head' }, h('h2', { id: `area-${a.id}` }, a.name), h('a', { class: 'm-link to-contents', href: '#contents' }, 'Contents'), h('a', { class: 'm-link', href: `#a=${a.id}`, 'aria-label': `About ${a.name}` }, 'About')),
     h('p', { class: 'area-ask' }, a.question),
     h('div', { class: 'tiles' }, ...inWall(a.id).map(tile)))))
   for (const { chart } of tiles.values()) enterOnSight(chart)
   $('terms').append(...terms.map((t) => h('div', {}, h('dt', {}, t.word), h('dd', {}, t.means))))
-  $('rail').append(rail.el)
+  placeRail()
   $('map').append(head.el)
 }
 
@@ -310,7 +315,7 @@ function named(): { e?: Experiment; a?: Area } | null {
 /** In: a bar button, its word, and the experiment it leads to. Out: nothing; with no neighbour it is disabled. */
 function neighbour(button: HTMLButtonElement, word: string, to: Experiment | undefined): void {
   button.disabled = !to
-  button.replaceChildren(h('span', {}, word), ...(to ? [h('small', {}, to.title)] : []))
+  button.replaceChildren(h('span', {}, word), ...(to ? [h('small', {}, shortName(to))] : []))
   button.dataset.to = to?.id ?? ''
 }
 
@@ -335,7 +340,7 @@ function dress(): void {
 /**
  * In: the tile the reader chose (or none) and a change that makes the wall wider or narrower.
  * Out: nothing. Runs the change with every tile gliding to its new place (a view transition), redraws the
- * tiles' charts at their new width in the same frame, and keeps the chosen tile where it was on screen.
+ * tiles' charts at their new width in the same frame, and keeps the chosen tile where it was on screen; one that was cut off moves only as far as it must.
  */
 function relayout(anchor: HTMLElement | null | undefined, change: () => void): void {
   const run = () => {
@@ -345,8 +350,7 @@ function relayout(anchor: HTMLElement | null | undefined, change: () => void): v
     for (const t of tiles.values()) t.chart.redraw()
     if (!anchor) return
     scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' })
-    const box = anchor.getBoundingClientRect()
-    if (box.top < 110 || box.bottom > innerHeight) anchor.scrollIntoView({ block: 'center', behavior: 'instant' })
+    anchor.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   }
   if (wide.matches && !reduced() && 'startViewTransition' in document) {
     // a transition cut short by the next choice rejects these; the change itself has still been made
@@ -413,6 +417,7 @@ function shut(): void {
   document.title = 'Research · drawmaha'
   const back = (last && tiles.get(last)?.el) || opener
   relayout(last ? tiles.get(last)?.el : null, dress)
+  history.scrollRestoration = 'auto'
   back?.focus({ preventScroll: true })
 }
 
@@ -438,7 +443,10 @@ document.addEventListener('click', (e) => {
   const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return
   e.preventDefault()
+  const contents = $<HTMLDetailsElement>('contents')
+  if (a.hash === '#contents') { contents.open = true; glide(contents); contents.querySelector('summary')!.focus({ preventScroll: true }); return }
   if (/^#(area-|terms-)/.test(a.hash)) {
+    contents.open = false
     const to = a.hash === '#terms-title' ? $('terms-title') : sectionOf(a.hash.slice(6))
     glide(to)
     return
@@ -446,7 +454,12 @@ document.addEventListener('click', (e) => {
   // a second click on the chosen experiment closes it, where the wall is still in reach beside the sheet
   if (shown === a.hash && wide.matches && !a.closest('#sheet')) { close(); return }
   if (shown) history.replaceState(null, '', a.hash)
-  else { history.pushState(null, '', a.hash); pushed = true }
+  else {
+    // closing is a step back, and the browser would put the page where it was in a layout that has since changed
+    history.scrollRestoration = 'manual'
+    history.pushState(null, '', a.hash)
+    pushed = true
+  }
   sync()
 })
 addEventListener('popstate', sync)
@@ -466,4 +479,4 @@ sync()
 spy()
 let spying = 0
 addEventListener('scroll', () => { spying ||= requestAnimationFrame(() => { spying = 0; spy() }) }, { passive: true })
-wide.addEventListener('change', dress)
+wide.addEventListener('change', () => { placeRail(); dress() })

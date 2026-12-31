@@ -27,9 +27,9 @@ export function createActs(root: HTMLElement, on: ActsActions): ActsView {
   /** In: a block's index. Out: nothing; takes its action. The preview ends first, or the next spot would arrive faded under a resting pointer. */
   const take = (k: number): void => { if (!keys[k]) return; on.preview(null); on.take(keys[k]) }
   const row = h('div', { class: 'act-row' }, ...blocks.map((b) => b.el))
-  const said = h('p')
+  const said = h('p'), whose = h('small')
   const buttons = h('div', { class: 'act-buttons' }, h('button', { type: 'button', class: 'btn m-press', onclick: on.back }, 'Back'), h('button', { type: 'button', class: 'btn m-press', onclick: on.startOver }, 'Start over'))
-  const note = h('div', { class: 'act-note', hidden: true }, said, buttons)
+  const note = h('div', { class: 'act-note', hidden: true }, h('div', {}, said, whose), buttons)
   root.append(row, note)
 
   let drawn = false
@@ -47,6 +47,9 @@ export function createActs(root: HTMLElement, on: ActsActions): ActsView {
       note.hidden = deciding
       buttons.hidden = spot.kind !== 'over'
       said.textContent = spot.kind === 'over' ? 'Hand over' : "The solver's play depends on this card."
+      // at the end of a hand the grid keeps the last decision's answer, so the page says whose it is
+      const last = spot.kind === 'over' ? s.timeline.findLast((x) => x.played && x.actor !== null) : undefined
+      whose.textContent = last ? `Grid: Player ${last.actor}'s last decision.` : ''
       note.dataset.kind = spot.kind
       row.dataset.n = String(spot.options.length)
       blocks.forEach((b, k) => {

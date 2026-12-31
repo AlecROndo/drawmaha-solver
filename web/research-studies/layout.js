@@ -168,7 +168,7 @@
     /* a row is its title on one line or more, 18 px each, with 3 px above and below: 24 px when the title fits on one */
     row: { px: 14.5, weight: 500, lh: 18, pad: 3 },
     sun: { px: 15, weight: 400, lh: 17 },
-    sunNote: { px: 11, weight: 400, lh: 14 },
+    sunNote: { px: 12, weight: 400, lh: 14 },
     /* the contents list of study A's focused view, in the theme's rail: a link is its title on lines of 18 px with 5 px above and below */
     contents: { px: 13, weight: 400, lh: 18, pad: 5 },
   };
@@ -250,9 +250,9 @@
     });
   }
 
-  /** The floor's own two lines (its value, what it is), placed `above` or `below` the sun. */
+  /** The floor's own lines (its value, then what it is, broken to stay clear of the turning names), placed `above` or `below` the sun. */
   function sunLabel(map, sun, side) {
-    const b = block('sun', [{ text: map.root.value, role: 'sun' }, { text: map.root.note, role: 'sunNote' }]);
+    const b = block('sun', [{ text: map.root.value, role: 'sun' }, ...wrap(map.root.note, TYPE.sunNote.px, TYPE.sunNote.weight, 100).map((text) => ({ text, role: 'sunNote' }))]);
     const y = side === 'above' ? sun.y - sun.r - 11 - b.h : sun.y + sun.r + 11;
     return { ...b, kind: 'sun', x: Math.round(sun.x - b.w / 2), y, owns: ['sun'], side };
   }

@@ -55,7 +55,7 @@ em, i { font-style: normal; }
 .track { position: relative; display: block; height: 6px; background: var(--cell); }
 .mix { display: block; min-width: 0; }
 .mix-words { display: flex; gap: 8px; margin-top: 5px; font: 400 13px/1.2 var(--sans); color: var(--muted); white-space: nowrap; }
-.mix-words b { font: 600 13px/1.2 var(--num); font-variant-numeric: tabular-nums; color: var(--ink); }
+.mix-words b { font: 600 13px/1.2 var(--num); color: var(--ink); }
 
 /* path */
 .path { position: relative; display: flex; align-items: center; min-width: 0; margin-right: calc(var(--by, 230px) + var(--s-5)); }
@@ -97,12 +97,13 @@ em, i { font-style: normal; }
 .says-who { flex: 1; min-width: 0; font: 400 20px/1.3 var(--sans); letter-spacing: -0.02em; }
 .says-who b { font-weight: 600; }
 .says-who .detail { color: var(--muted); }
-.board { display: flex; align-items: center; gap: 6px; }
+.board { min-width: 192px; display: flex; align-items: center; gap: 6px; }
 .board-label { margin-right: 6px; font: var(--t-small); color: var(--muted); }
 .board .slot + small { margin-left: 2px; font: 400 12px/1.25 var(--sans); color: var(--muted); }
 .board-card { display: block; border-radius: var(--r-1); }
-.pot { display: flex; align-items: baseline; gap: 6px; margin-left: var(--s-5) !important; font: var(--t-small); color: var(--muted); white-space: nowrap; }
-.pot b { margin-left: 2px; font: 600 20px/1 var(--num); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* the board and the pot keep their places from spot to spot: each has room for its longest words */
+.pot { min-width: 132px; display: flex; align-items: baseline; gap: 6px; margin-left: var(--s-5) !important; font: var(--t-small); color: var(--muted); white-space: nowrap; }
+.pot b { margin-left: 2px; font: 600 20px/1 var(--num); letter-spacing: -0.02em; color: var(--ink); }
 .pot .call b { margin: 0; }
 
 /* action blocks: the answer, the legend and the way forward */
@@ -115,12 +116,15 @@ em, i { font-style: normal; }
 .act-note { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); height: 100%; padding: 0 var(--s-5); border-radius: var(--r-2); background: var(--cell); }
 .act-note p { margin: 0; font: 400 16px/1.4 var(--sans); color: var(--ink-2); }
 .act-note[data-kind='over'] p { font: 600 20px/1.25 var(--sans); letter-spacing: -0.02em; color: var(--ink); }
-.act-buttons { display: flex; gap: var(--s-2); }
+.act-note small { display: block; margin-top: 2px; font: var(--t-small); color: var(--muted); }
+.act-note small:empty { display: none; }
+.act-buttons { flex: none; display: flex; gap: var(--s-2); }
 
 /* grid */
 .grid { --rh: 174px; display: grid; height: 100%; grid-template: 20px 48px / var(--rh) repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--s-1); transition: opacity var(--d-state) var(--ease-out); }
 [data-slow] .grid { opacity: 0.6; }
-[data-over] .grid { opacity: 0.45; }
+/* the hand is over: the colours step back, the words stay readable */
+[data-over] .grid :is(.cell .m-bar, .track) { opacity: 0.45; }
 .axis, .tall-note { align-self: center; margin: 0; font: 400 13px/1.45 var(--sans); color: var(--muted); white-space: nowrap; }
 .axis-row { grid-area: 1 / 1; }
 .axis-col { grid-area: 1 / 2 / 2 / -1; justify-self: start; }
@@ -153,7 +157,7 @@ em, i { font-style: normal; }
 /* the words keep the top of the cell to themselves; the colour grows up from the bottom under them */
 .cell .m-bar { top: var(--words); height: auto; }
 .cell-text { position: absolute; left: 10px; right: 6px; top: 9px; white-space: nowrap; pointer-events: none; }
-.cell-text b { display: block; font: 600 14px/1.25 var(--num); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.cell-text b { display: block; font: 600 14px/1.25 var(--num); letter-spacing: -0.01em; }
 .cell-text span { white-space: pre; }
 .cell-text small { display: block; margin-top: 2px; font: 400 12px/1.2 var(--sans); color: var(--muted); }
 /* the chosen hand lives here: the home's blue dot drops in once, in 180 ms, and stays */
@@ -215,6 +219,13 @@ p.failed { padding: var(--s-3) var(--s-4); }
   .row-head:hover > b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 }
 
+/* the spot's detail goes under its headline before it would run into the board */
+@media (max-width: 1365px) {
+  .says-who { font-size: 18px; line-height: 1.2; }
+  .says-who i { display: none; }
+  .says-who .detail { display: block; font: var(--t-small); letter-spacing: 0; }
+}
+
 @media (max-width: 1279px) {
   .solver { column-gap: var(--s-5); }
   .grid { --rh: 162px; }
@@ -224,28 +235,32 @@ p.failed { padding: var(--s-3) var(--s-4); }
   .cell-text { left: 7px; right: 0; }
   .cell-text b { font-size: 13px; }
   .of { display: none; }
-  .says-who { font-size: 18px; line-height: 1.2; }
-  .says-who i { display: none; }
-  .says-who .detail { display: block; font: var(--t-small); letter-spacing: 0; }
   .act { padding: 12px 12px 10px; }
   .act-row[data-n='3'] .act { padding: 12px 4px 10px 10px; }
   .act-row[data-n='3'] .act-name { column-gap: 4px; font-size: 12px; letter-spacing: -0.03em; }
   .act-row[data-n='3'] .act-n { font-size: 36px; }
 }
 
+/* a narrow window: the empty second card speaks for itself, so the headline keeps two lines */
+@media (max-width: 1099px) {
+  .board { min-width: 134px; }
+  .board .slot + small { display: none; }
+}
+
 /* one column that scrolls, for phones and small tablets */
 @media (max-width: 959px) {
   .solver { display: flex; flex-direction: column; height: auto; min-height: 0; padding-bottom: var(--s-6); }
   .solver > * { flex: none; }
-  .intro { order: 0; align-self: flex-start; margin: 0 0 var(--s-1); }
+  .intro { order: 0; align-self: flex-start; margin: var(--s-2) 0 var(--s-1); white-space: normal; }
   .intro span { display: none; }
   .spot { order: 1; position: sticky; z-index: 10; top: var(--nav-h); height: 56px; margin: 0 calc(-1 * var(--page-pad)); padding: 0 var(--page-pad); border-bottom: 1px solid var(--hair); background: var(--ground); }
   .says-who { font-size: 16px; }
   .spot .card { --card: 32px; }
+  .board { min-width: 70px; }
   .board small { display: none; }
   .board-card { position: relative; }
   .board-card::before { content: ''; position: absolute; inset: -6px; }
-  .pot { flex-direction: column; align-items: flex-end; gap: 1px; margin-left: var(--s-3) !important; font-size: 12px; line-height: 1.25; }
+  .pot { min-width: 56px; flex-direction: column; align-items: flex-end; gap: 1px; margin-left: var(--s-3) !important; font-size: 12px; line-height: 1.25; }
   .pot i { display: none; }
   .pot b { font-size: 15px; }
   .path { order: 2; height: 60px; margin: 0; }
@@ -255,7 +270,7 @@ p.failed { padding: var(--s-3) var(--s-4); }
   /* a bar and a chevron: back to the very start */
   .arrow.first { display: block; position: relative; width: 14px; height: 12px; margin: 0; border-width: 0 0 0 1.5px; rotate: none; }
   .arrow.first::before { content: ''; position: absolute; left: 5px; top: 2px; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; rotate: 45deg; }
-  .waiting, .waiting.m-loading { top: 143px; left: 0; right: 0; }
+  .waiting, .waiting.m-loading { top: 151px; left: 0; right: 0; }
   .acts { order: 3; height: 64px; padding: 0; }
   .act, .act-row[data-n='3'] .act { padding: 8px 8px 7px 10px; }
   .act-name, .act-row[data-n='3'] .act-name { column-gap: 4px; font-size: 12px; letter-spacing: -0.02em; }
@@ -263,6 +278,7 @@ p.failed { padding: var(--s-3) var(--s-4); }
   .act-note { padding: 0 var(--s-3) 0 var(--s-4); }
   .act-note p { font-size: 15px; }
   .act-note[data-kind='over'] p { font-size: 17px; }
+  .act-note small { margin-top: 1px; font-size: 12px; line-height: 1.25; }
   .act-buttons .btn { height: 44px; }
   .region { order: 4; margin-top: var(--s-4); }
   /* a tablet has the height for full cells: the rows share what the rest of the page leaves */
@@ -291,6 +307,9 @@ p.failed { padding: var(--s-3) var(--s-4); }
 /* phones: the smallest grid. A cell keeps its action's word over its number */
 @media (max-width: 599px) {
   .grid { --rh: 72px; grid-template-rows: 16px 40px repeat(6, 52px); grid-auto-rows: auto; }
+  /* two buttons beside the picker's title would squeeze it: they go under it */
+  .picker-head:has(.btn + .btn) { flex-wrap: wrap; }
+  .picker-head:has(.btn + .btn) > div { flex: 1 0 100%; }
   .axis { font-size: 12px; }
   .axis-row { overflow: visible; }
   .axis-col { justify-self: end; }
