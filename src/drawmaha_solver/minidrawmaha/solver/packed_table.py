@@ -69,6 +69,7 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (
     public_decision_points,
 )
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 from drawmaha_solver.regret_matching import RegretMatcher
 
 # Where one ledger lives: its row, the first of its columns, and how many.
@@ -107,15 +108,18 @@ class PackedTable(Mapping[InfoSet, RegretMatcher]):
         self.stamp = np.zeros(len(index), dtype=np.int64)
 
     @classmethod
-    def whole_game(cls, *, extra_averages: int = 0) -> PackedTable:
-        """Every infoset in mini-drawmaha, rows in `all_infosets()` order.
+    def whole_game(cls, settings: GameSettings, *, extra_averages: int = 0) -> PackedTable:
+        """Every infoset of `settings`'s game, rows in `all_infosets(settings)` order.
 
-        Cheap: the arrays are zeros the kernel hands out lazily, and the index
-        is built from the 141 public points and the three cached private-key
-        shapes without producing a single `InfoSet`. About 280 MB once every
-        row has been touched, a fraction of a second to allocate.
+        The game is required: the rows are laid out from its public points,
+        so another stack is another table, and a key of any other game is a
+        miss here. Cheap: the arrays are zeros the kernel hands out lazily,
+        and the index is built from the public points (141 at 26 chips) and
+        the three cached private-key shapes without producing a single
+        `InfoSet`. At 26 chips, about 280 MB once every row has been touched,
+        a fraction of a second to allocate.
         """
-        return cls(_WholeGameIndex(), extra_averages=extra_averages)
+        return cls(_WholeGameIndex(settings), extra_averages=extra_averages)
 
     @classmethod
     def listed(cls, keys: Iterable[InfoSet], *, extra_averages: int = 0) -> PackedTable:
@@ -126,6 +130,33 @@ class PackedTable(Mapping[InfoSet, RegretMatcher]):
         quietly given one row for two spots.
         """
         return cls(_ListedIndex(keys), extra_averages=extra_averages)
+
+    @classmethod
+    def for_game(
+        cls,
+        settings: GameSettings | None,
+        keys: Iterable[InfoSet] | None = None,
+        *,
+        extra_averages: int = 0,
+    ) -> PackedTable:
+        """A table of `settings`'s game: the whole of it, or exactly `keys` when a slice is listed.
+
+        The one place the two builders meet, for a caller that takes an
+        optional slice (a run's driver, each of its workers, a readout).
+        Listed keys of another game are refused: a worker whose index was a
+        different game's would attach to the shared arrays wherever the
+        shapes happened to agree and bank into the wrong rows. `settings` may
+        be None only beside listed keys (a table that names no game is
+        rebuilt from its keys alone); the whole game of no game is refused.
+        """
+        if keys is None:
+            if settings is None:
+                raise ValueError("the whole game needs its settings; None names no game")
+            return cls.whole_game(settings, extra_averages=extra_averages)
+        table = cls.listed(keys, extra_averages=extra_averages)
+        if settings is not None and table.settings not in (None, settings):
+            raise ValueError(f"the keys are of the game ({table.settings}), not ({settings})")
+        return table
 
     def over(
         self,
@@ -191,6 +222,16 @@ class PackedTable(Mapping[InfoSet, RegretMatcher]):
         return self is other
 
     __hash__ = None  # a Mapping is unhashable; saying so keeps it that way
+
+    @property
+    def settings(self) -> GameSettings | None:
+        """The game this table's keys belong to; None for a listed table with no keys, or keys of another game altogether.
+
+        What a checkpoint records and a worker rebuilds its index from: the
+        whole-game table was allocated for one game, and a listed table reads
+        the game off the keys it was handed.
+        """
+        return self._index.settings
 
     def row_of(self, key: InfoSet) -> int:
         """Which row `key` occupies: its position in the table's iteration order."""
@@ -263,6 +304,8 @@ class _Values(ValuesView[RegretMatcher]):
 class _RowIndex(Protocol):
     """What the store asks of an index: a row per key, and the keys in row order."""
 
+    settings: GameSettings | None
+
     def __len__(self) -> int: ...
     def locate(self, key: InfoSet) -> Slot: ...
     def keys(self) -> Iterator[InfoSet]: ...
@@ -276,11 +319,17 @@ class _WholeGameIndex:
     keys standing on earlier points plus its position in its shape, and its
     first column is the earlier points' columns plus that position times the
     point's width — every key on one point has one width. Both offsets are
-    141-entry lists, built once from the census arithmetic.
+    lists with one entry per public point (141 at 26 chips), built once from
+    the census arithmetic.
+
+    The index is one game's: `settings` chooses the public points, and
+    `locate` misses on a key of another game even when that game has the
+    same betting line, since a row here holds this game's regrets.
     """
 
-    def __init__(self) -> None:
-        points = public_decision_points()
+    def __init__(self, settings: GameSettings) -> None:
+        self.settings = settings
+        points = public_decision_points(settings)
         # A decision point is named by its public signature — how many board
         # cards are out, both draw counts, and the betting. `player` is left
         # out because `InfoSet` already refuses a key whose player is not the
@@ -315,6 +364,14 @@ class _WholeGameIndex:
 
     def locate(self, key: InfoSet) -> Slot:
         try:
+            # The lookup below reads the key's fields and never hashes the
+            # key, so the game has to be compared by hand. Equality decides.
+            # The identity test only answers sooner when the table was
+            # allocated from the dealer's own settings object, as
+            # `mccfr.table_for` does; a worker keeps that sharing because
+            # its dealer and its settings arrive in one pickle.
+            if key.settings is not self.settings and key.settings != self.settings:
+                raise KeyError(key)
             point = self._point[(len(key.board), key.draws, key.betting)]
             position = self._position[self._shape[point]][
                 (key.hole, key.discarded, key.board)
@@ -331,7 +388,7 @@ class _WholeGameIndex:
         )
 
     def keys(self) -> Iterator[InfoSet]:
-        return all_infosets()
+        return all_infosets(self.settings)
 
     def widths(self) -> np.ndarray:
         return self._widths
@@ -357,6 +414,14 @@ class _ListedIndex:
             self._row[key] = len(self._keys)
             self._keys.append(key)
             widths.append(len(key.legal_actions()))
+        # Rows are found by hashing the key, which carries its game, so a
+        # second game's keys would sit here without colliding; they are
+        # refused because the table is then no one game's, and a checkpoint
+        # of it could not say which it was.
+        games = {getattr(key, "settings", None) for key in self._keys}
+        if len(games) > 1:
+            raise ValueError(f"the keys belong to two games: {sorted(map(str, games))}")
+        self.settings: GameSettings | None = games.pop() if games else None
         self._widths = np.asarray(widths, dtype=np.int64)
         self._widths.setflags(write=False)
         self._starts = _offsets(widths)

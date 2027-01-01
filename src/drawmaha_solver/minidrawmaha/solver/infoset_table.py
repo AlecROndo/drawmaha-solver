@@ -25,8 +25,8 @@ numerical catches a right-width one built in the wrong order.
 **Three things do not survive the jump from 288 to 6.2 million, and this file is
 mostly the answers to them.**
 
-*Allocating.* `new_infoset_table()` takes the keys it should allocate, defaulting
-to the whole game. The whole game is cheap now — the packed store's index is
+*Allocating.* `new_infoset_table(settings)` takes the game, and the keys it
+should allocate, defaulting to the whole of that game. The whole game is cheap now — the packed store's index is
 built from the 141 public points and the cached private keys, never from the
 6.2 million `InfoSet`s themselves — but a slice is still what a readout, a unit
 test or a subtree experiment wants, because iterating a whole table is still
@@ -80,6 +80,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     canonical_picture,
     line_symbol,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.regret_matching import RegretMatcher
 
@@ -94,9 +95,14 @@ InfoSetTable = PackedTable
 # ---------------------------------------------------------------------------
 
 def new_infoset_table(
-    keys: Iterable[InfoSet] | None = None, *, extra_averages: int = 0
+    settings: GameSettings, keys: Iterable[InfoSet] | None = None, *, extra_averages: int = 0
 ) -> InfoSetTable:
-    """A fresh table: one independent ledger per key, all playing uniformly.
+    """A fresh table for `settings`'s game: one independent ledger per key, all playing uniformly.
+
+    The game is required and comes first: with no `keys` it decides which
+    rows exist, and with `keys` it is what they must all belong to (a key of
+    another game is refused, since its ledger would never be found by this
+    game's walk).
 
     Pre-allocated rather than filled on demand, so a key the walk should never
     produce raises `KeyError` instead of quietly gaining a ledger that nothing
@@ -105,7 +111,7 @@ def new_infoset_table(
     for a move the rules do not offer, and it competes in the normalization with
     the moves that are real.
 
-    `keys` defaults to the whole game — 6,220,050 ledgers in four flat arrays,
+    `keys` defaults to the whole game — at 26 chips 6,220,050 ledgers in four flat arrays,
     about 280 MB, a fraction of a second, and no `InfoSet` built or held:
     `PackedTable.whole_game` computes each key's row from the enumerator's own
     structure. Pass a slice to allocate one public point's worth, or a handful
@@ -130,14 +136,12 @@ def new_infoset_table(
     legal action has no regret to accumulate, and the betting rules only
     produce one at a stack size this game does not use.
     """
-    if keys is None:
-        return PackedTable.whole_game(extra_averages=extra_averages)
-    return PackedTable.listed(keys, extra_averages=extra_averages)
+    return PackedTable.for_game(settings, keys, extra_averages=extra_averages)
 
-def ledger_widths() -> dict[int, int]:
-    """How many ledgers of each width the full table holds — without allocating one.
+def ledger_widths(settings: GameSettings) -> dict[int, int]:
+    """How many ledgers of each width the full table of `settings`'s game holds — without allocating one.
 
-    `{2: 4426680, 3: 1773000, 4: 20370}`, which is `census.json`'s
+    At 26 chips `{2: 4426680, 3: 1773000, 4: 20370}`, which is `census.json`'s
     `by_ledger_width`, and it is reachable without building a ledger because the
     width of one never depends on the cards. `legal_actions()` reads a key's
     betting and its draw signals, both of which are the public half, so every
@@ -156,19 +160,20 @@ def ledger_widths() -> dict[int, int]:
     §9 makes about this module.
     """
     widths: dict[int, int] = {}
-    for point in public_decision_points():
+    for point in public_decision_points(settings):
         keys = len(private_keys(board_cards=point.board_cards, discards=point.discards))
         widths[point.width] = widths.get(point.width, 0) + keys
     return dict(sorted(widths.items()))
 
 def spots(
+    settings: GameSettings,
     *,
     player: int,
     hole: tuple[Card, ...],
     board: tuple[Card, ...],
     discarded: tuple[Card, ...] = (),
 ) -> tuple[InfoSet, ...]:
-    """Every decision point this seat can stand on holding these cards.
+    """Every decision point of `settings`'s game this seat can stand on holding these cards.
 
     The private key is fixed and the public tree is walked for the points whose
     shape it fits: one board card and nothing thrown puts a seat at its round-1
@@ -199,7 +204,7 @@ def spots(
     hole, discarded, board = canonical_picture(hole, discarded, board)
     points = [
         point
-        for point in public_decision_points()
+        for point in public_decision_points(settings)
         if point.player == player
         and point.board_cards == len(board)
         and point.discards == len(discarded)
@@ -217,6 +222,7 @@ def spots(
             board=board,
             draws=point.draws,
             betting=point.betting,
+            settings=settings,
         )
         for point in points
     )
@@ -345,6 +351,7 @@ def _stage(infoset: InfoSet) -> str:
 def format_strategy_tables(
     strategies: Mapping[InfoSet, np.ndarray],
     *,
+    settings: GameSettings,
     player: int,
     hole: tuple[Card, ...],
     board: tuple[Card, ...],
@@ -369,7 +376,7 @@ def format_strategy_tables(
     these spots raises `KeyError` on the first one it is missing rather than
     printing a hole.
     """
-    keys = spots(player=player, hole=hole, board=board, discarded=discarded)
+    keys = spots(settings, player=player, hole=hole, board=board, discarded=discarded)
     # The heading reads its cards off the first key rather than relabelling the
     # arguments a second time, so it cannot name a hand the rows are not about.
     shown = keys[0]

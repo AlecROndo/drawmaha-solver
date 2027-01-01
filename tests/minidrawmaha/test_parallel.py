@@ -19,6 +19,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import new_lockstep, train_lockstep
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.solver.parallel import ParallelLockstep
@@ -41,7 +43,7 @@ class GrowingTable(dict):
 
 def keys_met(seed: int, workers: int, iterations: int, rule: RegretRule) -> list:
     grown = GrowingTable()
-    solve = new_lockstep(seed, workers=workers, table=grown, rule=rule, averages=BOTH_COLUMNS)
+    solve = new_lockstep(seed, workers=workers, table=grown, rule=rule, averages=BOTH_COLUMNS, deal=Dealer(POT_LIMIT_26))
     train_lockstep(solve, iterations)
     return list(grown)
 
@@ -52,7 +54,7 @@ def same(first: PackedTable, second: PackedTable) -> bool:
 def test_three_processes_equal_three_walks_in_one_process(rule):
     seed, workers, iterations = 5, 3, 15
     keys = keys_met(seed, workers, iterations, rule)
-    run = {"workers": workers, "rule": rule, "averages": BOTH_COLUMNS}
+    run = {"deal": Dealer(POT_LIMIT_26), "workers": workers, "rule": rule, "averages": BOTH_COLUMNS}
     reference = train_lockstep(
         new_lockstep(seed, table=PackedTable.listed(keys, extra_averages=2), **run), iterations
     )
@@ -65,7 +67,7 @@ def test_three_processes_equal_three_walks_in_one_process(rule):
     assert solve.table.strategy_sum.any() and solve.table.extra_sums.any()
 
 def test_the_whole_game_runs_in_parallel():
-    run = {"workers": 2, "rule": "lcfr", "averages": BOTH_COLUMNS}
+    run = {"deal": Dealer(POT_LIMIT_26), "workers": 2, "rule": "lcfr", "averages": BOTH_COLUMNS}
     reference = train_lockstep(new_lockstep(9, **run), 4)
     solve = new_lockstep(9, **run)
     with ParallelLockstep(solve) as parallel:
@@ -77,7 +79,7 @@ def test_a_parallel_run_resumes_in_process_and_back():
     # in-process (and in parallel again) exactly as one straight run.
     seed, workers = 2, 2
     keys = keys_met(seed, workers, 12, RegretRule.VANILLA)
-    run = {"workers": workers, "averages": BOTH_COLUMNS}
+    run = {"deal": Dealer(POT_LIMIT_26), "workers": workers, "averages": BOTH_COLUMNS}
     straight = train_lockstep(
         new_lockstep(seed, table=PackedTable.listed(keys, extra_averages=2), **run), 12
     )
@@ -99,7 +101,7 @@ def broken_deal(rng):
     raise RuntimeError("the deck is on fire")
 
 def test_a_worker_that_raises_surfaces_and_leaves_no_shared_memory():
-    solve = new_lockstep(0, workers=2, deal=broken_deal)
+    solve = new_lockstep(0, workers=2, table=PackedTable.whole_game(POT_LIMIT_26), deal=broken_deal)
     parallel = ParallelLockstep(solve)
     with pytest.raises(RuntimeError, match="the deck is on fire"):
         with parallel:
@@ -110,7 +112,7 @@ def test_a_worker_that_raises_surfaces_and_leaves_no_shared_memory():
 
 def test_a_parallel_run_needs_a_packed_table():
     with pytest.raises(TypeError, match="PackedTable"):
-        ParallelLockstep(new_lockstep(0, workers=2, table={}))
+        ParallelLockstep(new_lockstep(0, workers=2, table={}, deal=Dealer(POT_LIMIT_26)))
 
 class DiesInTheWorker:
     """Pickles in the parent; unpickling it in the worker raises."""
@@ -136,7 +138,7 @@ def test_a_worker_that_dies_while_starting_fails_fast(created):
     # The keys are handed to the workers; one they cannot rebuild kills them
     # before they report ready. The parent must say so at once, not after the
     # startup timeout.
-    solve = new_lockstep(0, workers=2, table=PackedTable.listed([]))
+    solve = new_lockstep(0, workers=2, table=PackedTable.listed([]), deal=Dealer(POT_LIMIT_26))
     parallel = ParallelLockstep(solve, keys=[DiesInTheWorker()])
     started = time.monotonic()
     with pytest.raises(RuntimeError, match="exited while starting"):
@@ -147,7 +149,7 @@ def test_a_worker_that_dies_while_starting_fails_fast(created):
     assert not parallel._processes
 
 def test_a_worker_killed_mid_run_is_noticed_within_seconds():
-    solve = new_lockstep(0, workers=2)
+    solve = new_lockstep(0, workers=2, deal=Dealer(POT_LIMIT_26))
     started = None
     with pytest.raises(RuntimeError, match="dead workers"):
         with ParallelLockstep(solve) as parallel:
@@ -163,7 +165,7 @@ def test_a_worker_killed_mid_run_is_noticed_within_seconds():
     assert solve.iteration == 2 and solve.table.cumulative_regret.any()
 
 def test_a_caller_that_raises_stops_the_workers_and_leaves_no_shared_memory():
-    solve = new_lockstep(0, workers=2)
+    solve = new_lockstep(0, workers=2, deal=Dealer(POT_LIMIT_26))
     with pytest.raises(KeyError, match="the caller"):
         with ParallelLockstep(solve) as parallel:
             parallel.train(1)
@@ -180,7 +182,7 @@ def test_keys_that_do_not_match_the_table_are_refused_at_startup():
     # shared buffers and silently bank the walks in the wrong columns.
     keys = keys_met(1, 2, 3, RegretRule.VANILLA)
     table = PackedTable.listed(keys, extra_averages=2)
-    solve = new_lockstep(1, workers=2, table=table, averages=BOTH_COLUMNS)
+    solve = new_lockstep(1, workers=2, table=table, averages=BOTH_COLUMNS, deal=Dealer(POT_LIMIT_26))
     with pytest.raises(RuntimeError, match="cumulative_regret must be"):
         with ParallelLockstep(solve, keys=keys[:-1]):
             pass

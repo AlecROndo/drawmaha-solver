@@ -210,6 +210,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     throw_count,
 )
 from drawmaha_solver.minidrawmaha.rules.hands import HOLE_CARDS, inner_score, outer_score
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 Hole = tuple[Card, ...]
@@ -563,7 +564,7 @@ def _public_tree(
     by_signature = {
         (point.board_cards, point.draws, point.betting): index for index, point in enumerate(points)
     }
-    root_state = MiniState(holes=(DECK[0:HOLE_CARDS], DECK[HOLE_CARDS : 2 * HOLE_CARDS]))
+    root_state = MiniState(holes=(DECK[0:HOLE_CARDS], DECK[HOLE_CARDS : 2 * HOLE_CARDS]), settings=POT_LIMIT_26)
     nodes: dict[tuple, _Node] = {}
     order: list[_Node | None] = []
     parent: dict[int, tuple[_Node, _Edge | None]] = {}
@@ -599,7 +600,7 @@ def _public_tree(
             committed=(0.0, 0.0),
         )
         if state.kind is NodeKind.TERMINAL:
-            chips = chip_state(state.betting)
+            chips = chip_state(state.betting, POT_LIMIT_26)
             line = state.betting[-1]
             if line and line[-1] is Action.FOLD:
                 loser = (len(line) - 1) % 2
@@ -674,7 +675,7 @@ def _showdown_ranks() -> tuple[np.ndarray, np.ndarray]:
 
 @cache
 def _description() -> _Description:
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     sizes = [len(private_keys(board_cards=p.board_cards, discards=p.discards)) for p in points]
     widths = [p.width for p in points]
     holds, valid = _state_cards()

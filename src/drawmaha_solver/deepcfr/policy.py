@@ -63,6 +63,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
     StrategyInfo,
     average_rows,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from drawmaha_solver.deepcfr.fit import FitConfig
@@ -113,8 +114,8 @@ def _require_distributions(rows: np.ndarray, targets: np.ndarray) -> None:
     """Every row's legal columns non-negative and summing to one; the padding is not looked at."""
     if targets.ndim != 2 or rows.ndim != 1 or len(rows) != len(targets):
         return  # `fit_from_scratch` names the shape fault
-    point, _ = layout().locate_rows(rows.astype(np.int64))
-    legal = legal_gather()[point] != NO_ACTION
+    point, _ = layout(POT_LIMIT_26).locate_rows(rows.astype(np.int64))
+    legal = legal_gather(POT_LIMIT_26)[point] != NO_ACTION
     values = np.where(legal, targets.astype(np.float64), 0.0)
     fine = (values >= 0.0).all(axis=1) & (np.abs(values.sum(axis=1) - 1.0) <= _ROW_SUM_TOLERANCE)
     bad = np.flatnonzero(~fine)
@@ -135,7 +136,7 @@ def policy_strategy(net: Net, *, iteration: int, seed: int) -> FrozenStrategy:
     """
     from drawmaha_solver.deepcfr.net import predict_by_point
 
-    built = layout()
+    built = layout(POT_LIMIT_26)
     clipped = np.empty(int(built.column_offset[-1]))
     for p, outputs in predict_by_point(net):
         columns = slice(built.column_offset[p], built.column_offset[p + 1])

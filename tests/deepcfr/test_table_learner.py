@@ -31,6 +31,7 @@ from drawmaha_solver.deepcfr.train import (
     run_deep,
     step,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import _columns
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
@@ -60,7 +61,7 @@ def test_the_table_learner_writes_what_the_oracle_writes_to_float_precision():
 # ---------------------------------------------------------------------------
 
 def a_table() -> PackedTable:
-    return PackedTable.whole_game()
+    return PackedTable.whole_game(POT_LIMIT_26)
 
 def columns_of(table: PackedTable, row: int) -> np.ndarray:
     widths = table.widths()
@@ -209,7 +210,7 @@ def round_two_rows(seat: int, count: int = 3) -> np.ndarray:
     offsets = row_offsets()
     from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
 
-    p = next(i for i, point in enumerate(public_decision_points()) if point.board_cards == 2 and point.player == seat)
+    p = next(i for i, point in enumerate(public_decision_points(POT_LIMIT_26)) if point.board_cards == 2 and point.player == seat)
     return np.arange(offsets[p], offsets[p] + count)
 
 SPEC = TargetSpec(granularity="infoset", alpha=0.0, budget=3, refresh=2)

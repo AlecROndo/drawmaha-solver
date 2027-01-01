@@ -51,6 +51,7 @@ import numpy as np
 
 from drawmaha_solver.minidrawmaha.exploitability import ROW_SUM_TOLERANCE
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import read_lockstep
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.solver.regret_rules import (
@@ -106,7 +107,7 @@ class FrozenStrategy(Mapping[InfoSet, np.ndarray]):
     def __init__(
         self, probabilities: np.ndarray, widths: np.ndarray, info: StrategyInfo
     ) -> None:
-        self._table = PackedTable.whole_game()
+        self._table = PackedTable.whole_game(POT_LIMIT_26)
         expected = self._table.widths()
         widths = np.asarray(widths, dtype=np.int64)
         if widths.shape != expected.shape or not np.array_equal(widths, expected):
@@ -204,7 +205,7 @@ def uniform_strategy() -> FrozenStrategy:
     Built the way an unreached row is read, from an all-zero sum, so it is in
     the same float32 rows as a frozen run and grades through the same walk.
     """
-    widths = PackedTable.whole_game().widths()
+    widths = PackedTable.whole_game(POT_LIMIT_26).widths()
     info = StrategyInfo(rule="uniform", column="uniform", iteration=0, seed=0, workers=0)
     return FrozenStrategy(average_rows(np.zeros(int(widths.sum())), widths), widths, info)
 

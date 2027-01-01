@@ -54,6 +54,7 @@ from drawmaha_solver.minidrawmaha.rules.features import (
     public_row,
 )
 from drawmaha_solver.minidrawmaha.rules.game import Action, DrawSignal, chip_state
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 # ---------------------------------------------------------------------------
@@ -123,7 +124,7 @@ def test_public_row_after_a_bet_and_a_raise():
     # Ante 1 each (pot 2); P0 bets the pot (2), P1 raises (2 to call + 6 = 8):
     # pot 12, P0 has 23 behind, P1 has 17. P0 to act in round 1.
     betting = ((Action.POT, Action.POT),)
-    row = public_row(draws=(), betting=betting, player=0, is_draw=False)
+    row = public_row(draws=(), betting=betting, player=0, is_draw=False, settings=POT_LIMIT_26)
     assert row.shape == (PUBLIC_WIDTH,) and row.dtype == np.float32
     draws, lines, chips, seat_stage = row[:6], row[6:36], row[36:39], row[39:44]
     assert draws.tolist() == [1, 0, 0, 1, 0, 0]  # neither seat has drawn yet
@@ -135,10 +136,10 @@ def test_public_row_after_a_bet_and_a_raise():
 
 def test_betting_slots_keep_the_order():
     bet_then_call = public_row(
-        draws=(), betting=((Action.POT, Action.CHECK_CALL),), player=0, is_draw=False
+        draws=(), betting=((Action.POT, Action.CHECK_CALL),), player=0, is_draw=False, settings=POT_LIMIT_26
     )
     check_then_bet = public_row(
-        draws=(), betting=((Action.CHECK_CALL, Action.POT),), player=0, is_draw=False
+        draws=(), betting=((Action.CHECK_CALL, Action.POT),), player=0, is_draw=False, settings=POT_LIMIT_26
     )
     assert not np.array_equal(bet_then_call[6:36], check_then_bet[6:36])
 
@@ -148,6 +149,7 @@ def test_public_row_at_p1s_draw_after_p0_stood_pat():
         betting=((Action.CHECK_CALL, Action.CHECK_CALL),),
         player=1,
         is_draw=True,
+        settings=POT_LIMIT_26,
     )
     assert row[:6].tolist() == [0, 1, 0, 1, 0, 0]
     assert row[39:44].tolist() == [0, 1, 0, 1, 0]
@@ -158,14 +160,15 @@ def test_public_row_in_round_two_marks_the_stage_and_both_draws():
         betting=((Action.CHECK_CALL, Action.CHECK_CALL), (Action.POT,)),
         player=1,
         is_draw=False,
+        settings=POT_LIMIT_26,
     )
     assert row[:6].tolist() == [0, 0, 1, 0, 1, 0]
     assert row[39:44].tolist() == [0, 1, 0, 0, 1]
     assert row[6:36].reshape(2, 5, 3)[1, 0].tolist() == [0, 0, 1]
 
 def test_public_features_follow_the_public_points():
-    table = public_features()
-    points = public_decision_points()
+    table = public_features(POT_LIMIT_26)
+    points = public_decision_points(POT_LIMIT_26)
     assert table.shape == (len(points), PUBLIC_WIDTH) and not table.flags.writeable
     for index in (0, 70, len(points) - 1):
         point = points[index]
@@ -174,17 +177,18 @@ def test_public_features_follow_the_public_points():
             betting=point.betting,
             player=point.player,
             is_draw=point.is_draw_decision,
+            settings=POT_LIMIT_26,
         )
         assert np.array_equal(table[index], expected)
-        assert np.isclose(table[index, 36], chip_state(point.betting).pot / 26)
+        assert np.isclose(table[index, 36], chip_state(point.betting, POT_LIMIT_26).pot / 26)
 
 def test_public_rows_are_distinct_across_points():
-    assert len(np.unique(public_features(), axis=0)) == len(public_decision_points())
+    assert len(np.unique(public_features(POT_LIMIT_26), axis=0)) == len(public_decision_points(POT_LIMIT_26))
 
 def test_the_longest_line_in_the_game_fills_the_slots_exactly():
     # The widths are pinned to the game, not assumed: a longer line would
     # spill into the next round's slots, so the encoder refuses it instead.
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     assert max(len(line) for point in points for line in point.betting) == LINE_SLOTS
     assert max(len(point.betting) for point in points) == 2
     assert max(point.width for point in points) == MAX_WIDTH
@@ -193,20 +197,20 @@ def test_the_longest_line_in_the_game_fills_the_slots_exactly():
     longest = {line for point in points for line in point.betting if len(line) == LINE_SLOTS}
     cpppc = (Action.CHECK_CALL, Action.POT, Action.POT, Action.POT, Action.CHECK_CALL)
     assert longest == {cpppc}
-    assert chip_state((cpppc[:4],)).in_round == (8, 25)
-    assert chip_state((cpppc,)).behind == (0, 0)
+    assert chip_state((cpppc[:4],), POT_LIMIT_26).in_round == (8, 25)
+    assert chip_state((cpppc,), POT_LIMIT_26).behind == (0, 0)
     six = (cpppc + (Action.CHECK_CALL,),)
     with pytest.raises(ValueError):
-        public_row(draws=(), betting=six, player=0, is_draw=False)
+        public_row(draws=(), betting=six, player=0, is_draw=False, settings=POT_LIMIT_26)
 
 def test_public_row_refuses_an_empty_betting_history():
     with pytest.raises(ValueError):
-        public_row(draws=(), betting=(), player=0, is_draw=False)
+        public_row(draws=(), betting=(), player=0, is_draw=False, settings=POT_LIMIT_26)
 
 def test_public_row_refuses_a_third_draw_signal():
     three = (DrawSignal(0), DrawSignal(0), DrawSignal(0))
     with pytest.raises(ValueError):
-        public_row(draws=three, betting=((Action.CHECK_CALL,),), player=0, is_draw=False)
+        public_row(draws=three, betting=((Action.CHECK_CALL,),), player=0, is_draw=False, settings=POT_LIMIT_26)
 
 def test_the_widths_are_the_numbers_the_comments_say():
     # The widths are derived from the game's constants; the numbers in the
@@ -217,8 +221,8 @@ def test_the_widths_are_the_numbers_the_comments_say():
 def test_the_stage_follows_the_draws_at_every_point():
     # Round 1 is before either draw, round 2 after both; the stage is read
     # off the line count, so this pins that the two agree everywhere.
-    table = public_features()
-    for index, point in enumerate(public_decision_points()):
+    table = public_features(POT_LIMIT_26)
+    for index, point in enumerate(public_decision_points(POT_LIMIT_26)):
         stage = table[index, 41:44].tolist()
         if point.is_draw_decision:
             assert stage == [0, 1, 0]
@@ -232,8 +236,8 @@ def test_the_stage_follows_the_draws_at_every_point():
 # ---------------------------------------------------------------------------
 
 def test_legal_gather_matches_each_points_actions():
-    gather = legal_gather()
-    points = public_decision_points()
+    gather = legal_gather(POT_LIMIT_26)
+    points = public_decision_points(POT_LIMIT_26)
     assert gather.shape == (len(points), MAX_WIDTH) and gather.dtype == np.int8
     assert not gather.flags.writeable
     for index, point in enumerate(points):
@@ -259,7 +263,7 @@ def sampled_keys():
     # every public point, so the small points the stride skips are covered.
     seen = set()
     keys = []
-    for index, key in enumerate(all_infosets()):
+    for index, key in enumerate(all_infosets(POT_LIMIT_26)):
         if index % 1555 == 0 or point_of(key) not in seen:
             seen.add(point_of(key))
             keys.append(key)
@@ -267,10 +271,10 @@ def sampled_keys():
 
 @pytest.fixture(scope="module")
 def whole_table():
-    return PackedTable.whole_game()
+    return PackedTable.whole_game(POT_LIMIT_26)
 
 def test_sampled_keys_touch_every_public_point(sampled_keys):
-    assert len({point_of(key) for key in sampled_keys}) == len(public_decision_points()) == 141
+    assert len({point_of(key) for key in sampled_keys}) == len(public_decision_points(POT_LIMIT_26)) == 141
 
 def test_encode_is_the_private_row_beside_the_public_row(sampled_keys):
     key = sampled_keys[3]
@@ -280,19 +284,19 @@ def test_encode_is_the_private_row_beside_the_public_row(sampled_keys):
     assert np.array_equal(
         vector[92:],
         public_row(
-            draws=key.draws, betting=key.betting, player=key.player, is_draw=key.is_draw_decision()
+            draws=key.draws, betting=key.betting, player=key.player, is_draw=key.is_draw_decision(), settings=POT_LIMIT_26
         ),
     )
 
 def test_layout_counts_the_whole_game(whole_table):
-    built = layout()
+    built = layout(POT_LIMIT_26)
     assert isinstance(built, Layout)
     assert built.row_offset[-1] == len(whole_table) == 6_220_050
     assert built.column_offset[-1] == int(whole_table.widths().sum())
     assert len(built.points) == 141
 
 def test_layout_locates_every_sampled_row_where_the_table_puts_it(sampled_keys, whole_table):
-    built = layout()
+    built = layout(POT_LIMIT_26)
     rows = np.array([whole_table.row_of(key) for key in sampled_keys])
     point, position = built.locate_rows(rows)
     for key, p, q in zip(sampled_keys, point, position, strict=True):
@@ -302,14 +306,14 @@ def test_layout_locates_every_sampled_row_where_the_table_puts_it(sampled_keys, 
         assert shape[q] == (key.hole, key.discarded, key.board)
 
 def test_layout_recovers_rows_from_column_starts(sampled_keys, whole_table):
-    built = layout()
+    built = layout(POT_LIMIT_26)
     slots = [whole_table.slot_of(key) for key in sampled_keys]
     starts = np.array([start for _, start, _ in slots])
     rows = np.array([row for row, _, _ in slots])
     assert np.array_equal(built.rows_of_columns(starts), rows)
 
 def test_features_of_rows_equal_the_reference_encoder(sampled_keys, whole_table):
-    built = layout()
+    built = layout(POT_LIMIT_26)
     rows = np.array([whole_table.row_of(key) for key in sampled_keys])
     batch = built.features(rows)
     assert batch.shape == (len(rows), FEATURE_WIDTH) and batch.dtype == np.float32
@@ -317,14 +321,14 @@ def test_features_of_rows_equal_the_reference_encoder(sampled_keys, whole_table)
     assert np.array_equal(batch, expected)
 
 def test_locate_rows_refuses_rows_past_the_end():
-    built = layout()
+    built = layout(POT_LIMIT_26)
     with pytest.raises(IndexError):
         built.locate_rows(np.array([built.row_offset[-1]]))
     with pytest.raises(IndexError):
         built.locate_rows(np.array([-1]))
 
 def test_rows_of_columns_refuses_columns_past_the_end():
-    built = layout()
+    built = layout(POT_LIMIT_26)
     with pytest.raises(IndexError):
         built.rows_of_columns(np.array([built.column_offset[-1]]))
     with pytest.raises(IndexError):

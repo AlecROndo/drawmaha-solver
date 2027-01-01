@@ -4,10 +4,12 @@ Three subpackages, and one module that stays alone on purpose:
 
 - `rules/` — what the game is, with no solver in it. `cards` (the 15-card
   deck and the joint canonical suit relabelling), `hands` (both halves of the
-  pot as score tuples), `game` (the hand as a state machine, `InfoSet`,
-  `canonical_picture`), `enumeration` (every infoset, 6,220,050 of them,
-  reached through the 141 public points), and `features` (rung 4's 136-float
-  view of an infoset, built from these rules alone).
+  pot as score tuples), `settings` (the ante, the stack and each seat's bet and
+  raise size in each round as one frozen `GameSettings`, and `POT_LIMIT_26`,
+  the game every committed result was solved at), `game` (the hand as a state machine, `InfoSet`,
+  `canonical_picture`, `Dealer`), `enumeration` (every infoset, 6,220,050 of
+  them at 26 chips, reached through the 141 public points), and `features`
+  (rung 4's 136-float view of an infoset, built from these rules alone).
 - `solver/` — the learner and its memory. `regret_rules` (vanilla, LCFR, CFR+,
   DCFR, and the averaging columns), `packed_table` (the only table: four flat
   arrays), `infoset_table` (a ledger window over it), `mccfr` (external
@@ -48,6 +50,25 @@ Three subpackages, and one module that stays alone on purpose:
 
 ## Facts the code does not show on sight
 
+- **No function under `rules/`, the solver or `exploitability.py` has a
+  default game.** The ante, the stack and the eight bet and raise sizes
+  (`sizes[seat][round]`, whole percents of the pot, 10 to 100; a raise is at
+  least the bet it answers unless all-in) are a `GameSettings`, carried by
+  every `MiniState` and `InfoSet` and required by every function built from
+  the public tree, which is also what keys its cache (`public_tree`,
+  `layout`, the grader's tree, the baseline's public nodes). A walk never
+  takes the settings: it asks the state it was dealt, and
+  `Dealer(settings)` is where a run learns its game. Only an entry point
+  (a script, an `answer/` command) and the modules still tied to the
+  26-chip game (`deepcfr/`, `boost_target`, `vr_measure`, `answer/`) name
+  `POT_LIMIT_26`; `git grep POT_LIMIT_26` is the list of what would have to
+  change to run them on another game. `tests/minidrawmaha/test_settings.py`
+  holds both halves.
+- **The grader's card tables are shared by every game and its tree is
+  not.** `_card_parts()` (levels, key maps, draw maps, the 1.5 GB of
+  showdown tables) holds pot shares and no chips; `_tree(settings)` holds
+  the lines and the stakes. Do not key the first by the settings.
+
 - **The key is the joint canonical suit relabelling of (hole, discarded,
   ordered board).** The board order is kept deliberately: round 1 was played
   against the first card alone, and that carries information. A checkpoint
@@ -67,8 +88,10 @@ Three subpackages, and one module that stays alone on purpose:
   bit for bit at the same W, and the rows one worker contributes depend on
   (seed, t, seat, k) and never on W. The tests hold both; keep them true.
 - **Checkpoints are flat `.npz` files written with `allow_pickle=False`**, and
-  record the rule and the averaging columns they banked; a resume refuses a
-  different W or rule by name.
+  record the rule, the averaging columns they banked and the game
+  (`settings`: ante, stack and the eight sizes, ten ints); a resume refuses
+  a different W, rule or game by name. A file with no `settings` entry was written before settings existed
+  and is the 26-chip game (`settings.recorded`).
 - **The release asset** (tag `rung3-lcfr-2m`, file `strategy-lcfr-2m.npz`) is
   the rung's answer. Its digest is pinned in `answer/strategy.py`, catalogued
   in `answer/releases.py` and recorded again in the `/explorer` export

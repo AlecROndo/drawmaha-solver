@@ -70,7 +70,8 @@ from multiprocessing import get_context, shared_memory
 import numpy as np
 
 from drawmaha_solver.deepcfr.reservoir import TARGET_WIDTH, _is_int
-from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, index_for, new_baseline
 from drawmaha_solver.minidrawmaha.solver.lockstep import SEATS, Recorded, walk
 from drawmaha_solver.minidrawmaha.solver.mccfr import RootSampler
@@ -186,7 +187,7 @@ class Collector:
     """
 
     def __init__(
-        self, *, seed: int, workers: int, deal: RootSampler = random_deal, baseline: str | None = None
+        self, *, seed: int, workers: int, deal: RootSampler = Dealer(POT_LIMIT_26), baseline: str | None = None
     ) -> None:
         _validate_collector(seed, workers, deal)
         self._seed = int(seed)
@@ -267,7 +268,7 @@ class Collector:
     # -- opening and closing -------------------------------------------------
 
     def _open(self) -> None:
-        table = PackedTable.whole_game(extra_averages=1)
+        table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
         if self._workers == 0:
             self._table = table
             self._baseline = None if self._scheme is None else new_baseline(self._scheme, table)
@@ -391,7 +392,7 @@ def _attach_worker(
 def _attached(
     block_name: str, seed: int, deal: RootSampler, baseline_block_name: str | None, scheme: str | None
 ) -> _Worker:
-    template = PackedTable.whole_game(extra_averages=1)
+    template = PackedTable.whole_game(POT_LIMIT_26, extra_averages=1)
     block = _attach_block(block_name)
     regret = np.ndarray(
         template.cumulative_regret.shape, dtype=template.cumulative_regret.dtype, buffer=block.buf

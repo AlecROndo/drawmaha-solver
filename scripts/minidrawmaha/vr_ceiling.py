@@ -74,7 +74,8 @@ import numpy as np
 
 from drawmaha_solver.deepcfr.table_learner import TableLearner
 from drawmaha_solver.deepcfr.train import MARKS, mark_name, saved_config
-from drawmaha_solver.minidrawmaha.rules.game import random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Dealer, random_deal
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.baseline import new_baseline
 from drawmaha_solver.minidrawmaha.solver.boost_target import BoostTargets, Sampling
 from drawmaha_solver.minidrawmaha.solver.lockstep import load_lockstep, read_lockstep, walk
@@ -135,7 +136,7 @@ def visited_rows(table: PackedTable, *, seed: int, walks: int, seat: int, t: int
     """
     rows = []
     for k in range(walks):
-        recorded = walk(table, random_deal, seed, t, seat, k, ())
+        recorded = walk(table, Dealer(POT_LIMIT_26), seed, t, seat, k, ())
         rows.extend(slot[0] for _, slot, _ in recorded.regret)
     return np.asarray(rows, dtype=np.int64)
 
@@ -233,7 +234,7 @@ def scheme_study(
     scheme_sum = {name: {stage: 0.0 for stage in STAGES} for name in schemes}
     tick = time.perf_counter()
     for d in range(deals):
-        root = random_deal(np.random.default_rng([seed, d]))
+        root = random_deal(np.random.default_rng([seed, d]), POT_LIMIT_26)
         for seat in (0, 1):
             rows, plain = rewalk_spread(table, root, seat=seat, seed=seed + 11 + d, rewalks=rewalks, baseline=None)
             stage = stage_of_rows(rows)
@@ -283,8 +284,8 @@ def load_table(spec: str) -> tuple[PackedTable, dict]:
     if kind == "lcfr":
         path = Path(rest)
         run = read_lockstep(path)
-        table = PackedTable.whole_game(extra_averages=len(run["averages"]))
-        load_lockstep(path, table=table, workers=run["workers"], rule=run["rule"], averages=run["averages"])
+        table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=len(run["averages"]))
+        load_lockstep(path, table=table, workers=run["workers"], rule=run["rule"], averages=run["averages"], deal=Dealer(POT_LIMIT_26))
         return table, {"kind": "lcfr", "path": str(path), **run}
     if kind == "mark":
         run_dir, _, t = rest.rpartition(":")
@@ -292,7 +293,7 @@ def load_table(spec: str) -> tuple[PackedTable, dict]:
         config = saved_config(mark)
         learner = TableLearner(capacity=config.capacity)
         models = tuple(learner.load(mark / f"p{seat}-t{int(t):05d}.pt") for seat in (0, 1))
-        table = PackedTable.whole_game()
+        table = PackedTable.whole_game(POT_LIMIT_26)
         learner.write(table, models)
         return table, {"kind": "mark", "run": str(run_dir), "t": int(t), "seed": config.seed, "walks": config.walks}
     raise ValueError(f"--sigma names lcfr:<checkpoint> or mark:<run_dir>:<t>, got {spec!r}")

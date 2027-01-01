@@ -31,7 +31,8 @@ from functools import cache
 import numpy as np
 
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_decision_points
-from drawmaha_solver.minidrawmaha.rules.game import MiniState, random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Dealer, MiniState, random_deal
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline
 from drawmaha_solver.minidrawmaha.solver.boost_target import TARGET_WIDTH, Sampling
 from drawmaha_solver.minidrawmaha.solver.lockstep import walk
@@ -66,7 +67,7 @@ def spread(draws: np.ndarray) -> np.ndarray:
 @cache
 def _stages() -> tuple[np.ndarray, np.ndarray]:
     """Where each public point's rows start in the whole-game table (142 entries, the end last), and each point's stage name."""
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     sizes = [len(private_keys(board_cards=p.board_cards, discards=p.discards)) for p in points]
     offsets = np.concatenate([[0], np.cumsum(sizes)]).astype(np.int64)
     stage = np.array(["round 2" if p.board_cards == 2 else "draw" if p.is_draw_decision else "round 1" for p in points])
@@ -118,7 +119,7 @@ def warm_baseline(table: PackedTable, baseline: Baseline, *, seed: int, walks: i
     """Move `baseline` with `walks` plain walks a seat under the table's σ, folding each walk's records in; the regrets are never banked."""
     for k in range(walks):
         for seat in (0, 1):
-            baseline.update(walk(table, random_deal, seed, t, seat, k, (), baseline=baseline).baseline)
+            baseline.update(walk(table, Dealer(POT_LIMIT_26), seed, t, seat, k, (), baseline=baseline).baseline)
 
 def deal_spreads(
     table: PackedTable, baseline: Baseline | None, *, seed: int, deals: int, rewalks: int
@@ -134,7 +135,7 @@ def deal_spreads(
     total = {stage: 0.0 for stage in STAGES}
     count = {stage: 0 for stage in STAGES}
     for d in range(deals):
-        root = random_deal(np.random.default_rng([seed, d]))
+        root = random_deal(np.random.default_rng([seed, d]), POT_LIMIT_26)
         for seat in (0, 1):
             rows, variance = rewalk_spread(table, root, seat=seat, seed=seed + 11 + d, rewalks=rewalks, baseline=baseline)
             stage = stage_of_rows(rows)

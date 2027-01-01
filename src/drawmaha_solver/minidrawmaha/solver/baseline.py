@@ -86,6 +86,7 @@ import numpy as np
 from drawmaha_solver.minidrawmaha.rules.cards import DECK
 from drawmaha_solver.minidrawmaha.rules.game import MiniState, NodeKind
 from drawmaha_solver.minidrawmaha.rules.hands import HOLE_CARDS, inner_score, outer_score
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings, recorded
 from drawmaha_solver.minidrawmaha.solver.boost_target import N_STATES, state_index
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
@@ -137,6 +138,7 @@ class RowIndex:
     def __init__(self, table: PackedTable) -> None:
         self._table = table
         self._size = int(table.cumulative_regret.size)
+        self.settings = table.settings
 
     @property
     def size(self) -> int:
@@ -155,13 +157,16 @@ class ClassIndex:
     the row part). A chance outcome's position is its dealt card's deck
     index; a decision's is the action's column, so a draw's four throws
     and a bet's two or three actions both fit under the deck-sized fan.
+    The public nodes are `settings`'s game's, so the store's size moves
+    with the stack.
     """
 
     pooled = True
 
-    def __init__(self, offset: int = 0) -> None:
+    def __init__(self, settings: GameSettings, offset: int = 0) -> None:
         self._offset = int(offset)
-        self._nodes = _public_nodes()
+        self._nodes = _public_nodes(settings)
+        self.settings = settings
 
     @property
     def size(self) -> int:
@@ -179,7 +184,8 @@ class BothIndex:
 
     def __init__(self, table: PackedTable) -> None:
         self._row = RowIndex(table)
-        self._class = ClassIndex(offset=self._row.size)
+        self._class = ClassIndex(_game_of(table), offset=self._row.size)
+        self.settings = table.settings
 
     @property
     def size(self) -> int:
@@ -200,8 +206,9 @@ class HeroIndex:
     # The traverser's hand is in the key, so the two seats never share a position.
     pooled = False
 
-    def __init__(self) -> None:
-        self._nodes = _public_nodes()
+    def __init__(self, settings: GameSettings) -> None:
+        self._nodes = _public_nodes(settings)
+        self.settings = settings
 
     @property
     def size(self) -> int:
@@ -237,15 +244,17 @@ def _hand_class(state: MiniState, seat: int) -> int:
     return inner * _OUTER_CLASSES + outer
 
 @cache
-def _public_nodes() -> dict[tuple, int]:
-    """Every public signature a hand can pass through, numbered in discovery order, from one representative deal.
+def _public_nodes(settings: GameSettings) -> dict[tuple, int]:
+    """Every public signature a hand of `settings`'s game can pass through, numbered in discovery order, from one representative deal.
 
     Chance nodes follow their first outcome and decisions every action;
-    signatures hold no cards, so one deal reaches them all. 369 of them:
-    141 decisions, 50 chance nodes and 178 terminals (the terminals are
-    numbered harmlessly, nothing reads them).
+    signatures hold no cards, so one deal reaches them all. At 26 chips, 369
+    of them: 141 decisions, 50 chance nodes and 178 terminals (the terminals
+    are numbered harmlessly, nothing reads them). Cached per game.
     """
-    root = MiniState(holes=(DECK[0:HOLE_CARDS], DECK[HOLE_CARDS : 2 * HOLE_CARDS]))
+    root = MiniState(
+        holes=(DECK[0:HOLE_CARDS], DECK[HOLE_CARDS : 2 * HOLE_CARDS]), settings=settings
+    )
     numbered: dict[tuple, int] = {}
     pending = [root]
     while pending:
@@ -265,12 +274,18 @@ def index_for(scheme: str, table: PackedTable) -> Index:
     if scheme == "row":
         return RowIndex(table)
     if scheme == "class":
-        return ClassIndex()
+        return ClassIndex(_game_of(table))
     if scheme == "both":
         return BothIndex(table)
     if scheme == "hero":
-        return HeroIndex()
+        return HeroIndex(_game_of(table))
     raise ValueError(f"scheme must be one of {SCHEMES}, got {scheme!r}")
+
+def _game_of(table: PackedTable) -> GameSettings:
+    """The game `table` was allocated for, which the class and hero schemes lay their public nodes out from; refuses a table that names none."""
+    if table.settings is None:
+        raise ValueError("this scheme is laid out from the table's game, and the table holds no keys to name one")
+    return table.settings
 
 # ---------------------------------------------------------------------------
 # The store
@@ -320,6 +335,9 @@ class Baseline:
         # saved and shared all the same, as a record of the store's fill.
         self.counts = counts
         self._index = index
+        # The game the positions were laid out for, which `save` records;
+        # None under an index of another game altogether (Leduc's).
+        self.settings: GameSettings | None = getattr(index, "settings", None)
 
     def locate(self, state: MiniState, traverser: int = 0) -> np.ndarray | None:
         """The positions of `state`'s outcomes under the scheme for a walk traversed by `traverser`, or None where it keeps no baseline (the walk then returns the plain sample)."""
@@ -342,7 +360,8 @@ class Baseline:
             values[position] = keep * values[position] + alpha * sampled
 
     def save(self, path: Path) -> None:
-        """Write the scheme, α and the values to one `.npz` (through an open file, so NumPy keeps the name as given)."""
+        """Write the scheme, α, the values and the game to one `.npz` (through an open file, so NumPy keeps the name as given)."""
+        game = {} if self.settings is None else {"settings": np.asarray(self.settings.record(), dtype=np.int64)}
         with Path(path).open("wb") as file:
             np.savez(
                 file,
@@ -351,12 +370,24 @@ class Baseline:
                 alpha=np.float64(np.nan if self.alpha is None else self.alpha),
                 values=self.values,
                 counts=self.counts,
+                **game,
             )
 
     @classmethod
     def load(cls, path: Path, table: PackedTable) -> Baseline:
-        """A saved store over `table`'s layout; refuses a file whose values do not fit its scheme."""
+        """A saved store over `table`'s layout; refuses a file whose values do not fit its scheme, or whose game is not the table's.
+
+        A store saved before settings existed was the 26-chip game's
+        (`settings.recorded`). The game is checked first because two games
+        with one tree shape have stores of one size, and the values of one
+        are chips of the other's pots.
+        """
         with np.load(Path(path), allow_pickle=False) as saved:
+            was = recorded(saved["settings"] if "settings" in saved.files else None)
+            if table.settings is not None and was != table.settings:
+                raise ValueError(
+                    f"the store is of the game ({was}), and this table is of the game ({table.settings})"
+                )
             scheme = str(saved["scheme"])
             alpha = float(saved["alpha"])
             return cls(

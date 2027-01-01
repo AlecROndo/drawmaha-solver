@@ -5,9 +5,11 @@ no engine implements Drawmaha, so every rule here is a decision, and the ones
 that are not simply inherited from real Drawmaha are argued in §3–§4 of the
 rung-3 plan. The hand, start to finish:
 
-1. Both players ante **1** from a **26**-chip stack. No blinds, no position
-   asymmetry, and **no preflop betting** — it is a bomb pot, so the money is in
-   before anybody has seen a board card.
+1. Both players ante from equal stacks: **1** from **26** chips in the game
+   every committed result was solved at, and whatever `GameSettings` says in
+   any other (`settings.py`). No blinds, no position asymmetry, and **no
+   preflop betting** — it is a bomb pot, so the money is in before anybody
+   has seen a board card.
 2. Three private cards each, then **board card 1**, face up.
 3. **Betting round 1.**
 4. **The draw**, sequential: P0 throws **at most one** of their three cards,
@@ -51,7 +53,24 @@ of 26 actually pays: 25 is all there is behind the ante, so the third level
 truncates to an all-in and `chip_state().in_round` tops out at 25, never 26.
 That is the whole reason for the number. Round 1 has 13 complete lines; round 2
 opens in whichever of four (pot, stacks) states round 1 left behind, so the
-infoset key needs no explicit chip counts — the lines determine them.
+infoset key needs no explicit chip counts — the lines determine them, given
+the game.
+
+**The ante, the stack and the bet sizes are not constants of this file.**
+They arrive as a `GameSettings`, carried by every `MiniState` and every
+`InfoSet` and handed to the free functions that replay a betting line
+(`chip_state`, `betting_legal_actions`). Nothing here defaults to a game: a
+state built without settings is a `TypeError`, so no caller can end up
+replaying the 26-chip game's money under another game's cards. The numbers in
+the paragraph above are that 26-chip game, `settings.POT_LIMIT_26`, where
+every bet and raise is the pot; a shorter stack ends the war a level sooner
+and a deeper one a level later, and the tree changes with it.
+
+In any other game the one bet action, still called `POT`, puts in the
+actor's own size: each seat has a bet size and a raise size for each of the
+two rounds, a whole percent of the pot from 10 to 100, and a raise is at
+least the bet it answers unless it is all-in (`_bet_size`). A smaller size
+makes a longer raise war, so the sizes change the tree as the stack does.
 
 A node is one of three kinds — `DECISION`, `CHANCE`, `TERMINAL` — and that
 trichotomy is what a tree walker branches on. States are frozen: `apply` and
@@ -60,7 +79,7 @@ trichotomy is what a tree walker branches on. States are frozen: `apply` and
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from itertools import combinations
 from typing import TYPE_CHECKING
@@ -78,6 +97,7 @@ from drawmaha_solver.minidrawmaha.rules.hands import (
     inner_score,
     outer_score,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import numpy as np
@@ -92,13 +112,8 @@ _DECK_SET = frozenset(DECK)
 # The shape of a hand
 # ---------------------------------------------------------------------------
 
-ANTE = 1
-
-# 26 chips, so 25 behind the ante. Pot-limit from a 2-chip pot commits
-# 2 -> 8 -> 26 in an uncapped raise war, each roughly 3x the last; 25 behind
-# truncates the third to an all-in and there is no fourth level. Moving this
-# number changes the betting tree, not just the money.
-STACK = 26
+# The ante, the stack and the bet sizes are `GameSettings`, not constants here: see the module
+# docstring. Everything below is the same in every game this rung can play.
 
 N_ROUNDS = 2
 
@@ -133,7 +148,7 @@ class Action(IntEnum):
 
     FOLD = 0
     CHECK_CALL = 1  # check when nothing is owed, call when something is
-    POT = 2  # bet or raise the pot, capped at the stack
+    POT = 2  # bet or raise the actor's size for the round, capped at the stack: the pot in the 26-chip game, whence the name
 
     THROW_NONE = 3  # 0b000 — stand pat, and the deck does not act at all
     THROW_LOW = 4  # 0b001
@@ -244,9 +259,11 @@ def _legal_betting(owed: int, behind: int) -> tuple[Action, ...]:
     Fold is not offered when checking is free — mirroring rung 2, where an
     opening player gets `{call, raise}` only — and POT needs chips beyond the
     call, so the stack ends an escalation with no raise cap anywhere. The
-    one-wide answer is unreachable at a 26-chip stack (a player with nothing
-    behind and nothing owed has already closed the round); it is here because
-    the stack is a constant somebody will change.
+    one-wide answer is unreachable while both seats start with the same stack,
+    whatever its size (a player with nothing behind and nothing owed has
+    already closed the round); it is here for the game where they do not.
+    The settings never reach this function: they decide `owed` and `behind`,
+    in `_replay`, and the rule reads only those.
     """
     if owed == 0:
         if behind > 0:
@@ -278,28 +295,61 @@ class ChipState:
         """What `player` must put in to match the other, this round."""
         return self.in_round[1 - player] - self.in_round[player]
 
-def _pot_size(*, pot: int, owed: int, behind: int) -> int:
-    """Chips a pot-sized bet or raise puts in, all-in capped.
+def _bet_size(*, pot: int, owed: int, behind: int, percent: int) -> int:
+    """Chips a bet or raise of `percent` of the pot puts in, all-in capped.
 
-    Facing nothing, a pot bet is the pot. Facing `owed`, the raise is the pot
-    *after* the call plus the call itself — `min(pot + owed, behind - owed)` on
-    top of matching — which is the standard pot-limit rule and the source of the
-    2 -> 8 -> 26 ladder. The cap is the stack, so there is no explicit raise
-    count anywhere in this file.
+    `pot` is every chip in the middle, `owed` what the actor must match,
+    `behind` what the actor has left, all in whole chips; `percent` is the
+    actor's own size for this round, 10 to 100 (`settings.Sizes`): its bet
+    size facing nothing, its raise size facing a bet.
+
+    Facing nothing, the bet is that share of the pot, rounded to the nearest
+    chip (half up) and never less than one. Facing `owed`, the raise is that
+    share of the pot *after* the call, put in on top of the call, and at
+    least `owed` again: heads-up, what is owed is exactly the bet or raise
+    being answered, so this is the usual minimum raise ("at least double").
+    Either is cut to what the actor has behind, and an all-in may therefore
+    raise by less than the minimum.
+
+    At 100 percent both lines are the standard pot-limit rule,
+    `owed + min(pot + owed, behind - owed)`, which is the 26-chip game's
+    2 -> 8 -> 26 ladder; the minimum never binds there. The cap is the
+    stack, so there is no explicit raise count anywhere in this file.
     """
-    return owed + min(pot + owed, behind - owed)
+    # Written with comparisons and a branch for the pot, not `min`, `max`
+    # and one formula: this runs for every bet of every replay, several
+    # replays a node, and the 26-chip game should not pay for sizes it does
+    # not use. `(100 * x + 50) // 100` is `x`, so the branch changes nothing.
+    if owed == 0:
+        bet = pot if percent == 100 else (percent * pot + 50) // 100 or 1
+        return bet if bet < behind else behind
+    lift = pot + owed if percent == 100 else (percent * (pot + owed) + 50) // 100
+    if lift < owed:
+        lift = owed
+    room = behind - owed
+    return owed + (lift if lift < room else room)
 
-def chip_state(betting: tuple[tuple[Action, ...], ...]) -> ChipState:
-    """Replay the betting and report where the chips ended up.
+def chip_state(betting: tuple[tuple[Action, ...], ...], settings: GameSettings) -> ChipState:
+    """Replay the betting of `settings`'s game and report where the chips ended up.
 
-    One pass per round. A folder stops paying where they stood, so their
-    contribution is whatever they had already matched — which is what a fold
-    hands to the winner.
+    `betting` is one line of actions per round begun; the answer is in whole
+    chips. One pass per round. A folder stops paying where they stood, so
+    their contribution is whatever they had already matched — which is what a
+    fold hands to the winner. The same line is a different spot at another
+    stack (`pp` leaves the raiser 17 behind at 26 chips and all-in at 8), so
+    the settings are required and nothing supplies them by default.
     """
-    return _replay(betting, validate=False)
+    return _replay(betting, settings, validate=False)
 
-def _replay(betting: tuple[tuple[Action, ...], ...], *, validate: bool) -> ChipState:
+def _replay(
+    betting: tuple[tuple[Action, ...], ...], settings: GameSettings, *, validate: bool
+) -> ChipState:
     """Walk the betting once, optionally checking each action as it goes.
+
+    The only place the settings are read: the pot opens at two antes and
+    each seat at `stack - ante` behind, a bet or raise is the actor's own
+    size for the round (`sizes[seat][round]`, through `_bet_size`), and
+    every later number follows from the actions.
 
     The chips and the rules are the same walk: what a player may do depends on
     what is owed and what is behind, and both of those are only known by having
@@ -309,9 +359,11 @@ def _replay(betting: tuple[tuple[Action, ...], ...], *, validate: bool) -> ChipS
     could check a line against a precomputed set of reachable lines instead,
     because its bet sizes were constants; here legality depends on the stacks.
     """
-    pot = 2 * ANTE
-    committed = [ANTE, ANTE]
-    behind = [STACK - ANTE, STACK - ANTE]
+    ante = settings.ante
+    sizes = settings.sizes
+    pot = 2 * ante
+    committed = [ante, ante]
+    behind = [settings.stack - ante, settings.stack - ante]
     in_round = [0, 0]
     for index, line in enumerate(betting):
         in_round = [0, 0]
@@ -330,7 +382,15 @@ def _replay(betting: tuple[tuple[Action, ...], ...], *, validate: bool) -> ChipS
             if action is Action.CHECK_CALL:
                 put = min(owed, behind[player])
             else:
-                put = _pot_size(pot=pot, owed=owed, behind=behind[player])
+                # The actor's own size for this round: its bet size when
+                # nothing is owed, its raise size otherwise.
+                size = sizes[player][index]
+                put = _bet_size(
+                    pot=pot,
+                    owed=owed,
+                    behind=behind[player],
+                    percent=size.raise_percent if owed else size.bet_percent,
+                )
             in_round[player] += put
             committed[player] += put
             behind[player] -= put
@@ -342,9 +402,17 @@ def _replay(betting: tuple[tuple[Action, ...], ...], *, validate: bool) -> ChipS
         in_round=(in_round[0], in_round[1]),
     )
 
-def betting_legal_actions(betting: tuple[tuple[Action, ...], ...]) -> tuple[Action, ...]:
-    """What the player to act may do at a betting node, ascending by value."""
-    state = chip_state(betting)
+def betting_legal_actions(
+    betting: tuple[tuple[Action, ...], ...], settings: GameSettings
+) -> tuple[Action, ...]:
+    """What the player to act may do at a betting node of `settings`'s game, ascending by value.
+
+    `betting` is the lines so far, the last one the round in progress. The
+    answer is a ledger's width and column order at that spot, and it moves
+    with the stack: whether a raise is still on offer is whether the actor
+    has chips beyond the call.
+    """
+    state = chip_state(betting, settings)
     player = len(betting[-1]) % 2
     return _legal_betting(state.owed_by(player), state.behind[player])
 
@@ -508,6 +576,13 @@ class InfoSet:
     is something the player remembers (see `canonical_picture`). `draws`
     carries counts only and has no suits to relabel. The opponent's cards
     appear nowhere; that indistinguishability is the game.
+
+    `settings` is which game the key belongs to, and it is part of the key's
+    identity: equal cards and an equal betting line under two stacks are two
+    keys. The player knows what game they sat down in, and the line alone
+    does not say (`pp` is a raise with chips behind at one stack and a shove
+    at another), so a key without it would let one game's strategy be read,
+    and graded, as another's. Keyword-only and required.
     """
 
     player: int
@@ -516,6 +591,7 @@ class InfoSet:
     board: tuple[Card, ...]
     draws: tuple[DrawSignal, ...]
     betting: tuple[tuple[Action, ...], ...]
+    settings: GameSettings = field(kw_only=True)
 
     def __post_init__(self) -> None:
         # An infoset is a ledger key, so a malformed one does not crash — it
@@ -576,7 +652,7 @@ class InfoSet:
         return (
             len(self.betting) == 1
             and len(self.board) == 1
-            and _is_closed(self.betting[0], chip_state(self.betting).behind)
+            and _is_closed(self.betting[0], chip_state(self.betting, self.settings).behind)
             and len(self.draws) < 2
         )
 
@@ -589,7 +665,7 @@ class InfoSet:
         """This ledger's width and its column order, in one tuple."""
         if self.is_draw_decision():
             return DRAW_ACTIONS
-        return betting_legal_actions(self.betting)
+        return betting_legal_actions(self.betting, self.settings)
 
     def __str__(self) -> str:
         # "2c 3c 6d|4c:xp" is a hole and a board card with a bet to call;
@@ -626,6 +702,13 @@ class MiniState:
     walker never has to undo a move. Constructing a state validates that it is a
     position the rules can produce, because a silently-accepted impossible one
     becomes a ledger entry or a payoff that no traceback ever points at.
+
+    `settings` is the game the hand is played in: its ante and stack decide
+    what is legal here, whether the round has closed, and what the hand pays.
+    It is handed to every state that follows from this one, which is how a
+    tree walk plays the right game without being told which: it only ever
+    asks the state. Keyword-only and required, so a state cannot be built
+    for no game in particular.
     """
 
     holes: tuple[tuple[Card, ...], tuple[Card, ...]]
@@ -633,6 +716,7 @@ class MiniState:
     board: tuple[Card, ...] = ()
     draws: tuple[DrawSignal, ...] = ()
     betting: tuple[tuple[Action, ...], ...] = ()
+    settings: GameSettings = field(kw_only=True)
 
     def __post_init__(self) -> None:
         # Cards, then betting, then the draw — each stage may lean on the one
@@ -719,7 +803,7 @@ class MiniState:
             # a showdown. Reject the ints first.
             if not all(isinstance(action, Action) for action in line):
                 raise ValueError(f"betting must hold Action members, got {line}")
-        _replay(self.betting, validate=True)
+        _replay(self.betting, self.settings, validate=True)
         if len(self.betting) == N_ROUNDS:
             if not self._round_one_closed:
                 raise ValueError("round 1 must close before round 2 opens")
@@ -749,7 +833,9 @@ class MiniState:
         if not self.betting:
             return False
         first = self.betting[0]
-        return not _is_fold(first) and _is_closed(first, chip_state((first,)).behind)
+        return not _is_fold(first) and _is_closed(
+            first, chip_state((first,), self.settings).behind
+        )
 
     @property
     def _pending_draw(self) -> int | None:
@@ -776,7 +862,7 @@ class MiniState:
             return NodeKind.CHANCE
         if _is_fold(self._line):
             return NodeKind.TERMINAL
-        if not _is_closed(self._line, chip_state(self.betting).behind):
+        if not _is_closed(self._line, chip_state(self.betting, self.settings).behind):
             return NodeKind.DECISION
         if self.round_index == N_ROUNDS - 1:
             return NodeKind.TERMINAL
@@ -851,6 +937,7 @@ class MiniState:
                 board=self.board,
                 draws=self.draws,
                 betting=self.betting,
+                settings=self.settings,
             )
         return MiniState(
             holes=self.holes,
@@ -858,6 +945,7 @@ class MiniState:
             board=self.board + tuple(cards),
             draws=self.draws,
             betting=(*self.betting, ()),
+            settings=self.settings,
         )
 
     # -- decisions ----------------------------------------------------------
@@ -875,7 +963,7 @@ class MiniState:
         self._require(NodeKind.DECISION)
         if self.is_draw_decision():
             return DRAW_ACTIONS
-        return betting_legal_actions(self.betting)
+        return betting_legal_actions(self.betting, self.settings)
 
     def apply(self, action: Action) -> MiniState:
         """The state after the player to act takes `action`.
@@ -898,6 +986,7 @@ class MiniState:
                 board=self.board,
                 draws=self.draws,
                 betting=self.betting[:-1] + (line,),
+                settings=self.settings,
             )
         mask = DISCARD_MASK[action]
         ordered = draw_order(
@@ -913,6 +1002,7 @@ class MiniState:
             board=self.board,
             draws=(*self.draws, DrawSignal(len(thrown))),
             betting=self.betting,
+            settings=self.settings,
         )
 
     def infoset(self) -> InfoSet:
@@ -935,13 +1025,14 @@ class MiniState:
             board=board,
             draws=self.draws,
             betting=self.betting,
+            settings=self.settings,
         )
 
     # -- payoffs ------------------------------------------------------------
 
     def contributions(self) -> tuple[int, int]:
         """Chips (P0, P1) have put in across the whole hand, ante included."""
-        return chip_state(self.betting).committed
+        return chip_state(self.betting, self.settings).committed
 
     def returns(self) -> tuple[float, float]:
         """Net chips to (P0, P1). Sums to zero. Half the pot rides on each hand.
@@ -955,7 +1046,7 @@ class MiniState:
         what makes them sum to zero.
         """
         self._require(NodeKind.TERMINAL)
-        chips = chip_state(self.betting)
+        chips = chip_state(self.betting, self.settings)
         if _is_fold(self._line):
             loser = (len(self._line) - 1) % 2
             return _chips(winner=1 - loser, stake=chips.committed[loser])
@@ -985,16 +1076,36 @@ def legal_actions_for(state: MiniState) -> tuple[Action, ...]:
 # The root chance event
 # ---------------------------------------------------------------------------
 
-def random_deal(rng: np.random.Generator) -> MiniState:
-    """Deal three cards to each player, uniformly over all 100,100 deals.
+def random_deal(rng: np.random.Generator, settings: GameSettings) -> MiniState:
+    """Deal three cards to each player of `settings`'s game, uniformly over all 100,100 deals.
 
     The private deal is the root chance event and it is the one the state
     machine does not model as a node: there are too many outcomes to read off a
     single `chance_outcomes()`, and rung 2 set the precedent of handing the deal
-    in. Sampling it is exactly what external-sampling MCCFR wants.
+    in. Sampling it is exactly what external-sampling MCCFR wants. The cards
+    drawn do not depend on the settings (one permutation of the deck, whatever
+    the stack), so two games dealt from one stream are dealt the same hands.
     """
     order = rng.permutation(len(DECK))
     dealt = [DECK[index] for index in order[: 2 * HOLE_CARDS]]
     return MiniState(
         holes=(tuple(sorted(dealt[:HOLE_CARDS])), tuple(sorted(dealt[HOLE_CARDS:]))),
+        settings=settings,
     )
+
+@dataclass(frozen=True, slots=True)
+class Dealer:
+    """`random_deal` for one game: the one-argument root sampler a solve is handed.
+
+    `Dealer(settings)(rng)` is a fresh hand of `settings`'s game. A walk takes
+    its root from `deal(rng)` and never learns which game it is in, so this
+    is where the game enters a run, and `settings` is kept readable so that
+    the run can allocate that game's table and refuse a table of another.
+    A frozen value of a module-level class, so it reaches a spawned worker by
+    pickle with its settings, and two dealers of one game are equal.
+    """
+
+    settings: GameSettings
+
+    def __call__(self, rng: np.random.Generator) -> MiniState:
+        return random_deal(rng, self.settings)

@@ -50,6 +50,7 @@ from drawmaha_solver.minidrawmaha.rules.features import (
     layout,
     legal_gather,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 # Rows per forward pass in `predict`; a run parameter only in the sense
 # that a test shrinks it to force several chunks.
@@ -127,8 +128,8 @@ def predict_by_point(
     (`materialise` passes one seat's points, so a net is never run over
     the other seat's keys); the default is every point.
     """
-    built = layout()
-    gather = legal_gather()
+    built = layout(POT_LIMIT_26)
+    gather = legal_gather(POT_LIMIT_26)
     for p in range(len(built.points)) if points is None else points:
         rows = built.row_offset[p + 1] - built.row_offset[p]
         width = built.width[p]

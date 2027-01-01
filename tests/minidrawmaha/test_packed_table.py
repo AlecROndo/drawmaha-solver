@@ -30,7 +30,8 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (
     private_keys,
     public_decision_points,
 )
-from drawmaha_solver.minidrawmaha.rules.game import Action, DrawSignal, InfoSet, random_deal
+from drawmaha_solver.minidrawmaha.rules.game import Action, Dealer, DrawSignal, InfoSet
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.mccfr import load_solve, new_solve, save_solve, train
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.regret_matching import RegretMatcher
@@ -53,6 +54,7 @@ def key_at(point, index: int) -> InfoSet:
         board=board,
         draws=point.draws,
         betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 def keys_at(point, count: int) -> list[InfoSet]:
@@ -75,7 +77,7 @@ class ObjectTable(dict):
 # ---------------------------------------------------------------------------
 
 def test_the_whole_game_packs_into_two_arrays_of_the_censused_width():
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     assert len(table) == TOTAL_LEDGERS
     assert table.cumulative_regret.shape == table.strategy_sum.shape == (TOTAL_WIDTH,)
     assert table.cumulative_regret.dtype == table.strategy_sum.dtype == np.float64
@@ -85,8 +87,8 @@ def test_the_whole_game_packs_into_two_arrays_of_the_censused_width():
 def test_the_first_keys_of_the_enumerator_sit_in_the_first_rows():
     # Row k of the table is key k of `all_infosets()`, and its columns start
     # where the k − 1 ledgers before it end: the checkpoint's flat layout.
-    table = PackedTable.whole_game()
-    prefix = list(islice(all_infosets(), 2_000))
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    prefix = list(islice(all_infosets(POT_LIMIT_26), 2_000))
     assert [table.row_of(key) for key in prefix] == list(range(2_000))
     widths = [len(key.legal_actions()) for key in prefix]
     assert table.widths()[:2_000].tolist() == widths
@@ -94,8 +96,8 @@ def test_the_first_keys_of_the_enumerator_sit_in_the_first_rows():
 def test_the_last_key_of_the_game_sits_in_the_last_row():
     # Reached by arithmetic, not by streaming 6.2 million keys: the last point
     # and the last private key of its shape.
-    table = PackedTable.whole_game()
-    last_point = public_decision_points()[-1]
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    last_point = public_decision_points(POT_LIMIT_26)[-1]
     held = len(
         private_keys(board_cards=last_point.board_cards, discards=last_point.discards)
     )
@@ -110,10 +112,10 @@ def test_rows_are_public_point_offset_plus_private_key_position():
     # position of every shape is checked at some point, and both ends of
     # every point are checked at all of them. Half a million keys, under a
     # second.
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     offset = 0
     seen: dict[tuple[int, int], int] = {}
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         shape = (point.board_cards, point.discards)
         held = len(private_keys(board_cards=shape[0], discards=shape[1]))
         phase = seen.get(shape, 0)
@@ -128,8 +130,8 @@ def test_a_key_of_a_position_the_game_does_not_have_raises_key_error():
     # A betting line no rule produces: `InfoSet` accepts it (it validates the
     # cards and the actor, not the line), so the table is the last line of
     # defence against a walk that reached a position the census lacks.
-    table = PackedTable.whole_game()
-    real = key_at(public_decision_points()[0], 0)
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    real = key_at(public_decision_points(POT_LIMIT_26)[0], 0)
     impossible = InfoSet(
         player=real.player,
         hole=real.hole,
@@ -137,6 +139,7 @@ def test_a_key_of_a_position_the_game_does_not_have_raises_key_error():
         board=real.board,
         draws=real.draws,
         betting=((P, P, P, P, P, P),),
+        settings=POT_LIMIT_26,
     )
     with pytest.raises(KeyError):
         table[impossible]
@@ -145,7 +148,7 @@ def test_a_key_of_a_position_the_game_does_not_have_raises_key_error():
 def test_a_key_of_another_game_is_a_miss_not_a_crash():
     # A Leduc key handed to this table misses the way it would in a dict: a
     # `KeyError` from every lookup, not an `AttributeError` from the index.
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     for foreign in ("J", ("K", "Q"), 7):
         with pytest.raises(KeyError):
             table[foreign]
@@ -159,7 +162,7 @@ def test_a_key_whose_player_or_discards_contradict_its_public_half_never_exists(
     # with its point on either — and `InfoSet` refuses both before a key
     # exists: a seat the betting says does not act, and a discard count the
     # player's own draw signal does not match.
-    point = public_decision_points()[0]
+    point = public_decision_points(POT_LIMIT_26)[0]
     real = key_at(point, 0)
     with pytest.raises(ValueError, match="acts"):
         InfoSet(
@@ -169,12 +172,13 @@ def test_a_key_whose_player_or_discards_contradict_its_public_half_never_exists(
             board=real.board,
             draws=real.draws,
             betting=real.betting,
+            settings=POT_LIMIT_26,
         )
     # The cards stay as they are (so the joint canonical form still holds)
     # and only this player's own public signal changes, from "threw nothing"
     # to "threw one" — the count the empty `discarded` cannot match.
     drawn = next(
-        p for p in public_decision_points() if p.discards == 0 and len(p.draws) > p.player
+        p for p in public_decision_points(POT_LIMIT_26) if p.discards == 0 and len(p.draws) > p.player
     )
     kept = key_at(drawn, 0)
     signals = list(kept.draws)
@@ -187,13 +191,14 @@ def test_a_key_whose_player_or_discards_contradict_its_public_half_never_exists(
             board=kept.board,
             draws=tuple(signals),
             betting=kept.betting,
+            settings=POT_LIMIT_26,
         )
 
 def test_membership_asks_the_index_and_a_table_equals_only_itself():
     # `Mapping` would answer `in` by building a ledger and catching the miss,
     # and `==` by materialising every window on both sides; neither is what
     # a caller means. The table's numbers are compared by array, by name.
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     keys = keys_at(points[0], 3)
     table = PackedTable.listed(keys)
     assert keys[1] in table
@@ -206,8 +211,8 @@ def test_membership_asks_the_index_and_a_table_equals_only_itself():
 def test_widths_is_one_read_only_array():
     # The fingerprint the checkpoint compares against: built once with the
     # index, handed out unchanged, and refusing a write.
-    sliced = PackedTable.listed(keys_at(public_decision_points()[0], 4))
-    for table in (PackedTable.whole_game(), sliced):
+    sliced = PackedTable.listed(keys_at(public_decision_points(POT_LIMIT_26)[0], 4))
+    for table in (PackedTable.whole_game(POT_LIMIT_26), sliced):
         widths = table.widths()
         assert widths is table.widths()
         assert widths.dtype == np.int64
@@ -215,16 +220,16 @@ def test_widths_is_one_read_only_array():
             widths[0] = 9
 
 def test_iteration_is_the_enumerator_in_its_own_order():
-    table = PackedTable.whole_game()
-    assert list(islice(iter(table), 500)) == list(islice(all_infosets(), 500))
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    assert list(islice(iter(table), 500)) == list(islice(all_infosets(POT_LIMIT_26), 500))
 
 # ---------------------------------------------------------------------------
 # A ledger is a window into the table
 # ---------------------------------------------------------------------------
 
 def test_an_update_through_a_ledger_lands_in_the_flat_buffers():
-    table = PackedTable.whole_game()
-    point = public_decision_points()[3]
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    point = public_decision_points(POT_LIMIT_26)[3]
     key = key_at(point, 5)
     row, width = table.row_of(key), point.width
     start = int(table.widths()[:row].sum())
@@ -242,8 +247,8 @@ def test_an_update_through_a_ledger_lands_in_the_flat_buffers():
     assert np.count_nonzero(table.strategy_sum) == width
 
 def test_the_ledger_is_built_over_the_table_and_reads_back_what_was_written():
-    table = PackedTable.whole_game(extra_averages=2)
-    key = key_at(public_decision_points()[10], 42)
+    table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=2)
+    key = key_at(public_decision_points(POT_LIMIT_26)[10], 42)
     ledger = table[key]
     ledger.cumulative_regret[:] = [1.0, 2.0, 3.0][: ledger.n_actions]
     ledger.extra_sums[1, :] = 7.0
@@ -259,8 +264,8 @@ def test_rebinding_a_slot_does_not_reach_the_table():
     # The contract's one rule, seen from the table's side: `ledger.x = array`
     # replaces the window and leaves the table untouched; `ledger.x[:] = ...`
     # writes through. A writer that rebinds is silently training nothing.
-    table = PackedTable.whole_game()
-    key = key_at(public_decision_points()[0], 0)
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    key = key_at(public_decision_points(POT_LIMIT_26)[0], 0)
     ledger = table[key]
     ledger.strategy_sum = np.array([5.0, 5.0])
     assert not table[key].strategy_sum.any()
@@ -268,27 +273,27 @@ def test_rebinding_a_slot_does_not_reach_the_table():
     assert table[key].strategy_sum.tolist() == [5.0, 5.0]
 
 def test_extra_averaging_rows_are_a_view_as_wide_as_the_ledger():
-    table = PackedTable.whole_game(extra_averages=3)
+    table = PackedTable.whole_game(POT_LIMIT_26, extra_averages=3)
     assert table.extra_sums.shape == (3, TOTAL_WIDTH)
-    draw = next(point for point in public_decision_points() if point.is_draw_decision)
+    draw = next(point for point in public_decision_points(POT_LIMIT_26) if point.is_draw_decision)
     assert table[key_at(draw, 0)].extra_sums.shape == (3, 4)
-    assert table[key_at(public_decision_points()[0], 0)].extra_sums.shape == (3, 2)
+    assert table[key_at(public_decision_points(POT_LIMIT_26)[0], 0)].extra_sums.shape == (3, 2)
 
 def test_values_and_items_walk_the_rows_in_order_without_a_lookup_each():
-    table = PackedTable.listed(keys_at(public_decision_points()[0], 40))
+    table = PackedTable.listed(keys_at(public_decision_points(POT_LIMIT_26)[0], 40))
     for row, ((key, ledger), value) in enumerate(zip(table.items(), table.values(), strict=True)):
         assert table.row_of(key) == row
         assert np.shares_memory(ledger.cumulative_regret, table[key].cumulative_regret)
         assert np.shares_memory(value.strategy_sum, table[key].strategy_sum)
 
 def test_a_table_over_borrowed_buffers_writes_into_them_and_keeps_the_index():
-    template = PackedTable.listed(keys_at(public_decision_points()[0], 40), extra_averages=1)
+    template = PackedTable.listed(keys_at(public_decision_points(POT_LIMIT_26)[0], 40), extra_averages=1)
     buffers = {
         name: np.zeros_like(getattr(template, name))
         for name in ("cumulative_regret", "strategy_sum", "extra_sums", "stamp")
     }
     borrowed = template.over(**buffers)
-    key = keys_at(public_decision_points()[0], 40)[7]
+    key = keys_at(public_decision_points(POT_LIMIT_26)[0], 40)[7]
     borrowed[key].cumulative_regret[:] = [1.0, -1.0]
     borrowed[key].stamp[0] = 3
     start = int(template.widths()[:7].sum())
@@ -302,7 +307,7 @@ def test_a_table_over_borrowed_buffers_writes_into_them_and_keeps_the_index():
     ids=["shape", "dtype"],
 )
 def test_a_borrowed_buffer_of_the_wrong_shape_or_dtype_is_refused(name, wrong):
-    template = PackedTable.listed(keys_at(public_decision_points()[0], 40))
+    template = PackedTable.listed(keys_at(public_decision_points(POT_LIMIT_26)[0], 40))
     buffers = {
         n: np.zeros_like(getattr(template, n))
         for n in ("cumulative_regret", "strategy_sum", "extra_sums", "stamp")
@@ -315,7 +320,7 @@ def test_a_borrowed_buffer_of_the_wrong_shape_or_dtype_is_refused(name, wrong):
 # ---------------------------------------------------------------------------
 
 def test_a_listed_table_holds_exactly_its_keys_in_the_order_given():
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     keys = [key_at(points[7], 3), key_at(points[0], 0), key_at(points[140], 9)]
     table = PackedTable.listed(keys)
     assert list(table) == keys
@@ -324,12 +329,12 @@ def test_a_listed_table_holds_exactly_its_keys_in_the_order_given():
     assert len(table.cumulative_regret) == sum(table.widths())
 
 def test_a_listed_table_refuses_a_key_handed_in_twice():
-    key = key_at(public_decision_points()[0], 0)
+    key = key_at(public_decision_points(POT_LIMIT_26)[0], 0)
     with pytest.raises(ValueError, match="twice"):
         PackedTable.listed([key, key])
 
 def test_a_listed_table_raises_on_a_key_it_was_not_given():
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     table = PackedTable.listed(keys_at(points[0], 10))
     with pytest.raises(KeyError):
         table[key_at(points[1], 0)]
@@ -338,7 +343,7 @@ def test_a_negative_or_fractional_number_of_extra_averages_is_refused():
     # Caught by name here rather than left to NumPy, whose "negative dimensions
     # are not allowed" points at an array shape and not at the argument.
     with pytest.raises(ValueError, match="extra_averages"):
-        PackedTable.whole_game(extra_averages=-1)
+        PackedTable.whole_game(POT_LIMIT_26, extra_averages=-1)
     with pytest.raises(ValueError, match="extra_averages"):
         PackedTable.listed([], extra_averages=1.5)
 
@@ -355,8 +360,8 @@ def test_a_fixed_seed_run_banks_identical_numbers_on_the_packed_and_object_table
     # Sixty iterations from one seed on the whole packed table and on a dict
     # that grows a `RegretMatcher` per key: every ledger the walk touched holds
     # the same bits on both, and the packed table touched nothing else.
-    packed = train(new_solve(11, table=PackedTable.whole_game()), 60).table
-    objects = train(new_solve(11, table=ObjectTable()), 60).table
+    packed = train(new_solve(11, table=PackedTable.whole_game(POT_LIMIT_26), deal=Dealer(POT_LIMIT_26)), 60).table
+    objects = train(new_solve(11, table=ObjectTable(), deal=Dealer(POT_LIMIT_26)), 60).table
     assert len(objects) > 100
     for key, ledger in objects.items():
         assert np.array_equal(packed[key].cumulative_regret, ledger.cumulative_regret)
@@ -369,8 +374,8 @@ def test_a_fixed_seed_run_banks_identical_numbers_on_the_packed_and_object_table
 def test_a_listed_slice_of_the_visited_keys_banks_the_same_numbers_too():
     # The listed index under the walk: record which keys sixty iterations
     # reach, allocate exactly those, and rerun the seed.
-    objects = train(new_solve(11, table=ObjectTable()), 60).table
-    sliced = train(new_solve(11, table=PackedTable.listed(list(objects))), 60).table
+    objects = train(new_solve(11, table=ObjectTable(), deal=Dealer(POT_LIMIT_26)), 60).table
+    sliced = train(new_solve(11, table=PackedTable.listed(list(objects)), deal=Dealer(POT_LIMIT_26)), 60).table
     assert list(sliced) == list(objects)
     for key, ledger in objects.items():
         assert np.array_equal(sliced[key].cumulative_regret, ledger.cumulative_regret)
@@ -380,15 +385,15 @@ def test_a_checkpoint_round_trips_through_a_listed_packed_table(tmp_path):
     # `save_solve` writes a packed table's arrays as they stand and
     # `load_solve` pours them straight back. Thirty iterations, a save, a load
     # into a fresh slice, thirty more: equal to sixty straight, bit for bit.
-    keys = list(train(new_solve(11, table=ObjectTable()), 60).table)
-    solve = train(new_solve(11, table=PackedTable.listed(keys)), 30)
+    keys = list(train(new_solve(11, table=ObjectTable(), deal=Dealer(POT_LIMIT_26)), 60).table)
+    solve = train(new_solve(11, table=PackedTable.listed(keys), deal=Dealer(POT_LIMIT_26)), 30)
     path = tmp_path / "solve.npz"
     save_solve(solve, path)
-    loaded = load_solve(path, table=PackedTable.listed(keys))
+    loaded = load_solve(path, table=PackedTable.listed(keys), deal=Dealer(POT_LIMIT_26))
     assert loaded.iteration == 30
     assert np.array_equal(loaded.table.cumulative_regret, solve.table.cumulative_regret)
     assert np.array_equal(loaded.table.strategy_sum, solve.table.strategy_sum)
-    straight = train(new_solve(11, table=PackedTable.listed(keys)), 60).table
+    straight = train(new_solve(11, table=PackedTable.listed(keys), deal=Dealer(POT_LIMIT_26)), 60).table
     resumed = train(loaded, 30).table
     assert np.array_equal(resumed.cumulative_regret, straight.cumulative_regret)
     assert np.array_equal(resumed.strategy_sum, straight.strategy_sum)
@@ -397,13 +402,14 @@ def test_a_packed_table_with_the_wrong_number_of_columns_is_refused():
     # `mccfr` asks the store's one `extra_sums` array rather than every window,
     # which is right because every window's rows ARE the store's rows. A
     # table a column short or a column over is refused before training.
-    keys = keys_at(public_decision_points()[0], 5)
+    keys = keys_at(public_decision_points(POT_LIMIT_26)[0], 5)
     for carried in (1, 3):
         with pytest.raises(ValueError, match="extra averaging row"):
             new_solve(
                 0,
                 table=PackedTable.listed(keys, extra_averages=carried),
                 averages=("uniform", "quadratic"),
+                deal=Dealer(POT_LIMIT_26),
             )
 
 def test_a_rule_run_checkpoints_straight_from_the_packed_arrays(tmp_path):
@@ -412,9 +418,9 @@ def test_a_rule_run_checkpoints_straight_from_the_packed_arrays(tmp_path):
     # both extra columns, on a dict of ledgers and on a packed table over the
     # same keys, writes the same checkpoint array for array; the packed one
     # resumes to equal an uninterrupted run in all four slots.
-    run = {"rule": "dcfr", "averages": ("uniform", "quadratic")}
+    run = {"deal": Dealer(POT_LIMIT_26), "rule": "dcfr", "averages": ("uniform", "quadratic")}
     # The columns never change the play, so a run without them meets the keys.
-    keys = list(train(new_solve(11, table=ObjectTable(), rule="dcfr"), 60).table)
+    keys = list(train(new_solve(11, table=ObjectTable(), rule="dcfr", deal=Dealer(POT_LIMIT_26)), 60).table)
 
     def packed() -> PackedTable:
         return PackedTable.listed(keys, extra_averages=2)
@@ -441,8 +447,8 @@ def test_a_rule_run_checkpoints_straight_from_the_packed_arrays(tmp_path):
 )
 def test_every_key_of_the_game_locates_to_its_enumeration_row():
     # The non-circular check: the arithmetic index against the one walk.
-    table = PackedTable.whole_game()
-    for row, key in enumerate(all_infosets()):
+    table = PackedTable.whole_game(POT_LIMIT_26)
+    for row, key in enumerate(all_infosets(POT_LIMIT_26)):
         assert table.row_of(key) == row
     assert row == TOTAL_LEDGERS - 1
 
@@ -451,9 +457,9 @@ def test_every_key_of_the_game_locates_to_its_enumeration_row():
     reason="allocates the 5 GB object table beside the packed one; set MINIDRAWMAHA_FULL_TABLE=1",
 )
 def test_a_full_object_table_and_the_packed_table_agree_after_a_seeded_run():
-    objects = {key: RegretMatcher(len(key.legal_actions())) for key in all_infosets()}
-    train(new_solve(7, table=objects, deal=random_deal), 200)
-    packed = train(new_solve(7, table=PackedTable.whole_game(), deal=random_deal), 200).table
+    objects = {key: RegretMatcher(len(key.legal_actions())) for key in all_infosets(POT_LIMIT_26)}
+    train(new_solve(7, table=objects, deal=Dealer(POT_LIMIT_26)), 200)
+    packed = train(new_solve(7, table=PackedTable.whole_game(POT_LIMIT_26), deal=Dealer(POT_LIMIT_26)), 200).table
     assert np.array_equal(
         packed.cumulative_regret,
         np.concatenate([ledger.cumulative_regret for ledger in objects.values()]),

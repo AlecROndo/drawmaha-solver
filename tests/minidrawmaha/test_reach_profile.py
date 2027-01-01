@@ -17,6 +17,7 @@ from test_exploitability import LEDUC, PROFILE_IDS, PROFILE_VALUES  # noqa: E402
 
 from drawmaha_solver.minidrawmaha.answer.analysis import REACH_FLOORS, STAGES, reach_profile, stage_of  # noqa: E402
 from drawmaha_solver.minidrawmaha.exploitability import exploitability  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 
 @pytest.mark.parametrize("profile", PROFILE_VALUES, ids=PROFILE_IDS)
@@ -44,7 +45,7 @@ def test_the_bins_are_the_reach_floors_in_descending_order():
 def test_mini_drawmahas_decisions_fall_into_the_three_stages():
     from drawmaha_solver.minidrawmaha.exploitability import minidrawmaha_game
 
-    game = minidrawmaha_game()
+    game = minidrawmaha_game(POT_LIMIT_26)
     stages = {stage_of(node) for node in game.decisions}
     assert stages == set(STAGES)
     for node in game.decisions:

@@ -132,6 +132,7 @@ if TYPE_CHECKING:
     from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_decision_points
 from drawmaha_solver.minidrawmaha.rules.hands import inner_score, outer_score
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import spot_of_row
 
 # The fifth word of every draw's stream: "TARG" in ASCII. A walk's stream has
@@ -225,7 +226,7 @@ def _layout() -> tuple[np.ndarray, np.ndarray]:
     point's keys in its shape's sorted `private_keys` order — the packed
     table's own arithmetic, restated from the enumerator.
     """
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     sizes = [len(private_keys(board_cards=p.board_cards, discards=p.discards)) for p in points]
     offset = np.concatenate([[0], np.cumsum(sizes)]).astype(np.int64)
     player = np.array([p.player for p in points], dtype=np.int64)
@@ -254,7 +255,7 @@ def _round_two() -> np.ndarray:
     """True at every row with both board cards out (round 2), read-only."""
     offset, _ = _layout()
     out = np.zeros(n_rows(), dtype=bool)
-    for p, point in enumerate(public_decision_points()):
+    for p, point in enumerate(public_decision_points(POT_LIMIT_26)):
         if point.board_cards == 2:
             out[offset[p] : offset[p + 1]] = True
     out.setflags(write=False)
@@ -286,7 +287,7 @@ def groups(granularity: Granularity, seat: int) -> np.ndarray:
     if seat not in SEATS:
         raise ValueError(f"seat must be one of {SEATS}, got {seat!r}")
     offset, player = _layout()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     out = np.full(n_rows(), -1, dtype=np.int64)
     for p in np.flatnonzero(player == seat).tolist():
         span = slice(offset[p], offset[p + 1])

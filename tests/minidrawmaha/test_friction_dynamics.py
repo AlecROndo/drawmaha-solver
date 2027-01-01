@@ -28,6 +28,7 @@ import numpy as np
 import pytest
 
 from drawmaha_solver.minidrawmaha.rules.enumeration import all_infosets
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.friction import (
     packed_average_strategy,
     packed_current_strategy,
@@ -45,7 +46,7 @@ def load_script():
     return module
 
 def small_table(seed: int = 0) -> PackedTable:
-    keys = [key for _, key in zip(range(40), all_infosets())]
+    keys = [key for _, key in zip(range(40), all_infosets(POT_LIMIT_26))]
     table = PackedTable.listed(keys)
     rng = np.random.default_rng(seed)
     table.cumulative_regret[:] = rng.normal(size=table.cumulative_regret.size)
@@ -112,7 +113,7 @@ def test_the_sweep_holds_half_and_double_resets_paired_seeds_and_unique_names():
 
 def run_main(script, monkeypatch, tmp_path, *extra):
     monkeypatch.setattr(script, "exploitability", lambda strategy, game: 1.0)
-    monkeypatch.setattr(script, "minidrawmaha_game", lambda: None)
+    monkeypatch.setattr(script, "minidrawmaha_game", lambda settings: None)
     monkeypatch.setattr("sys.argv", ["friction_experiment.py", "--rule", "cfr+", "--marks", "400",
                                      "--reset-hands", "200", "--log-hands", "200",
                                      "--out", str(tmp_path / "a.jsonl"),
@@ -143,7 +144,7 @@ def test_a_negative_mu_or_a_save_past_the_last_mark_is_refused(monkeypatch, tmp_
 def run_arm(script, monkeypatch, out: Path, *args):
     """One stubbed-grade run of the script with `args`, its records under `out`."""
     monkeypatch.setattr(script, "exploitability", lambda strategy, game: 1.0)
-    monkeypatch.setattr(script, "minidrawmaha_game", lambda: None)
+    monkeypatch.setattr(script, "minidrawmaha_game", lambda settings: None)
     monkeypatch.setattr("sys.argv", ["friction_experiment.py", "--rule", "cfr+",
                                      "--reset-hands", "200", "--log-hands", "200",
                                      "--out", str(out / "a.jsonl"),

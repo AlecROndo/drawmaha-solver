@@ -32,6 +32,7 @@ import pytest
 from drawmaha_solver.minidrawmaha.rules.cards import SUIT_RELABELLINGS, parse_cards, relabel
 from drawmaha_solver.minidrawmaha.rules.enumeration import PublicPoint, private_keys, public_decision_points
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet, canonical_picture
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import (
     EXACT,
     BoostTargets,
@@ -53,6 +54,7 @@ def key_on(point: PublicPoint, private) -> InfoSet:
     return InfoSet(
         player=point.player, hole=hole, discarded=discarded, board=board,
         draws=point.draws, betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 def shape_of(point: PublicPoint):
@@ -60,7 +62,7 @@ def shape_of(point: PublicPoint):
 
 def positive_table(seed: int) -> PackedTable:
     """The whole game with regrets in (0.05, 1.05): every action has positive probability, so nothing below a row prunes."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = 0.05 + np.random.default_rng(seed).random(table.cumulative_regret.size)
     return table
 
@@ -73,7 +75,7 @@ def canonical_key(private):
 
 def first_point(**want) -> int:
     """The index of the first public point whose fields match `want`."""
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     return next(p for p, point in enumerate(points) if all(getattr(point, k) == v for k, v in want.items()))
 
 def spot_at(point: int, pattern: tuple) -> Spot:
@@ -110,12 +112,12 @@ def test_board_pattern_is_the_ranks_and_whether_two_cards_are_suited():
 
 def test_spots_partition_the_table_and_each_lies_on_its_relabelled_boards():
     exact = BoostTargets.build()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     all_spots = spots()
     of_row = spot_of_row()
     # One card out: five ranks a point; two out: 45 ordered patterns a point.
     assert len(all_spots) == sum(5 if point.board_cards == 1 else 45 for point in points) == 5_185
-    assert of_row.shape == (len(PackedTable.whole_game()),) and (of_row >= 0).all()
+    assert of_row.shape == (len(PackedTable.whole_game(POT_LIMIT_26)),) and (of_row >= 0).all()
     covered = np.concatenate([s.rows for s in all_spots])
     assert np.array_equal(np.sort(covered), np.arange(of_row.size))
     for spot in all_spots[::97]:
@@ -159,7 +161,7 @@ def test_an_exact_spot_target_equals_the_exact_per_row_target_in_the_full_game(w
     assert (want_arrival > 0).all()
     np.testing.assert_allclose(arrival, want_arrival, rtol=1e-9, atol=0)
     np.testing.assert_allclose(regret, want_regret, rtol=1e-9, atol=1e-12)
-    assert not regret[:, len(public_decision_points()[spot.point].actions):].any()
+    assert not regret[:, len(public_decision_points(POT_LIMIT_26)[spot.point].actions):].any()
 
 def test_an_exact_spot_target_folds_every_physical_entry_in_a_restricted_game():
     # SMALL's seat-0 keys stand for two physical entries that face different
@@ -169,7 +171,7 @@ def test_an_exact_spot_target_folds_every_physical_entry_in_a_restricted_game():
     exact = BoostTargets.build(holes=SMALL)
     table = positive_table(4)
     sigma = exact.sigma(table)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     checked = 0
     for seat, board in ((0, "4c"), (1, "4c"), (0, "6d"), (1, "3h")):
         hero = SMALL[seat][0]
@@ -209,7 +211,7 @@ def test_a_sampled_spot_target_is_unbiased_at_every_row_pooled_over_a_round_two_
     _, want, _ = exact.spot_targets(sigma, seat=0, spot=spot.index, sampling=EXACT)
     n = 120
     draws = np.stack([exact.spot_targets(sigma, seat=0, spot=spot.index, sampling=Sampling(), seed=0, t=s)[1] for s in range(n)])
-    width = len(public_decision_points()[spot.point].actions)
+    width = len(public_decision_points(POT_LIMIT_26)[spot.point].actions)
     spread = draws[:, :, :width].std(axis=0, ddof=1)
     live = spread > 1e-9
     assert live.mean() > 0.9, "the sampled sources barely moved the spot's rows"
@@ -224,7 +226,7 @@ def test_a_sampled_spot_target_is_unbiased_at_a_draw_spot_where_the_board_card_i
     exact = BoostTargets.build(holes=SMALL)
     table = positive_table(4)
     sigma = exact.sigma(table)
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     draw = next(p for p, point in enumerate(points) if point.player == 1 and point.is_draw_decision and point.draws[0].count == 0)
     key = key_on(points[draw], canonical_key((SMALL[1][0], (), parse_cards("4c"))))
     spot = spots()[int(spot_of_row()[table.row_of(key)])]

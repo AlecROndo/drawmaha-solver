@@ -102,6 +102,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     canonical_picture,
 )
 from drawmaha_solver.minidrawmaha.rules.hands import InnerCategory, inner_score
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import read_lockstep
 from drawmaha_solver.minidrawmaha.solver.regret_rules import (
     PRIMARY_AVERAGE,
@@ -371,14 +372,17 @@ def grade(strategies: Mapping) -> Grade:
     """Both best responses, their mean, and P0's value in self-play, in chips/hand.
 
     `strategies` is any profile the exact grader takes: a `Mapping` from
-    `InfoSet` to its probability row. This is the two-minute call.
+    `InfoSet` to its probability row. This is the two-minute call. Graded
+    as the 26-chip game, which is the game every strategy this module reads
+    was solved at.
     """
-    br = [best_response_value(strategies, responder=seat) for seat in (0, 1)]
+    game = minidrawmaha_game(POT_LIMIT_26)
+    br = [best_response_value(strategies, responder=seat, game=game) for seat in (0, 1)]
     return {
         "br0": br[0],
         "br1": br[1],
         "exploitability": (br[0] + br[1]) / 2,
-        "value_p0": expected_value(strategies)[0],
+        "value_p0": expected_value(strategies, game=game)[0],
     }
 
 # ---------------------------------------------------------------------------
@@ -430,6 +434,7 @@ def _row(
     key = InfoSet(
         player=spot.player, hole=hole, discarded=discarded, board=board,
         draws=spot.draws, betting=spot.betting,
+        settings=POT_LIMIT_26,
     )
     return np.asarray(strategies[key], dtype=np.float64)
 
@@ -722,7 +727,7 @@ def reach_profile(strategy: Mapping, *, game=None) -> dict:
     two further walks: the gains must sum to it exactly, and a reader of the
     file can see that they do.
     """
-    game = game or minidrawmaha_game()
+    game = game or minidrawmaha_game(POT_LIMIT_26)
     bins = [
         {"floor": floor, "ceiling": None if i == 0 else REACH_FLOORS[i - 1],
          "infosets": 0, "exploitability": 0.0, "frequency": 0.0,
@@ -892,7 +897,7 @@ def gains_by_row(strategy: Mapping, *, game=None) -> tuple[np.ndarray, np.ndarra
     to the trainer's `targeting.target_set`; the leak-by-line figure sums them
     by the same groups.
     """
-    game = game or minidrawmaha_game()
+    game = game or minidrawmaha_game(POT_LIMIT_26)
     gain, frequency = np.zeros(n_rows()), np.zeros(n_rows())
     for seat in (0, 1):
         g, f = scatter_by_row(gains_by_infoset(strategy, responder=seat, game=game), game, seat=seat)
@@ -912,7 +917,7 @@ def scatter_by_row(per_node: Mapping[int, tuple[np.ndarray, np.ndarray]], game, 
     offsets = row_offsets()
     point_of = {
         (point.board_cards, point.draws, point.betting): p
-        for p, point in enumerate(public_decision_points())
+        for p, point in enumerate(public_decision_points(POT_LIMIT_26))
     }
     gain, frequency = np.zeros(n_rows()), np.zeros(n_rows())
     for node in game.decisions:
@@ -980,7 +985,7 @@ def line_profile(gain: np.ndarray, frequency: np.ndarray) -> dict:
     offsets = row_offsets()
     lines = []
     classes_total = 0
-    for p, point in enumerate(public_decision_points()):
+    for p, point in enumerate(public_decision_points(POT_LIMIT_26)):
         span = slice(offsets[p], offsets[p + 1])
         classes = int(np.unique(groups("line_class", point.player)[span]).size)
         classes_total += classes

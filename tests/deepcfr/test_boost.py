@@ -26,6 +26,7 @@ from drawmaha_solver.minidrawmaha.rules.cards import parse_cards
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
 from drawmaha_solver.minidrawmaha.rules.game import MiniState
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet, canonical_picture
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import EXACT, HOLES, BoostTargets, Sampling, spot_of_row, spots
 
 @pytest.fixture(autouse=True)
@@ -209,7 +210,7 @@ def test_the_module_imports_no_grader():
 
 def round_two_rows(seat: int, count: int = 3) -> np.ndarray:
     """The first `count` rows of `seat`'s first round-2 point: real rows of the right seat, cheap to boost."""
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     offsets = row_offsets()
     p = next(i for i, point in enumerate(points) if point.player == seat and point.board_cards == 2)
     return np.arange(offsets[p], offsets[p] + count)
@@ -317,7 +318,7 @@ class SpotFake:
         raise AssertionError("the pcs phase computes spots, never rows one at a time")
 
 def test_the_pcs_phase_draws_spots_and_offers_every_row_of_each_after_the_natural_rows():
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     seat0 = [s for s in spots() if points[s.point].player == 0 and points[s.point].board_cards == 2][:3]
     pool = np.sort(np.concatenate([s.rows for s in seat0]))
     weight = np.ones(pool.size)
@@ -361,7 +362,7 @@ _ALLOWED: list[tuple[tuple, tuple]] = []
 
 def restricted_deal(rng: np.random.Generator) -> MiniState:
     """Uniform over `_ALLOWED` (seat-0 hole, seat-1 hole) pairs; module-level so the collector may pickle it."""
-    return MiniState(holes=_ALLOWED[int(rng.integers(len(_ALLOWED)))])
+    return MiniState(holes=_ALLOWED[int(rng.integers(len(_ALLOWED)))], settings=POT_LIMIT_26)
 
 def allowed_pairs(seat0, seat1) -> list[tuple[tuple, tuple]]:
     return [(tuple(sorted(a)), tuple(sorted(b))) for a in seat0 for b in seat1 if not set(a) & set(b)]
@@ -479,9 +480,9 @@ def test_the_pcs_boost_leaves_expected_banked_regret_and_weight_unchanged_at_eve
     with Collector(seed=99, workers=0, deal=restricted_deal) as pilot:
         sigma = exact.sigma(pilot.table)
         widths_of = pilot.table.widths()
-        points = public_decision_points()
+        points = public_decision_points(POT_LIMIT_26)
         hole, _, board = canonical_picture(tuple(sorted(WIDE[0][0])), (), parse_cards("4c"))
-        key = InfoSet(player=0, hole=hole, discarded=(), board=board, draws=points[0].draws, betting=points[0].betting)
+        key = InfoSet(player=0, hole=hole, discarded=(), board=board, draws=points[0].draws, betting=points[0].betting, settings=POT_LIMIT_26)
         row_of_key = pilot.table.row_of(key)
     spot = spots()[int(spot_of_row()[row_of_key])]
     rows, arrival = exact.spot_arrivals(sigma, seat=0, spot=spot.index)

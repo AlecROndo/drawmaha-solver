@@ -11,6 +11,8 @@ import signal
 import numpy as np
 import pytest
 
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import load_lockstep, new_lockstep, read_lockstep, train_lockstep
 from drawmaha_solver.minidrawmaha.solver.lockstep_run import RESUME, kept_name, run_to
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
@@ -28,12 +30,12 @@ class GrowingTable(dict):
 @pytest.fixture(scope="module")
 def keys():
     grown = GrowingTable()
-    train_lockstep(new_lockstep(0, workers=2, table=grown, rule="dcfr", averages=BOTH), 30)
+    train_lockstep(new_lockstep(0, workers=2, table=grown, rule="dcfr", averages=BOTH, deal=Dealer(POT_LIMIT_26)), 30)
     return list(grown)
 
 def straight(keys, iterations):
     solve = new_lockstep(
-        0, workers=2, table=PackedTable.listed(keys, extra_averages=2), rule="dcfr", averages=BOTH
+        0, workers=2, table=PackedTable.listed(keys, extra_averages=2), rule="dcfr", averages=BOTH, deal=Dealer(POT_LIMIT_26)
     )
     return train_lockstep(solve, iterations).table
 
@@ -42,7 +44,7 @@ def same(first, second) -> bool:
 
 def run(out, keys, target, **kw):
     return run_to(
-        out, rule="dcfr", target=target, workers=2, keys=keys, grid=(10, 20), log=lambda _: None, **kw
+        out, rule="dcfr", target=target, workers=2, keys=keys, grid=(10, 20), log=lambda _: None, **kw, settings=POT_LIMIT_26
     )
 
 def test_a_run_keeps_its_grid_and_ends_at_its_target(tmp_path, keys):
@@ -59,6 +61,7 @@ def test_a_run_keeps_its_grid_and_ends_at_its_target(tmp_path, keys):
         workers=2,
         rule="dcfr",
         averages=BOTH,
+        deal=Dealer(POT_LIMIT_26),
     )
     assert same(kept.table, straight(keys, 20))
     lines = [json.loads(line) for line in (tmp_path / "progress.jsonl").read_text().splitlines()]
@@ -83,6 +86,7 @@ def test_sigterm_finishes_the_iteration_saves_and_resumes_exactly(tmp_path, keys
     solve = run_to(
         tmp_path, rule="dcfr", target=30, workers=2, keys=keys, grid=(10, 20),
         save_every_s=0.0, log=log,
+        settings=POT_LIMIT_26,
     )
     stopped_at = solve.iteration
     assert 0 < stopped_at < 30

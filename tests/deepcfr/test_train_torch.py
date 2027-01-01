@@ -41,6 +41,7 @@ from drawmaha_solver.deepcfr.train import (  # noqa: E402
     step,
 )
 from drawmaha_solver.minidrawmaha.exploitability import exploitability  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable  # noqa: E402
 from drawmaha_solver.minidrawmaha.answer.strategy import uniform_strategy  # noqa: E402
 
@@ -53,7 +54,7 @@ def same_weights(first, second) -> bool:
     return a.keys() == b.keys() and all(torch.equal(a[k], b[k]) for k in a)
 
 def written_by(nets, learner: NetLearner) -> np.ndarray:
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     learner.write(table, nets)
     return table.cumulative_regret
 
@@ -84,7 +85,7 @@ def test_saved_nets_load_back_and_reproduce_the_write(tmp_path):
     loaded = [load_net(tmp_path / NETS / net_name(seat, 2)) for seat in (0, 1)]
     for seat in (0, 1):
         assert same_weights(loaded[seat], run.nets[seat])
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     materialise(table, loaded)
     np.testing.assert_array_equal(table.cumulative_regret, written_by(run.nets, learner))
     assert table.cumulative_regret.any()
@@ -175,7 +176,7 @@ def test_pot_scaled_regrets_write_the_same_strategy_through_the_slot_rule_and_th
     from drawmaha_solver.regret_matching import RegretMatcher
 
     rng = np.random.default_rng(3)
-    rows = rng.integers(0, layout().row_offset[-1], size=210)
+    rows = rng.integers(0, layout(POT_LIMIT_26).row_offset[-1], size=210)
     raw = rng.normal(scale=10.0, size=(210, 4)).astype(np.float32)
     raw[::7] = -np.abs(raw[::7])
     scaled = pot_scaled(rows, raw, power=0.5)
@@ -203,7 +204,7 @@ def test_gate_five_the_exact_average_beats_the_current_iterate_and_uniform(tmp_p
     run = run_deep(tmp_path, config, target=20, learner=learner, observers=(exact,), log=print)
     trained_s = time.monotonic() - started
     assert exact.last == [20, 20]
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     learner.write(table, run.nets)
     grades, seconds = {}, {}
     strategies = {

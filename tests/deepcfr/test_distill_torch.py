@@ -43,6 +43,7 @@ from drawmaha_solver.minidrawmaha.rules.features import (  # noqa: E402
     legal_gather,
 )
 from drawmaha_solver.minidrawmaha.rules.game import InfoSet  # noqa: E402
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable  # noqa: E402
 from drawmaha_solver.minidrawmaha.answer.strategy import (  # noqa: E402
     FrozenStrategy,
@@ -61,19 +62,20 @@ def key_on(point: PublicPoint, private) -> InfoSet:
     return InfoSet(
         player=point.player, hole=hole, discarded=thrown, board=board,
         draws=point.draws, betting=point.betting,
+        settings=POT_LIMIT_26,
     )
 
 def some_keys() -> list[InfoSet]:
     """Two keys on every public point: the first and the middle private key."""
     keys = []
-    for point in public_decision_points():
+    for point in public_decision_points(POT_LIMIT_26):
         shape = private_keys(board_cards=point.board_cards, discards=point.discards)
         keys += [key_on(point, shape[0]), key_on(point, shape[len(shape) // 2])]
     return keys
 
 def random_strategy(seed: int) -> FrozenStrategy:
     """Positive random sums at every column, normalised: no row uniform by accident."""
-    widths = PackedTable.whole_game().widths()
+    widths = PackedTable.whole_game(POT_LIMIT_26).widths()
     sums = np.random.default_rng(seed).uniform(0.05, 1.0, int(widths.sum()))
     info = StrategyInfo(rule="test", column="linear", iteration=1, seed=seed, workers=1)
     return FrozenStrategy(average_rows(sums, widths), widths, info)
@@ -89,8 +91,8 @@ def test_masked_cross_entropy_is_minimised_at_the_teacher():
     # anything and get no gradient.
     teacher = random_strategy(11)
     targets = torch.from_numpy(teacher_targets(teacher)[:6])
-    point, _ = layout().locate_rows(np.arange(6))
-    gather = torch.from_numpy(legal_gather()[point].astype(np.int64))
+    point, _ = layout(POT_LIMIT_26).locate_rows(np.arange(6))
+    gather = torch.from_numpy(legal_gather(POT_LIMIT_26)[point].astype(np.int64))
     legal = gather != NO_ACTION
     outputs = torch.full((6, 7), 5.0, requires_grad=True)
     with torch.no_grad():
@@ -109,7 +111,7 @@ def slice_weights(rows: int, picked: np.ndarray) -> np.ndarray:
 def test_a_tiny_fit_memorises_a_slice():
     teacher = random_strategy(13)
     targets = teacher_targets(teacher)
-    built = layout()
+    built = layout(POT_LIMIT_26)
     # 64 rows spread over the game, every width among them.
     picked = np.linspace(0, built.row_offset[-1] - 1, 64).astype(np.int64)
     widths = np.repeat(built.width, np.diff(built.row_offset))
@@ -133,7 +135,7 @@ def test_a_tiny_fit_memorises_a_slice():
 def test_a_fraction_arm_reports_the_unseen_error():
     teacher = random_strategy(13)
     targets = teacher_targets(teacher)
-    built = layout()
+    built = layout(POT_LIMIT_26)
     picked = np.linspace(0, built.row_offset[-1] - 1, 64).astype(np.int64)
     weights = slice_weights(int(built.row_offset[-1]), picked)
     config = DistillConfig(width=32, depth=2, steps=200, batch=64, device="cpu", eval_every=100, train_fraction=0.5)

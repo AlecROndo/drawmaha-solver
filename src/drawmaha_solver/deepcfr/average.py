@@ -138,6 +138,7 @@ from drawmaha_solver.minidrawmaha.rules.game import (
     canonical_picture,
     draw_order,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import SEATS
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 from drawmaha_solver.minidrawmaha.answer.strategy import (
@@ -171,7 +172,7 @@ class Pred:
 @cache
 def predecessors() -> tuple[Pred | None, ...]:
     """One entry per public point in walk order; None at a seat's first own action."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     points = built.points
     by_signature = {
         (point.board_cards, point.draws, point.betting): index
@@ -319,7 +320,7 @@ def reach_of_strategy(sigma: np.ndarray, *, seat: int) -> np.ndarray:
     """
     if seat not in SEATS:
         raise ValueError(f"seat must be one of {SEATS}, got {seat!r}")
-    built = layout()
+    built = layout(POT_LIMIT_26)
     sigma = np.asarray(sigma, dtype=np.float64)
     if sigma.shape != (int(built.column_offset[-1]),):
         raise ValueError(
@@ -346,12 +347,12 @@ def reach_of_strategy(sigma: np.ndarray, *, seat: int) -> np.ndarray:
 
 def _widths() -> np.ndarray:
     """Every row's width in the whole game's order, from the layout alone (no table built)."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     return np.repeat(built.width, np.diff(built.row_offset))
 
 def _require_whole_game(table: PackedTable) -> Layout:
     """The layout, once `table` is the whole game in the whole game's order (materialise's check, restated)."""
-    built = layout()
+    built = layout(POT_LIMIT_26)
     if (
         len(table) != built.row_offset[-1]
         or table.cumulative_regret.size != built.column_offset[-1]
@@ -400,7 +401,7 @@ class ExactAverage:
     name = "exact"
 
     def __init__(self) -> None:
-        built = layout()
+        built = layout(POT_LIMIT_26)
         self.sums = np.zeros(int(built.column_offset[-1]))
         self.last = [0, 0]
 

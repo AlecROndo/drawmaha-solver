@@ -52,6 +52,7 @@ import numpy as np
 
 from drawmaha_solver.deepcfr.net import Net, predict_by_point
 from drawmaha_solver.minidrawmaha.rules.features import layout
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 # ---------------------------------------------------------------------------
@@ -94,7 +95,7 @@ def materialise(table: PackedTable, nets: Sequence[Net | None]) -> None:
     """
     if len(nets) != 2:
         raise ValueError(f"materialise takes two nets, one per seat, got {len(nets)}")
-    built = layout()
+    built = layout(POT_LIMIT_26)
     if (
         len(table) != built.row_offset[-1]
         or table.cumulative_regret.size != built.column_offset[-1]

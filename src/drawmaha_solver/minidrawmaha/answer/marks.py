@@ -55,6 +55,7 @@ from drawmaha_solver.deepcfr.train import (
 from drawmaha_solver.minidrawmaha.answer import analysis
 from drawmaha_solver.minidrawmaha.answer.analysis import DEEP_COLUMNS, Grade
 from drawmaha_solver.minidrawmaha.answer.strategy import FrozenStrategy, save_strategy
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
 # The graded strategies, beside `marks/` in a run's directory.
@@ -158,7 +159,7 @@ def _pi(run, learner, *, t: int, seed: int) -> FrozenStrategy:
 
 def _current(run, learner, *, t: int, seed: int) -> FrozenStrategy:
     """The current iterate over the table the mark's models write."""
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     learner.write(table, tuple(run.nets))
     return current_iterate(table, iteration=t, seed=seed)
 

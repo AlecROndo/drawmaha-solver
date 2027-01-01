@@ -25,8 +25,9 @@ from drawmaha_solver.deepcfr import targeting
 from drawmaha_solver.deepcfr.reservoir import TARGET_WIDTH, Reservoir
 from drawmaha_solver.deepcfr.targeting import TargetSet, TargetSpec, choose, groups, noise, target_stream
 from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_decision_points
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
-POINTS = public_decision_points()
+POINTS = public_decision_points(POT_LIMIT_26)
 SIZES = [len(private_keys(board_cards=p.board_cards, discards=p.discards)) for p in POINTS]
 OFFSET = np.concatenate([[0], np.cumsum(SIZES)])
 N_ROWS = int(OFFSET[-1])
@@ -91,7 +92,7 @@ def test_the_layout_is_the_tables():
     from drawmaha_solver.minidrawmaha.rules.game import InfoSet
 
     assert targeting.n_rows() == N_ROWS == 6_220_050
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     assert len(table) == N_ROWS
     # Each point's first and last key sit where `row_offsets` says, by the table's own index.
     offsets = targeting.row_offsets()
@@ -100,7 +101,7 @@ def test_the_layout_is_the_tables():
         for position in (0, len(keys) - 1):
             hole, thrown, board = keys[position]
             key = InfoSet(
-                player=point.player, hole=hole, discarded=thrown, board=board, draws=point.draws, betting=point.betting
+                player=point.player, hole=hole, discarded=thrown, board=board, draws=point.draws, betting=point.betting, settings=POT_LIMIT_26
             )
             assert table.row_of(key) == offsets[p] + position
 

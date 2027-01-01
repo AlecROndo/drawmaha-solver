@@ -48,7 +48,6 @@ from pathlib import Path
 
 import numpy as np
 
-from drawmaha_solver.minidrawmaha.rules.game import random_deal
 from drawmaha_solver.minidrawmaha.solver.baseline import Baseline, new_baseline
 from drawmaha_solver.minidrawmaha.solver.friction import Friction
 from drawmaha_solver.minidrawmaha.solver.mccfr import (
@@ -62,6 +61,10 @@ from drawmaha_solver.minidrawmaha.solver.mccfr import (
     _validate_columns,
     _validate_shape,
     _widths,
+    require_one_game,
+    require_same_game,
+    settings_entry,
+    table_for,
     traverse,
 )
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable, Slot
@@ -92,12 +95,15 @@ class LockstepSolve:
     No random state: the streams are a function of (seed, t, seat, worker).
     Mutable on purpose, as `mccfr.Solve` is: training advances `iteration` in
     place, and `parallel.py` swaps `table` for one over shared memory.
+
+    `deal` is the game and has no default: a mini-drawmaha run is dealt by
+    `game.Dealer(settings)` over that game's table.
     """
 
     table: Table
     seed: int
     workers: int
-    deal: RootSampler = random_deal
+    deal: RootSampler
     iteration: int = 0
     rule: RegretRule = RegretRule.VANILLA
     averages: tuple[Average, ...] = ()
@@ -113,25 +119,25 @@ def new_lockstep(
     seed: int,
     *,
     workers: int,
+    deal: RootSampler,
     table: Table | None = None,
-    deal: RootSampler = random_deal,
     rule: RegretRule | str = RegretRule.VANILLA,
     averages: Sequence[Average | str] = (),
     baseline: str | None = None,
 ) -> LockstepSolve:
-    """A fresh lockstep run at iteration 0. `table=None` is the whole packed game.
+    """A fresh lockstep run at iteration 0, its hands dealt by `deal`.
 
-    A table the caller hands in must already carry one `extra_sums` row per
-    averaging column; it is trained in place. `baseline` names a VR-MCCFR
-    scheme (`baseline.SCHEMES`) to build a zero store under, or None.
+    `deal` is required, as in `mccfr.new_solve`: no game is chosen by
+    default. `table=None` is the whole packed table of the dealer's game. A
+    table the caller hands in must already carry one `extra_sums` row per
+    averaging column and be of the dealer's game; it is trained in place.
+    `baseline` names a VR-MCCFR scheme (`baseline.SCHEMES`) to build a zero
+    store under, or None.
     """
     _validate_run(seed, workers)
     rule = RegretRule(rule)
     averages = validate_averages(averages)
-    if table is None:
-        table = PackedTable.whole_game(extra_averages=len(averages))
-    else:
-        _require_extra_rows(table, averages)
+    table = table_for(deal, table, averages)
     return LockstepSolve(
         table=table,
         seed=int(seed),
@@ -411,8 +417,9 @@ def save_lockstep(solve: LockstepSolve, path: Path) -> None:
 
     The arrays are `mccfr.save_solve`'s, so the grader reads either; there is
     no RNG state (the streams are counter-based) and `workers` is recorded,
-    because W hands per iteration is part of what the run is. Raises on an
-    empty table, which has nothing to restore.
+    because W hands per iteration is part of what the run is, and so is the
+    table's game (`settings`: ante, stack and sizes), which a resume refuses to change.
+    Raises on an empty table, which has nothing to restore.
     """
     if not solve.table:
         raise ValueError("the table is empty; there is nothing to checkpoint")
@@ -440,6 +447,7 @@ def save_lockstep(solve: LockstepSolve, path: Path) -> None:
             workers=np.int64(solve.workers),
             rule=np.str_(RegretRule(solve.rule).value),
             averages=np.array([Average(a).value for a in solve.averages], dtype=np.str_),
+            **settings_entry(solve.table),
         )
         file.flush()
         os.fsync(file.fileno())
@@ -452,12 +460,13 @@ def load_lockstep(
     workers: int,
     rule: RegretRule | str,
     averages: Sequence[Average | str],
-    deal: RootSampler = random_deal,
+    deal: RootSampler,
 ) -> LockstepSolve:
     """Pour a lockstep checkpoint into `table` and return the run, ready to continue.
 
-    Refuses a serial checkpoint, another worker count, rule or column set, and
-    a table the widths do not fit — all before writing anything.
+    Refuses a serial checkpoint, another worker count, rule, column set or
+    game, and a table the widths do not fit — all before writing anything.
+    A file from before settings existed is the 26-chip game.
     """
     rule = RegretRule(rule)
     averages = validate_averages(averages)
@@ -469,6 +478,8 @@ def load_lockstep(
                 f"the checkpoint ran {saved_workers} workers, and this run asks for {workers}"
             )
         _require_same_run(_saved_run(saved), (rule, averages))
+        require_one_game(table, deal)
+        require_same_game(saved, table)
         widths = saved["widths"]
         _validate_shape(widths, table)
         _require_extra_rows(table, averages)

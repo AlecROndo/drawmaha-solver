@@ -42,6 +42,8 @@ from pathlib import Path
 
 import modal
 
+from drawmaha_solver.minidrawmaha.rules.game import Dealer
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.lockstep import new_lockstep, save_lockstep
 from drawmaha_solver.minidrawmaha.solver.lockstep_run import run_to
 from drawmaha_solver.minidrawmaha.solver.parallel import ParallelLockstep
@@ -131,6 +133,7 @@ def train_rule(rule: str, target: int = TARGET, seed: int = 0) -> int:
         seed=seed,
         deadline_s=DEADLINE_S,
         commit=commit,
+        settings=POT_LIMIT_26,
     )
     (out / "owner.json").unlink(missing_ok=True)
     volume.commit()
@@ -234,7 +237,7 @@ def smoke(rule: str = "dcfr", iterations: int = 20_000) -> None:
 @app.function(**TRAINER, timeout=3600)
 def benchmark(rule: str, iterations: int) -> dict:
     """Train a throwaway run (not on the Volume) and report its speed and save time."""
-    solve = new_lockstep(0, workers=WORKERS, rule=rule, averages=("uniform", "quadratic"))
+    solve = new_lockstep(0, workers=WORKERS, rule=rule, averages=("uniform", "quadratic"), deal=Dealer(POT_LIMIT_26))
     with ParallelLockstep(solve) as run:
         run.train(WARMUP_ITERATIONS)
         started = time.perf_counter()

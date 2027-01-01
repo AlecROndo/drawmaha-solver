@@ -79,6 +79,7 @@ from drawmaha_solver.minidrawmaha.answer.strategy import (
     load_strategy,
     sha256_of,
 )
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 
 # The strategy the committed pack deals against, by its name in `RELEASES`.
 PACK_RELEASE = "deep-pot-exact"
@@ -143,7 +144,7 @@ def deal_from_deck(deck: tuple[Card, ...]) -> MiniState:
     """The state after the private deal and board card 1, off `deck`'s top seven."""
     if sorted(deck) != sorted(DECK):
         raise ValueError("a deck order is a permutation of the fifteen cards")
-    root = MiniState(holes=(tuple(sorted(deck[0:3])), tuple(sorted(deck[3:6]))))
+    root = MiniState(holes=(tuple(sorted(deck[0:3])), tuple(sorted(deck[3:6]))), settings=POT_LIMIT_26)
     return root.apply_chance((deck[6],))
 
 def export_deal(deck: tuple[Card, ...], strategies: Mapping) -> Deal:

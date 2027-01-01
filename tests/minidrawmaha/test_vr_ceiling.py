@@ -19,6 +19,7 @@ import pytest
 from drawmaha_solver.deepcfr.targeting import row_offsets
 from drawmaha_solver.minidrawmaha.rules.cards import parse_cards
 from drawmaha_solver.minidrawmaha.rules.enumeration import public_decision_points
+from drawmaha_solver.minidrawmaha.rules.settings import POT_LIMIT_26
 from drawmaha_solver.minidrawmaha.solver.boost_target import HOLES, BoostTargets, Sampling
 from drawmaha_solver.minidrawmaha.solver.packed_table import PackedTable
 
@@ -35,7 +36,7 @@ def ceiling():
     return module
 
 def uniform_sigma(exact: BoostTargets):
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = 0.0
     return exact.sigma(table)
 
@@ -85,7 +86,7 @@ def test_variance_of_play_outs_is_summed_over_the_columns(ceiling):
 
 def test_stage_of_rows_names_each_points_stage(ceiling):
     offsets = row_offsets()
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     stage = ceiling.stage_of_rows(offsets[:-1])
     for p, point in enumerate(points):
         expected = "round 2" if point.board_cards == 2 else "draw" if point.is_draw_decision else "round 1"
@@ -110,13 +111,13 @@ def test_summary_weights_the_removable_share_by_each_stages_leak(ceiling):
     assert out["share_removable_leak_weighted"] == pytest.approx((0.2 * 0.75 + 0.4 * 0.1) / 0.6)
 
 def test_visited_rows_are_the_traversers_rows_of_plain_walks(ceiling):
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     rows = ceiling.visited_rows(table, seed=3, walks=5, seat=0)
     offsets = row_offsets()
     assert rows.ndim == 1 and rows.size >= 5
     # Every walk visits seat 0's opening decision, whose rows are public point 0's.
     assert ((rows >= offsets[0]) & (rows < offsets[1])).sum() >= 5
-    points = public_decision_points()
+    points = public_decision_points(POT_LIMIT_26)
     seats = np.array([p.player for p in points])
     at = np.searchsorted(offsets, rows, side="right") - 1
     assert (seats[at] == 0).all()
@@ -130,9 +131,9 @@ def test_rewalking_one_deal_reads_the_spread_below_the_row_and_a_zero_baseline_i
     from drawmaha_solver.minidrawmaha.rules.cards import DECK
     from drawmaha_solver.minidrawmaha.solver.baseline import new_baseline
 
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     table.cumulative_regret[:] = np.random.default_rng(4).standard_normal(table.cumulative_regret.size)
-    root = MiniState(holes=(DECK[0:3], DECK[3:6]))
+    root = MiniState(holes=(DECK[0:3], DECK[3:6]), settings=POT_LIMIT_26)
     plain_rows, plain = ceiling.rewalk_spread(table, root, seat=0, seed=9, rewalks=8, baseline=None)
     assert plain_rows.ndim == 1 and plain_rows.size == plain.size and plain_rows.size >= 1
     assert (plain >= 0).all()
@@ -148,7 +149,7 @@ def test_rewalking_one_deal_reads_the_spread_below_the_row_and_a_zero_baseline_i
 def test_warming_a_baseline_moves_it_without_banking_a_regret(ceiling):
     from drawmaha_solver.minidrawmaha.solver.baseline import new_baseline
 
-    table = PackedTable.whole_game()
+    table = PackedTable.whole_game(POT_LIMIT_26)
     before = table.cumulative_regret.copy()
     baseline = new_baseline("row", table)
     ceiling.warm_baseline(table, baseline, seed=1, walks=6)

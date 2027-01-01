@@ -1,6 +1,6 @@
 """Drive one lockstep run to its target without losing what it has trained.
 
-    run_to(out, rule="dcfr", target=10_000_000, workers=10)
+    run_to(out, settings=POT_LIMIT_26, rule="dcfr", target=10_000_000, workers=10)
 
 Everything lives in `out/`:
 
@@ -28,7 +28,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from drawmaha_solver.minidrawmaha.rules.game import InfoSet
+from drawmaha_solver.minidrawmaha.rules.game import Dealer, InfoSet
+from drawmaha_solver.minidrawmaha.rules.settings import GameSettings
 from drawmaha_solver.minidrawmaha.solver.lockstep import (
     LockstepSolve,
     load_lockstep,
@@ -63,6 +64,7 @@ def kept_name(iteration: int) -> str:
 def run_to(
     out: Path,
     *,
+    settings: GameSettings,
     rule: RegretRule | str,
     target: int,
     workers: int,
@@ -78,6 +80,8 @@ def run_to(
     """Train `out`'s run up to `target` iterations, or until `deadline_s` or a signal.
 
     Returns the solve as it stands; `solve.iteration == target` means done.
+    `settings` is the game to solve, required: it lays out the table, deals
+    the hands, and is what a resume must find recorded in `out`.
     `keys` allocates a listed slice instead of the whole game (tests). The
     deadline counts from once the run is open, worker startup included.
     Raises whatever the workers raise, without saving: the last commit stands.
@@ -95,7 +99,9 @@ def run_to(
     averages = validate_averages(averages)
 
     # Step 1: open the run
-    solve = _open(out, rule=rule, averages=averages, workers=workers, seed=seed, keys=keys)
+    solve = _open(
+        out, settings=settings, rule=rule, averages=averages, workers=workers, seed=seed, keys=keys
+    )
 
     # Step 2: nothing to do
     if solve.iteration >= target:
@@ -125,6 +131,7 @@ def run_to(
 def _open(
     out: Path,
     *,
+    settings: GameSettings,
     rule: RegretRule,
     averages: tuple[Average, ...],
     workers: int,
@@ -132,11 +139,12 @@ def _open(
     keys: Sequence[InfoSet] | None,
 ) -> LockstepSolve:
     """The run in `out`: resumed from its `resume.npz`, or new at iteration 0."""
-    table = packed_table_for(keys, extra_averages=len(averages))
+    table = packed_table_for(keys, settings, extra_averages=len(averages))
+    run = {"table": table, "deal": Dealer(settings), "workers": workers, "rule": rule, "averages": averages}
     resume = out / RESUME
     if not resume.exists():
-        return new_lockstep(seed, workers=workers, table=table, rule=rule, averages=averages)
-    solve = load_lockstep(resume, table=table, workers=workers, rule=rule, averages=averages)
+        return new_lockstep(seed, **run)
+    solve = load_lockstep(resume, **run)
     # A resume continues the saved run's streams; a different seed would be
     # dropped silently, so refuse it as `load_lockstep` refuses a different W.
     if solve.seed != seed:
