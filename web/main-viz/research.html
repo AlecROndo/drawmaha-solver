@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>@view-transition { navigation: auto; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Experiments on solving mini-drawmaha with CFR and Deep CFR: method, result, charts and references for each.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Research · drawmaha</title>
+<link rel="preload" href="/src/fonts/Onest-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/DMMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/DMMono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/NotoSansMath-symbols.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/tokens.css">
+<link rel="stylesheet" href="/src/motion/micro.css">
+<link rel="stylesheet" href="/src/chrome.css">
+<link rel="stylesheet" href="/src/research.css">
+<script type="module" src="/drift.js" vite-ignore></script>
+</head>
+<body>
+<div id="page">
+  <header class="top">
+    <div class="wrap">
+      <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+      <span class="signed"><small>made by</small> Alec Ondo</span>
+      <span class="drift" aria-hidden="true"></span>
+      <nav class="nav" aria-label="Site">
+        <a class="navbtn" href="/research" aria-current="page">Research</a>
+        <a class="navbtn" href="/solver">Solver</a>
+        <a class="navbtn" href="/play">Play</a>
+        <a class="navbtn" href="/benchmarks">Benchmarks</a>
+        <a class="navbtn" href="/rules">Rules</a>
+        <a class="navbtn" href="/wiki">Wiki</a>
+        <i class="navrule" aria-hidden="true"></i>
+      </nav>
+    </div>
+  </header>
+  <aside class="rail" id="rail"></aside>
+  <main>
+    <div class="head">
+      <div class="head-words">
+        <h1>Research</h1>
+        <p id="lede"></p>
+        <div class="filters">
+          <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+          <input class="field m-press" id="words" type="text" autocomplete="off" spellcheck="false" placeholder="Filter by word" aria-label="Filter by word">
+          <p class="count" id="count" role="status"></p>
+        </div>
+      </div>
+      <div class="map" id="map"></div>
+    </div>
+    <details class="contents" id="contents"><summary class="m-press">Contents</summary></details>
+    <div class="wall" id="wall"></div>
+    <section class="terms" aria-labelledby="terms-title">
+      <h2 id="terms-title">Words used in the experiments</h2>
+      <dl id="terms"></dl>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot-cols">
+        <div class="foot-about">
+          <p>A research project by Alec Ondo. A heads-up pot-limit Drawmaha solver, built one solved game at a time, each graded against a known answer. Python, NumPy and torch; training on Modal; the site on Vercel. The code, the graders and the data behind every figure are public.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="/explorer">Range explorer</a></li>
+            <li><a href="/play">Play the solver</a></li>
+            <li><a href="/rules">Rules of Drawmaha</a></li>
+            <li><a href="/releases">Releases</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Research</h4>
+          <ul>
+            <li><a href="/mini-drawmaha">Mini-drawmaha, solved</a></li>
+            <li><a href="/learn">Learn</a></li>
+            <li><a href="/benchmarks">Benchmarks</a></li>
+            <li><a href="https://github.com/AlecROndo/drawmaha-solver/blob/main/paper/drawmaha-ml-survey.pdf">ML survey (PDF)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="/wiki">Wiki</a></li>
+            <li><a href="https://github.com/AlecROndo/drawmaha-solver">GitHub</a></li>
+            <li><a href="https://github.com/AlecROndo/drawmaha-solver/tree/main/figures">Figure data</a></li>
+            <li><a href="https://github.com/AlecROndo/drawmaha-solver/releases">Strategy packs</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-line">
+        <span>© 2026 Alec Ondo · Built in public</span>
+        <a href="https://github.com/AlecROndo/drawmaha-solver">github.com/AlecROndo/drawmaha-solver</a>
+      </div>
+    </div>
+  </footer>
+</div>
+<div class="scrim m-scrim" id="scrim"></div>
+<section class="sheet m-sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title" inert>
+  <div class="sheet-scroll" id="sheet-scroll"><div class="sheet-body" id="sheet-body"></div></div>
+  <div class="sheet-bar">
+    <button class="btn2 m-press" id="prev" type="button"></button>
+    <button class="btn2 m-press" id="next" type="button"></button>
+    <button class="btn m-press" id="close" type="button">Close</button>
+  </div>
+</section>
+<p class="say" id="say" aria-live="polite"></p>
+<script type="module" src="/src/research.ts"></script>
+</body>
+</html>

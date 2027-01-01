@@ -6,7 +6,12 @@ export default defineConfig({
   plugins: [react()],
   // Served at /rung1 on the project's Vercel deployment (see /vercel.json).
   base: '/rung1/',
+  // The page's shared parts live in ../rung0-viz/src/bench. Those files import
+  // `react`; `dedupe` takes it from this app's own node_modules, so the build
+  // never needs the sibling installed and never bundles two Reacts.
+  resolve: { dedupe: ['react', 'react-dom'] },
   server: {
+    fs: { allow: ['..'] },
     // The exploit tab runs REAL CFR rather than replaying a committed solve —
     // its input is a strategy you type, so there is no finite set of solves to
     // ship. `uv run kuhn-exploit-server` answers it; proxying keeps the page on

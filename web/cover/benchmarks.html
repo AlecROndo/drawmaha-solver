@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Written by scripts/site/make_static_pages.py from README.md, figures/rung3/, figures/rung4/ and web/rung{1,2}-viz/src/data/solve.json.
+<!-- Written by scripts/site/make_static_pages.py from README.md, figures/rung3/, figures/rung4/ and web/rung{1,2,3}-viz/src/data/.
      Do not edit by hand: change the generator and run `uv run python scripts/site/make_static_pages.py`. -->
 <html lang="en">
 <head>
@@ -7,196 +7,206 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Benchmarks · Drawmaha Solver</title>
 <meta name="description" content="Rock-paper-scissors, Kuhn poker, Leduc poker and mini-drawmaha, each solved and graded by exploitability against a known answer.">
-<meta name="theme-color" content="#f7f5f0">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
 <style>
 /* Page layout only; the chrome, the tokens and the type come from /theme.css. */
 main { padding-bottom: 0; }
-.num { font-variant-numeric: tabular-nums; }
-.muted { color: var(--ink-3); }
-.more { color: var(--ink); font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--rule-2); transition: color 0.15s, border-color 0.15s; }
-.more:hover { color: var(--accent); border-color: var(--accent); }
-.prose a, .fig-cap a, td a.in, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-tint); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
-.prose a:hover, .fig-cap a:hover, td a.in:hover, .note a:hover { text-decoration-color: var(--accent); }
-code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: 3px; color: var(--ink); }
-.band { margin-top: 112px; }
-.split-aside h2 { margin-top: 0; }
-.split-aside p.more-row { margin-top: 20px; }
-/* charts: ink, the accent for the finding, muted ink; a dash for a fourth series */
-.ch-grid { stroke: var(--rule); stroke-width: 1; }
-.ch-base { stroke: var(--rule-2); stroke-width: 1; }
-.ch-ax { fill: var(--ink-3); font-size: 11px; }
-.ch-row { fill: var(--ink); font-size: 13px; }
-.ch-val { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
-.ch-line { fill: none; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
-.ch-line.ch-heavy { stroke-width: 2.5; }
-.ch-pt { stroke: var(--paper); stroke-width: 1.5; }
-.ch-lbl { font-size: 12px; font-weight: 600; }
-.ch-end { fill: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
-.ch-guide { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 4; }
-.t-acc { stroke: var(--accent); } .t-ink { stroke: var(--ink); } .t-mut { stroke: var(--ink-3); }
-.f-acc { fill: var(--accent); } .f-ink { fill: var(--ink); } .f-mut { fill: var(--ink-3); } .f-chk { fill: var(--act-check); } .f-rule { fill: var(--rule-2); }
-/* a grade in a table: the number in the serif, what it is in beneath */
-.grade b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.1; color: var(--ink); }
-.grade span { display: block; margin-top: 5px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
-table.hair tr.dim .grade b { color: var(--ink-3); }
-table.hair td.k a { text-decoration: none; }
-table.hair td.k a:hover { color: var(--accent); }
+.prose a, .fig-cap a, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+.prose a:hover, .fig-cap a:hover, .note a:hover { text-decoration-color: var(--accent); }
+code { font-family: var(--mono); font-size: max(12px, 0.86em); background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
 /* cards */
-.cards { display: flex; gap: 8px; align-items: center; }
-.pc { --w: 46px; } /* the theme's .cardface, the bleed pip, at the page's size */
-.pc.out { opacity: 0.4; }
-/* a mix bar: check / fold in blue, bet in the accent */
-.mix { display: flex; height: 8px; gap: 2px; }
-.mix i { display: block; height: 100%; }
-.mix .c { background: var(--act-check); }
-.mix .b { background: var(--accent); }
-.key { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
-.key::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
-.key.c { color: var(--act-check); } .key.b { color: var(--accent); }
-.key span { color: var(--ink-2); }
-@media (max-width: 1024px) {
-  .band { margin-top: 72px; }
+.pc { --w: 46px; } /* the theme's .cardface at the page's size */
+
+:root { --edge: max(var(--gutter), calc((100vw - 1760px) / 2)); --faint: #8a94a3; }
+main.wrap { max-width: none; padding: 48px var(--edge) 0; }
+footer .wrap { max-width: none; padding: 0 var(--edge); }
+h1 { font-size: 56px; line-height: 1.06; letter-spacing: -0.045em; }
+h1 span { color: var(--faint); }
+h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; text-wrap: pretty; }
+.eyebrow { margin-bottom: 16px; }
+.sec { padding-top: 96px; }
+.body { max-width: 640px; margin: 16px 0 0; color: var(--ink-2); }
+.arrow { display: inline-block; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 3px; transition: color 0.15s, border-color 0.15s; }
+.arrow.on::after { content: ' →'; }
+.arrow:hover { color: var(--accent); border-color: var(--accent); }
+.c-label { font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.c-label b { color: var(--ink); font-weight: 500; }
+.mono { font: 400 12px/1.5 var(--mono); color: var(--ink-3); margin: 0; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a moving figure (web/cover/*-figure.js): held back until its module has laid it out, so the plain list under it does not flash */
+.js [data-figure]:not([data-live]) { visibility: hidden; }
+/* the chart language */
+.chart { min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 400 12px/1 var(--mono); }
+.chart .c-phone { display: none; }
+.c-title { margin: 0 0 14px; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+.c-title b { font-weight: 400; color: var(--ink); }
+.c-axis { fill: none; stroke: var(--rule-2); }
+.c-grid { stroke: var(--rule); }
+.c-tick { fill: var(--ink-3); }
+.c-line { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.c-trace { fill: none; stroke: var(--rule-2); stroke-linejoin: round; }
+.c-pt { fill: var(--paper); stroke: var(--c); }
+.c-dot, .c-bar { fill: var(--c); }
+.c-end { fill: var(--c); }
+.c-end tspan { fill: var(--ink); font-weight: 500; }
+.c-guide { fill: none; stroke: var(--ink); stroke-dasharray: 3 4; }
+.c-at { stroke: var(--ink-3); visibility: hidden; }
+.r-subject { --c: var(--series-1); }
+.r-second { --c: var(--series-2); }
+.r-control { --c: var(--series-3); }
+.r-third { --c: var(--series-4); }
+.c-line.r-control { stroke-dasharray: 5 4; }
+.c-line.r-third { stroke-dasharray: 1.5 3.5; }
+/* a chart draws once as it comes into view; only the script hides it, so with none, or on paper, it is whole */
+.c-draw { clip-path: inset(-8px); transition: clip-path 700ms var(--ease-out); }
+.c-draw.is-waiting { clip-path: inset(-8px 100% -8px -8px); }
+@media print { .c-draw.is-waiting { clip-path: none; } }
+@media (prefers-reduced-motion: reduce) { .c-draw { transition: none; } }
+@media (max-width: 768px) {
+  main.wrap { padding-top: 32px; }
+  h1 { font-size: 36px; }
+  h2 { font-size: 26px; }
+  .sec { padding-top: 64px; }
+  .chart .c-desk { display: none; }
+  .chart .c-phone { display: block; }
 }
 
-.results-top { margin-top: 40px; }
-table.results th:nth-child(1) { width: 20%; } table.results th:nth-child(2) { width: 20%; } table.results th:nth-child(4) { width: 28%; }
-.bench { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 64px; margin-top: 88px; }
-.bench-main { min-width: 0; }
-.b { margin-bottom: 96px; scroll-margin-top: 24px; }
-.b:last-child { margin-bottom: 0; }
-.b h2 { margin: 0 0 12px; max-width: 30ch; }
-.b .sub { margin: 0 0 28px; max-width: 640px; color: var(--ink-2); }
-.two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-.two > figure.fig { border-top: 1px solid var(--ink); }
-.kv { border-top: 1px solid var(--ink); }
-.kv > div { padding: 16px 0; border-bottom: 1px solid var(--rule); }
-.kv b { display: block; font-family: var(--serif); font-weight: 400; font-size: 32px; line-height: 1; color: var(--ink); }
-.kv span { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-3); }
-.kv p, .go { margin: 18px 0 0; }
-.b figure.fig { border-top-color: var(--ink); }
+/* the rail is the research page's: names only, in groups, fixed beside the text */
+.rail { display: none; }
+@media (min-width: 1100px) {
+  main.wrap, footer .wrap { padding-left: calc(var(--edge) + 212px + 32px); }
+  .rail { display: grid; align-content: start; gap: 18px; position: fixed; z-index: 3; left: var(--edge); top: var(--nav-h); bottom: 0; width: 212px; max-height: none; padding: 48px 0 24px; }
+}
+.rail .rail-area { margin-bottom: 7px; padding: 0 0 8px 16px; border-bottom: 1px solid var(--rule-2); box-shadow: 0 4px 0 0 var(--paper), 0 5px 0 0 var(--rule); font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; }
+.rail [data-here] > .rail-area { color: var(--ink); border-bottom-color: var(--ink); }
+.rail .rail-area[aria-current='true']::before { top: 3px; }
+/* the head: words in 400, the figure in the rest */
+.head { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 48px; align-items: start; }
+.head-fig { display: grid; justify-items: end; gap: 12px; }
+.head-fig > .mono { text-align: right; }
+.scale { max-width: 46ch; margin: 16px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-3); }
+.planes { width: min(652px, 100%); }
+.js .planes:not([data-live]) { aspect-ratio: 652 / 470; }
+.planes ol { margin: 0; padding: 0; list-style: none; }
+.planes:not([data-live]) li { margin-bottom: 20px; }
+.planes li span { display: block; white-space: nowrap; text-align: right; }
+.f-name { font: 600 13px/1.3 var(--sans); letter-spacing: -0.005em; color: var(--ink); }
+.f-text { font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+.f-num { margin-top: 6px; font: 600 24px/1 var(--sans); letter-spacing: -0.03em; color: var(--ink); }
+/* the results */
+#games { margin-top: 48px; }
+.games, .checks { width: 100%; border-collapse: collapse; text-align: left; }
+.games th, .checks th { padding: 0 16px 10px 0; border-bottom: 1px solid var(--ink); font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); }
+.games td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; font-size: 13px; line-height: 1.45; color: var(--ink-2); transition: background 0.15s; }
+.games th:nth-child(2) { width: 21%; }
+.games th:nth-child(3) { width: 23%; }
+.games th:nth-child(4) { width: 30%; padding-right: 0; }
+.games .t { font-weight: 600; font-size: 17px; line-height: 1.25; letter-spacing: -0.015em; color: var(--ink); }
+.games .t a { text-decoration: none; transition: color 0.15s; }
+.games .t a:hover { color: var(--accent); }
+.grade b { display: block; font: 600 24px/1 var(--sans); letter-spacing: -0.03em; color: var(--ink); }
+.grade small { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-3); }
+.games .dim td, .games .dim b { color: var(--ink-3); }
+.games tr[data-lit] td, .checks tr[data-lit] td { background: var(--paper-2); }
+/* a chart at 760 and its margin */
+.figrow { display: grid; grid-template-columns: minmax(0, 760px) minmax(230px, 1fr); gap: 48px; margin-top: 48px; align-items: start; }
+.figrow aside { display: grid; gap: 16px; padding-top: 2px; }
+.figrow aside p { margin: 0; max-width: 40ch; }
+.figrow aside p:not([class]) { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.figrow aside p b { font-weight: 500; color: var(--ink); }
+.readout, .facts { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 6px 24px; font: 400 13px/1.4 var(--mono); color: var(--ink-3); }
+.readout .c-label, .facts .c-label { grid-column: 1 / -1; margin-bottom: 6px !important; }
+.readout > b, .facts > b { font-weight: 500; color: var(--ink); text-align: right; }
+.c-plot { touch-action: pan-y; }
+.c-plot[tabindex] { cursor: crosshair; }
+.c-plot[tabindex]:focus-visible { outline-offset: 8px; }
+.c-plot[data-picked] .c-at { visibility: visible; }
+.under { max-width: 760px; margin-top: 32px; }
+.checks th, .checks td { text-align: right; }
+.checks th:first-child, .checks td:first-child { text-align: left; padding-left: 8px; }
+.checks th:last-child, .checks td:last-child { padding-right: 8px; }
+.checks td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--rule); font: 400 13px/1.4 var(--mono); color: var(--ink); }
+.small { margin: 12px 0 0; max-width: 640px; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+.go { margin: 24px 0 0; }
+@media (max-width: 1360px) {
+  .head { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 32px; }
+  .figrow { gap: 32px; }
+}
 @media (max-width: 1024px) {
-  .bench { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 56px; }
-  .rail { display: none; }
-  .two { grid-template-columns: minmax(0, 1fr); }
+  .head, .figrow { grid-template-columns: minmax(0, 1fr); }
+  .head-fig { justify-items: start; }
+  .head-fig > .mono { text-align: left; }
+  .figrow aside p { max-width: 60ch; }
+}
+/* a phone: each game is a block, its grade under its name */
+@media (max-width: 768px) {
+  .games thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .games, .games tbody { display: block; }
+  .games tr { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .games td { padding: 0; border: 0; }
+  .games .grade { order: 1; }
+  .games td[data-h] { order: 2; }
+  .games td[data-h]::before { content: attr(data-h) ' '; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+  .checks th { letter-spacing: 0; padding-right: 8px; vertical-align: bottom; }
+  .checks td { font-size: 12px; padding-right: 8px; }
 }
 </style>
+<script type="module" src="/drift.js"></script>
 </head>
 <body>
-<header class="top">
+<header class="top" id="bar">
   <div class="wrap">
-    <a class="chip-home" href="/" aria-label="Drawmaha home"><canvas aria-hidden="true"></canvas><span class="word">Drawmaha <small>Solver</small></span></a>
+    <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+    <span class="signed"><small>made by</small> Alec Ondo</span>
+    <span class="drift" aria-hidden="true"></span>
     <nav class="nav" aria-label="Site">
       <a class="navbtn" href="/research">Research</a>
       <a class="navbtn" href="/solver">Solver</a>
-      <a class="navbtn" href="/benchmarks" aria-current="page">Benchmarks</a>
       <a class="navbtn" href="/play">Play</a>
+      <a class="navbtn" href="/benchmarks" aria-current="page">Benchmarks</a>
       <a class="navbtn" href="/rules">Rules</a>
       <a class="navbtn" href="/wiki">Wiki</a>
+      <i class="navrule" aria-hidden="true"></i>
     </nav>
-    <a class="btn primary" href="/solver">Open the solver</a>
   </div>
 </header>
 <main class="wrap">
 
-<header class="page-head">
-  <div class="page-head-copy">
-    <p class="eyebrow">Benchmarks</p>
-    <h1>Four games with known answers.</h1>
-    <p class="lede">Each solver is graded by exploitability: the chips per hand a best response wins against its average strategy. Zero is a Nash equilibrium. Each game was solved and graded before the next was started.</p>
+<nav class="rail" aria-label="On this page"><div class="rail-group" data-here><a class="rail-area" href="#games" aria-current="true">Four games</a><a class="rail-item" href="#rps">Rock-paper-scissors</a><a class="rail-item" href="#kuhn">Kuhn poker</a><a class="rail-item" href="#leduc">Leduc poker</a><a class="rail-item" href="#mini">Mini-drawmaha</a></div><div class="rail-group"><a class="rail-area" href="#deep">With a network</a><a class="rail-item" href="#deep">Deep CFR</a></div><div class="rail-group"><a class="rail-area" href="#full">Next</a><a class="rail-item" href="#full">Full Drawmaha</a></div></nav>
+<div class="head">
+  <div>
+    <h1>Benchmarks</h1>
+    <p class="lede">Four games with known answers. Each solver is graded by exploitability: the chips per hand a perfect opponent would win from it. Lower is better, and at zero, a Nash equilibrium, there is nothing to win.</p>
+    <p class="scale">For scale, a player who acts at random in mini-drawmaha loses 4.84 chips a hand to that opponent. The best solver of that game loses 0.061. The ante is one chip.</p>
   </div>
-</header>
-
-<section class="results-top"><table class="hair results"><thead><tr><th>Game</th><th>Method</th><th>Graded against</th><th>Exploitability</th></tr></thead><tbody><tr><td class="k"><a href="#rps">Rock-paper-scissors</a></td><td>regret matching</td><td>the uniform Nash</td><td class="grade num"><b>0.0009</b><span>chips/round exploitable after 100k rounds</span></td></tr><tr><td class="k"><a href="#kuhn">Kuhn poker</a></td><td>vanilla CFR</td><td>the closed-form equilibrium; all 64 pure strategies</td><td class="grade num"><b>0.00063</b><span>chips/hand; game value −0.05555 against −1/18</span></td></tr><tr><td class="k"><a href="#leduc">Leduc poker</a></td><td>vanilla CFR</td><td>an OpenSpiel solve, frozen as a fixture</td><td class="grade num"><b>0.011</b><span>chips/hand; game value −0.0874 against −0.0856</span></td></tr><tr><td class="k"><a href="#mini">Mini-drawmaha, 6.2M infosets</a></td><td>lockstep MCCFR, four regret rules raced</td><td>the exact best-response walk</td><td class="grade num"><b>0.061</b><span>chips/hand at 20M hands per seat</span></td></tr><tr><td class="k"><a href="#deep">Mini-drawmaha</a></td><td>Deep CFR</td><td>the same exact walk and the tabular answer</td><td class="grade num"><b>0.068</b><span>chips/hand at 10M hands per seat, where LCFR is at 0.126, and still 0.068 at 20M, where LCFR has reached 0.061</span></td></tr><tr class="dim"><td class="k"><a href="#full">Full Drawmaha</a></td><td>Deep CFR at scale</td><td>head-to-head checkpoint matches and a trained exploiter</td><td class="grade num"><b>—</b><span>not started; the range interface is built ahead of it</span></td></tr></tbody></table></section>
-
-<div class="bench">
-  <nav class="rail" aria-label="On this page"><p class="k">On this page</p><ol><li><a href="#rps" aria-current="true">Rock-paper-scissors</a></li><li><a href="#kuhn">Kuhn poker</a></li><li><a href="#leduc">Leduc poker</a></li><li><a href="#mini">Mini-drawmaha</a></li><li><a href="#deep">Deep CFR</a></li><li><a href="#full">Full Drawmaha</a></li></ol></nav>
-  <div class="bench-main">
-
-  <section class="b" id="rps">
-    <p class="eyebrow">Benchmark 1 · Rock-paper-scissors</p>
-    <h2>Rock-paper-scissors</h2>
-    <p class="sub">Two regret matchers play each other. Each keeps a ledger of how much better every throw would have done, and mixes in proportion to the positive part. The current strategy wanders; the average converges.</p>
-    <div class="two">
-      <figure class="fig"><div class="fig-head"><div class="fig-title">After 100k rounds the average throws each a third of the time</div><div class="fig-sub">Self-play average strategy, share of throws; the dashed line is the uniform Nash</div></div><div class="fig-body"><svg viewBox="0 0 420 74" style="max-width:420px" role="img" aria-label="Self-play average strategy of rock-paper-scissors"><text class="ch-row" x="78" y="12.0" text-anchor="end">Rock</text><rect class="f-acc" x="90" y="0" width="167.0" height="16"/><text class="ch-val" x="265.0" y="12.0">0.334</text><text class="ch-row" x="78" y="40.0" text-anchor="end">Paper</text><rect class="f-acc" x="90" y="28" width="166.5" height="16"/><text class="ch-val" x="264.5" y="40.0">0.333</text><text class="ch-row" x="78" y="68.0" text-anchor="end">Scissors</text><rect class="f-acc" x="90" y="56" width="166.5" height="16"/><text class="ch-val" x="264.5" y="68.0">0.333</text><line class="ch-guide" x1="256.7" x2="256.7" y1="-4" y2="76"/></svg></div><figcaption class="fig-cap">Exploitable for 0.0009 chips a round. Against a 50%-rock opponent the same ledger settles on pure paper and earns +0.24 a round, where the best response earns +0.25.</figcaption></figure>
-      <div class="kv">
-        <div><b class="num">0.0009</b><span>chips a round exploitable, after 100k rounds</span></div>
-        <div><b class="num">+0.24</b><span>a round against 50% rock, of the +0.25 a best response earns</span></div>
-        <p><a class="more" href="/rung0">Run it live →</a></p>
-      </div>
+  <div class="head-fig">
+    <script>document.documentElement.classList.add('js')</script>
+    <div class="fig planes" data-figure="four-planes" role="group" aria-label="Four games as four planes of growing size, each with its measured exploitability" data-rows="#grades">
+      <ol data-part="games"><li data-game="rps" data-infosets="1"><span class="f-name">Rock-paper-scissors</span><span class="f-text">one decision</span><span class="f-num">0.0009</span></li><li data-game="kuhn" data-infosets="12"><span class="f-name">Kuhn poker</span><span class="f-text">12 information sets</span><span class="f-num">0.00063</span></li><li data-game="leduc" data-infosets="288"><span class="f-name">Leduc poker</span><span class="f-text">288 information sets</span><span class="f-num">0.011</span></li><li data-game="mini" data-infosets="6220050"><span class="f-name">Mini-drawmaha</span><span class="f-text">6,220,050 information sets</span><span class="f-num">0.061</span></li></ol>
     </div>
-  </section>
-
-  <section class="b" id="kuhn">
-    <p class="eyebrow">Benchmark 2 · Kuhn poker</p>
-    <h2>Kuhn poker: exploitable by 0.00063</h2>
-    <p class="sub">Three cards, one bet, twelve information sets. The equilibrium is a one-parameter family known in closed form, and the game is small enough that all 64 pure strategies are enumerated for the grade. The game value is −1/18 for the first player.</p>
-    <div class="two">
-      <figure class="fig"><div class="fig-head"><div class="fig-title">The average strategy falls; the current one never settles</div><div class="fig-sub">Exploitability by iteration, vanilla CFR, log scales</div></div><div class="fig-body"><svg viewBox="0 0 520 300" style="max-width:520px" role="img" aria-label="Kuhn poker: exploitability of the average and current strategies by iteration"><line class="ch-grid" x1="48" x2="344" y1="235.9" y2="235.9"/><text class="ch-ax" x="40" y="239.9" text-anchor="end">0.001</text><line class="ch-grid" x1="48" x2="344" y1="159.6" y2="159.6"/><text class="ch-ax" x="40" y="163.6" text-anchor="end">0.01</text><line class="ch-grid" x1="48" x2="344" y1="83.3" y2="83.3"/><text class="ch-ax" x="40" y="87.3" text-anchor="end">0.1</text><line class="ch-grid" x1="48" x2="344" y1="30.0" y2="30.0"/><text class="ch-ax" x="40" y="34.0" text-anchor="end">0.5</text><line class="ch-base" x1="48" x2="344" y1="256" y2="256"/><line class="ch-base" x1="48.0" x2="48.0" y1="256" y2="260"/><text class="ch-ax" x="48.0" y="274" text-anchor="middle">1</text><line class="ch-base" x1="107.2" x2="107.2" y1="256" y2="260"/><text class="ch-ax" x="107.2" y="274" text-anchor="middle">10</text><line class="ch-base" x1="166.4" x2="166.4" y1="256" y2="260"/><text class="ch-ax" x="166.4" y="274" text-anchor="middle">100</text><line class="ch-base" x1="225.6" x2="225.6" y1="256" y2="260"/><text class="ch-ax" x="225.6" y="274" text-anchor="middle">1k</text><line class="ch-base" x1="284.8" x2="284.8" y1="256" y2="260"/><text class="ch-ax" x="284.8" y="274" text-anchor="middle">10k</text><line class="ch-base" x1="344.0" x2="344.0" y1="256" y2="260"/><text class="ch-ax" x="344.0" y="274" text-anchor="middle">100k</text><text class="ch-ax" x="344" y="292" text-anchor="end">iterations</text><text class="ch-ax" x="40" y="16">exploitability, chips per hand</text><polyline class="ch-line t-mut" points="48.0,39.5 65.8,53.9 76.2,66.4 83.6,66.4 89.4,66.4 98.0,70.3 101.5,81.6 107.2,54.1 111.9,53.0 117.6,43.4 122.3,54.0 127.5,53.5 132.7,45.8 137.9,72.2 142.8,58.1 148.1,43.4 153.3,53.0 158.3,50.8 163.1,69.7 168.4,51.0 173.3,45.0 178.3,71.2 183.4,48.5 188.4,49.5 193.4,55.0 198.5,55.6 203.5,43.4 208.5,68.9 213.6,47.3 218.5,57.5 223.6,43.4 228.6,50.9 233.6,46.3 238.6,57.4 243.7,51.0 248.7,60.4 253.7,48.5 258.7,48.7 263.7,55.8 268.7,46.8 273.8,47.4 278.8,66.0 283.8,70.8 288.8,70.2 293.8,47.0 298.8,69.5 303.9,62.8 308.9,52.1 313.9,51.9 318.9,64.6 323.9,53.0 328.9,70.1 334.0,53.0 339.0,43.4 344.0,53.4"/><circle class="ch-pt f-mut" cx="344.0" cy="53.4" r="3"/><polyline class="ch-line t-acc ch-heavy" points="48.0,43.4 65.8,41.9 76.2,49.6 83.6,61.1 89.4,69.6 98.0,80.7 101.5,85.4 107.2,86.4 111.9,92.3 117.6,102.7 122.3,104.5 127.5,102.1 132.7,105.3 137.9,106.2 142.8,112.2 148.1,126.0 153.3,127.2 158.3,124.0 163.1,126.7 168.4,136.7 173.3,142.3 178.3,134.7 183.4,155.0 188.4,143.6 193.4,151.7 198.5,147.2 203.5,168.3 208.5,157.1 213.6,166.2 218.5,179.0 223.6,180.6 228.6,177.3 233.6,183.8 238.6,190.7 243.7,180.9 248.7,187.0 253.7,192.7 258.7,207.8 263.7,197.4 268.7,206.5 273.8,209.6 278.8,205.9 283.8,202.5 288.8,207.0 293.8,222.7 298.8,217.1 303.9,222.8 308.9,230.2 313.9,233.5 318.9,232.2 323.9,236.1 328.9,232.6 334.0,242.6 339.0,256.0 344.0,251.1"/><circle class="ch-pt f-acc" cx="344.0" cy="251.1" r="3"/><text class="ch-lbl f-mut" x="354.0" y="57.4">Current strategy<tspan class="ch-end"> 0.246</tspan></text><text class="ch-lbl f-acc" x="354.0" y="255.1">Average strategy<tspan class="ch-end"> 0.00063</tspan></text></svg></div><figcaption class="fig-cap">The current iterate cycles around 0.2 and is worse at 1,000 iterations than at 10. Only the average converges, which is why every strategy on this site is an average.</figcaption></figure>
-      <div>
-        <table class="hair"><thead><tr><th>Iterations</th><th class="r">Average</th><th class="r">Current</th><th class="r">Game value</th></tr></thead><tbody><tr><td class="n num">10</td><td class="r n num">0.09114</td><td class="r num">0.24191</td><td class="r num">−0.03597</td></tr><tr><td class="n num">100</td><td class="r n num">0.02330</td><td class="r num">0.25000</td><td class="r num">−0.05472</td></tr><tr><td class="n num">1,000</td><td class="r n num">0.00650</td><td class="r num">0.27885</td><td class="r num">−0.05518</td></tr><tr><td class="n num">10,000</td><td class="r n num">0.00149</td><td class="r num">0.20359</td><td class="r num">−0.05553</td></tr><tr><td class="n num">100,000</td><td class="r n num">0.00063</td><td class="r num">0.24649</td><td class="r num">−0.05555</td></tr></tbody></table>
-        <p class="note">Exploitability in chips per hand. At 100 iterations the game value is within 0.0009 of −1/18 and looks solved, while the strategy is still 15 times more exploitable than at 10,000.</p>
-        <p class="go"><a class="more" href="/rung1">Run it live →</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="b" id="leduc">
-    <p class="eyebrow">Benchmark 3 · Leduc poker</p>
-    <h2>Leduc poker: exploitable by 0.011</h2>
-    <p class="sub">Six cards, two rounds, one community card, 288 information sets. There is no closed form, so the reference is OpenSpiel's solve of the same game, frozen in the repository as a fixture.</p>
-    <div class="two">
-      <figure class="fig"><div class="fig-head"><div class="fig-title">After 2,000 iterations the average is 86 times less exploitable than the current strategy</div><div class="fig-sub">Exploitability in chips per hand, vanilla CFR, the committed solve</div></div><div class="fig-body"><svg viewBox="0 0 520 46" style="max-width:520px" role="img" aria-label="Leduc poker: exploitability of the current and average strategies"><text class="ch-row" x="118" y="12.0" text-anchor="end">Current strategy</text><rect class="f-mut" x="130" y="0" width="310.0" height="16"/><text class="ch-val" x="448.0" y="12.0">0.972</text><text class="ch-row" x="118" y="40.0" text-anchor="end">Average strategy</text><rect class="f-acc" x="130" y="28" width="3.6" height="16"/><text class="ch-val" x="141.6" y="40.0">0.0113</text></svg></div><figcaption class="fig-cap">Both strategies come from the same run; only the average is the answer.</figcaption></figure>
-      <div>
-        <table class="hair"><thead><tr><th>Measure</th><th class="r">This solver</th><th class="r">OpenSpiel</th></tr></thead><tbody>
-          <tr><td class="k">Exploitability, chips per hand</td><td class="r n num">0.0113</td><td class="r num">—</td></tr>
-          <tr><td class="k">Game value, seat 0</td><td class="r n num">-0.0874</td><td class="r num">-0.0856</td></tr>
-          <tr><td class="k">Information sets</td><td class="r n num">288</td><td class="r num">288</td></tr>
-        </tbody></table>
-        <p class="note">The best response sums over the hidden hands a spot could be, then takes its maximum: a maximum inside the sum would be an opponent who sees face-down cards.</p>
-        <p class="go"><a class="more" href="/rung2">Run it live →</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="b" id="mini">
-    <p class="eyebrow">Benchmark 4 · Mini-drawmaha</p>
-    <h2>Mini-drawmaha: exploitable by 0.061</h2>
-    <p class="sub">6,220,050 information sets, sampled by lockstep MCCFR, four regret rules raced on one seed. The grader is an exact best-response walk; no outside engine plays this game.</p>
-    <figure class="fig"><div class="fig-head"><div class="fig-title">Linear CFR is four times less exploitable than CFR+ and DCFR at 20 million hands per seat</div><div class="fig-sub">Exploitability of the linear average by hands per seat, seed 0, log scales</div></div><div class="fig-body"><svg viewBox="0 0 896 360" style="max-width:896px" role="img" aria-label="Exploitability by hands per seat for four regret rules on mini-drawmaha"><line class="ch-grid" x1="40" x2="786" y1="316.0" y2="316.0"/><text class="ch-ax" x="32" y="320.0" text-anchor="end">0.05</text><line class="ch-grid" x1="40" x2="786" y1="270.8" y2="270.8"/><text class="ch-ax" x="32" y="274.8" text-anchor="end">0.1</text><line class="ch-grid" x1="40" x2="786" y1="225.5" y2="225.5"/><text class="ch-ax" x="32" y="229.5" text-anchor="end">0.2</text><line class="ch-grid" x1="40" x2="786" y1="165.7" y2="165.7"/><text class="ch-ax" x="32" y="169.7" text-anchor="end">0.5</text><line class="ch-grid" x1="40" x2="786" y1="120.5" y2="120.5"/><text class="ch-ax" x="32" y="124.5" text-anchor="end">1</text><line class="ch-grid" x1="40" x2="786" y1="75.2" y2="75.2"/><text class="ch-ax" x="32" y="79.2" text-anchor="end">2</text><line class="ch-grid" x1="40" x2="786" y1="30.0" y2="30.0"/><text class="ch-ax" x="32" y="34.0" text-anchor="end">4</text><line class="ch-base" x1="40" x2="786" y1="316" y2="316"/><line class="ch-base" x1="40.0" x2="40.0" y1="316" y2="320"/><text class="ch-ax" x="40.0" y="334" text-anchor="middle">100k</text><line class="ch-base" x1="137.6" x2="137.6" y1="316" y2="320"/><text class="ch-ax" x="137.6" y="334" text-anchor="middle">200k</text><line class="ch-base" x1="266.6" x2="266.6" y1="316" y2="320"/><text class="ch-ax" x="266.6" y="334" text-anchor="middle">500k</text><line class="ch-base" x1="364.2" x2="364.2" y1="316" y2="320"/><text class="ch-ax" x="364.2" y="334" text-anchor="middle">1M</text><line class="ch-base" x1="461.8" x2="461.8" y1="316" y2="320"/><text class="ch-ax" x="461.8" y="334" text-anchor="middle">2M</text><line class="ch-base" x1="590.8" x2="590.8" y1="316" y2="320"/><text class="ch-ax" x="590.8" y="334" text-anchor="middle">5M</text><line class="ch-base" x1="688.4" x2="688.4" y1="316" y2="320"/><text class="ch-ax" x="688.4" y="334" text-anchor="middle">10M</text><line class="ch-base" x1="786.0" x2="786.0" y1="316" y2="320"/><text class="ch-ax" x="786.0" y="334" text-anchor="middle">20M</text><text class="ch-ax" x="786" y="352" text-anchor="end">hands per seat</text><text class="ch-ax" x="32" y="16">exploitability, chips per hand</text><polyline class="ch-line t-mut" points="40.0,39.8 137.6,46.6 266.6,65.0 364.2,91.5 461.8,121.8 590.8,159.2 688.4,185.4 786.0,211.0" stroke-dasharray="5 4"/><circle class="ch-pt f-mut" cx="40.0" cy="39.8" r="3"/><circle class="ch-pt f-mut" cx="137.6" cy="46.6" r="3"/><circle class="ch-pt f-mut" cx="266.6" cy="65.0" r="3"/><circle class="ch-pt f-mut" cx="364.2" cy="91.5" r="3"/><circle class="ch-pt f-mut" cx="461.8" cy="121.8" r="3"/><circle class="ch-pt f-mut" cx="590.8" cy="159.2" r="3"/><circle class="ch-pt f-mut" cx="688.4" cy="185.4" r="3"/><circle class="ch-pt f-mut" cx="786.0" cy="211.0" r="3"/><polyline class="ch-line t-mut" points="40.0,40.3 137.6,47.1 266.6,65.2 364.2,91.3 461.8,122.0 590.8,159.2 688.4,185.6 786.0,211.4"/><circle class="ch-pt f-mut" cx="40.0" cy="40.3" r="3"/><circle class="ch-pt f-mut" cx="137.6" cy="47.1" r="3"/><circle class="ch-pt f-mut" cx="266.6" cy="65.2" r="3"/><circle class="ch-pt f-mut" cx="364.2" cy="91.3" r="3"/><circle class="ch-pt f-mut" cx="461.8" cy="122.0" r="3"/><circle class="ch-pt f-mut" cx="590.8" cy="159.2" r="3"/><circle class="ch-pt f-mut" cx="688.4" cy="185.6" r="3"/><circle class="ch-pt f-mut" cx="786.0" cy="211.4" r="3"/><polyline class="ch-line t-ink" points="40.0,48.3 137.6,56.7 266.6,78.6 364.2,111.6 461.8,147.1 590.8,196.2 688.4,237.3 786.0,280.5"/><circle class="ch-pt f-ink" cx="40.0" cy="48.3" r="3"/><circle class="ch-pt f-ink" cx="137.6" cy="56.7" r="3"/><circle class="ch-pt f-ink" cx="266.6" cy="78.6" r="3"/><circle class="ch-pt f-ink" cx="364.2" cy="111.6" r="3"/><circle class="ch-pt f-ink" cx="461.8" cy="147.1" r="3"/><circle class="ch-pt f-ink" cx="590.8" cy="196.2" r="3"/><circle class="ch-pt f-ink" cx="688.4" cy="237.3" r="3"/><circle class="ch-pt f-ink" cx="786.0" cy="280.5" r="3"/><polyline class="ch-line t-acc ch-heavy" points="40.0,47.7 137.6,55.7 266.6,79.4 364.2,112.5 461.8,150.7 590.8,207.4 688.4,255.8 786.0,302.7"/><circle class="ch-pt f-acc" cx="40.0" cy="47.7" r="3"/><circle class="ch-pt f-acc" cx="137.6" cy="55.7" r="3"/><circle class="ch-pt f-acc" cx="266.6" cy="79.4" r="3"/><circle class="ch-pt f-acc" cx="364.2" cy="112.5" r="3"/><circle class="ch-pt f-acc" cx="461.8" cy="150.7" r="3"/><circle class="ch-pt f-acc" cx="590.8" cy="207.4" r="3"/><circle class="ch-pt f-acc" cx="688.4" cy="255.8" r="3"/><circle class="ch-pt f-acc" cx="786.0" cy="302.7" r="3"/><text class="ch-lbl f-mut" x="796.0" y="215.0">DCFR<tspan class="ch-end"> 0.250</tspan></text><text class="ch-lbl f-mut" x="796.0" y="230.0">CFR+<tspan class="ch-end"> 0.248</tspan></text><text class="ch-lbl f-ink" x="796.0" y="284.5">Vanilla<tspan class="ch-end"> 0.086</tspan></text><text class="ch-lbl f-acc" x="796.0" y="306.7">LCFR<tspan class="ch-end"> 0.061</tspan></text></svg></div><figcaption class="fig-cap">Vanilla ends at 0.086, CFR+ at 0.248 and DCFR at 0.250; uniform random play is 4.84. The full write-up is <a href="/mini-drawmaha">Mini-drawmaha, solved</a>.</figcaption></figure>
-  </section>
-
-  <section class="b" id="deep">
-    <p class="eyebrow">Benchmark 5 · Deep CFR</p>
-    <h2>Deep CFR: exploitable by 0.068</h2>
-    <p class="sub">The same sampler and the same grader, with the regret table replaced by a 4 × 256 network per seat and its regret targets divided by the pot, run to the table's own endpoint. Graded at equal hands per seat against the table.</p>
-    <figure class="fig"><div class="fig-head"><div class="fig-title">Net vs table at equal hands</div><div class="fig-sub">Exploitability at equal hands per seat, exact average against tabular LCFR, log scales</div></div><div class="fig-body"><svg viewBox="0 0 896 340" style="max-width:896px" role="img" aria-label="Exploitability by hands per seat: Deep CFR&#x27;s exact average against tabular LCFR"><line class="ch-grid" x1="40" x2="713" y1="296.0" y2="296.0"/><text class="ch-ax" x="32" y="300.0" text-anchor="end">0.05</text><line class="ch-grid" x1="40" x2="713" y1="253.9" y2="253.9"/><text class="ch-ax" x="32" y="257.9" text-anchor="end">0.1</text><line class="ch-grid" x1="40" x2="713" y1="211.8" y2="211.8"/><text class="ch-ax" x="32" y="215.8" text-anchor="end">0.2</text><line class="ch-grid" x1="40" x2="713" y1="156.2" y2="156.2"/><text class="ch-ax" x="32" y="160.2" text-anchor="end">0.5</text><line class="ch-grid" x1="40" x2="713" y1="114.2" y2="114.2"/><text class="ch-ax" x="32" y="118.2" text-anchor="end">1</text><line class="ch-grid" x1="40" x2="713" y1="72.1" y2="72.1"/><text class="ch-ax" x="32" y="76.1" text-anchor="end">2</text><line class="ch-grid" x1="40" x2="713" y1="30.0" y2="30.0"/><text class="ch-ax" x="32" y="34.0" text-anchor="end">4</text><line class="ch-base" x1="40" x2="713" y1="296" y2="296"/><line class="ch-base" x1="40.0" x2="40.0" y1="296" y2="300"/><text class="ch-ax" x="40.0" y="314" text-anchor="middle">100k</text><line class="ch-base" x1="128.0" x2="128.0" y1="296" y2="300"/><text class="ch-ax" x="128.0" y="314" text-anchor="middle">200k</text><line class="ch-base" x1="244.4" x2="244.4" y1="296" y2="300"/><text class="ch-ax" x="244.4" y="314" text-anchor="middle">500k</text><line class="ch-base" x1="332.5" x2="332.5" y1="296" y2="300"/><text class="ch-ax" x="332.5" y="314" text-anchor="middle">1M</text><line class="ch-base" x1="420.5" x2="420.5" y1="296" y2="300"/><text class="ch-ax" x="420.5" y="314" text-anchor="middle">2M</text><line class="ch-base" x1="536.9" x2="536.9" y1="296" y2="300"/><text class="ch-ax" x="536.9" y="314" text-anchor="middle">5M</text><line class="ch-base" x1="625.0" x2="625.0" y1="296" y2="300"/><text class="ch-ax" x="625.0" y="314" text-anchor="middle">10M</text><line class="ch-base" x1="713.0" x2="713.0" y1="296" y2="300"/><text class="ch-ax" x="713.0" y="314" text-anchor="middle">20M</text><text class="ch-ax" x="713" y="332" text-anchor="end">hands per seat</text><text class="ch-ax" x="32" y="16">exploitability, chips per hand</text><polyline class="ch-line t-ink" points="40.0,46.5 128.0,53.9 244.4,76.0 332.5,106.7 420.5,142.2 536.9,195.0 625.0,240.0 713.0,283.6"/><circle class="ch-pt f-ink" cx="40.0" cy="46.5" r="3"/><circle class="ch-pt f-ink" cx="128.0" cy="53.9" r="3"/><circle class="ch-pt f-ink" cx="244.4" cy="76.0" r="3"/><circle class="ch-pt f-ink" cx="332.5" cy="106.7" r="3"/><circle class="ch-pt f-ink" cx="420.5" cy="142.2" r="3"/><circle class="ch-pt f-ink" cx="536.9" cy="195.0" r="3"/><circle class="ch-pt f-ink" cx="625.0" cy="240.0" r="3"/><circle class="ch-pt f-ink" cx="713.0" cy="283.6" r="3"/><polyline class="ch-line t-acc ch-heavy" points="332.5,245.8 420.5,264.4 536.9,274.8 625.0,277.4 713.0,276.9"/><circle class="ch-pt f-acc" cx="332.5" cy="245.8" r="3"/><circle class="ch-pt f-acc" cx="420.5" cy="264.4" r="3"/><circle class="ch-pt f-acc" cx="536.9" cy="274.8" r="3"/><circle class="ch-pt f-acc" cx="625.0" cy="277.4" r="3"/><circle class="ch-pt f-acc" cx="713.0" cy="276.9" r="3"/><text class="ch-lbl f-acc" x="723.0" y="280.9">Deep CFR<tspan class="ch-end"> 0.068 at 20M</tspan></text><text class="ch-lbl f-ink" x="723.0" y="295.9">Tabular LCFR<tspan class="ch-end"> 0.061 at 20M</tspan></text></svg></div><figcaption class="fig-cap">At 10 million hands per seat the table grades 0.126 against the net's 0.068; at 20 million it grades 0.061, under the net for the first time, while the net's last ten million hands moved it from 0.0679 to 0.0685. The run's policy network grades 0.103 at the end; the chapter on the network is <a href="/mini-drawmaha#ch-05">in the write-up</a>.</figcaption></figure>
-  </section>
-
-  <section class="b" id="full">
-    <p class="eyebrow">Next · Full Drawmaha</p>
-    <h2>Full Drawmaha: not started</h2>
-    <p class="sub">2,598,960 holdings, 32 discards from each, two rankings on one pot. The plan is Deep CFR at scale, graded by head-to-head checkpoint matches and a trained exploiter, since no exact walk crosses the full tree. The range explorer runs the full game already, with an illustrative strategy that it labels as such.</p>
-    <p><a class="more" href="/solver">Open the range explorer →</a></p>
-  </section>
-
+    <p class="mono">The large number is exploitability in chips per hand, lower is better ↓<br>Information set: one decision as its player sees it. One grid square per power of ten.</p>
   </div>
 </div>
+<section id="games"><table class="games" id="grades"><thead><tr><th>Game</th><th>Method</th><th>Graded against</th><th>Exploitability, lower is better ↓</th></tr></thead><tbody><tr data-game="rps"><td class="t"><a href="#rps">Rock-paper-scissors</a></td><td data-h="Method">regret matching</td><td data-h="Graded against">the uniform Nash</td><td class="grade"><b>0.0009</b><small>chips/round exploitable after 100k rounds</small></td></tr><tr data-game="kuhn"><td class="t"><a href="#kuhn">Kuhn poker</a></td><td data-h="Method">vanilla CFR</td><td data-h="Graded against">the closed-form equilibrium; all 64 pure strategies</td><td class="grade"><b>0.00063</b><small>chips/hand; game value −0.05555 against −1/18</small></td></tr><tr data-game="leduc"><td class="t"><a href="#leduc">Leduc poker</a></td><td data-h="Method">vanilla CFR</td><td data-h="Graded against">an OpenSpiel solve, frozen as a fixture</td><td class="grade"><b>0.011</b><small>chips/hand; game value −0.0874 against −0.0856</small></td></tr><tr data-game="mini"><td class="t"><a href="#mini">Mini-drawmaha, 6.2M infosets</a></td><td data-h="Method">lockstep MCCFR, four regret rules raced</td><td data-h="Graded against">the exact best-response walk</td><td class="grade"><b>0.061</b><small>chips/hand at 20M hands per seat</small></td></tr><tr data-game="mini"><td class="t"><a href="#deep">Mini-drawmaha</a></td><td data-h="Method">Deep CFR</td><td data-h="Graded against">the same exact walk and the tabular answer</td><td class="grade"><b>0.068</b><small>chips/hand at 10M hands per seat, where LCFR is at 0.126, and still 0.068 at 20M, where LCFR has reached 0.061</small></td></tr><tr class="dim"><td class="t"><a href="#full">Full Drawmaha</a></td><td data-h="Method">Deep CFR at scale</td><td data-h="Graded against">head-to-head checkpoint matches and a trained exploiter</td><td class="grade"><b>—</b><small>not started; the range interface is built ahead of it</small></td></tr></tbody></table></section>
+<section class="sec" id="rps"><p class="eyebrow">Benchmark 1 · Rock-paper-scissors</p><h2>Rock-paper-scissors: exploitable by 0.0009</h2><p class="body">Two regret matchers play each other. Each keeps a ledger of how much better every throw would have done, and mixes in proportion to the positive part. The current strategy wanders; the average converges.</p><div class="figrow"><div class="chart"><p class="c-title"><b>self-play average strategy, share of throws</b> · the dashed line is the uniform Nash</p><svg class="c-desk" viewBox="0 0 760 92" style="max-width:760px" role="img" aria-label="Self-play average strategy of rock-paper-scissors, against a third of each throw"><g class="c-draw"><rect class="c-bar r-subject" x="71.6" y="8" width="427.8" height="8"/><rect class="c-bar r-subject" x="71.6" y="36" width="426.5" height="8"/><rect class="c-bar r-subject" x="71.6" y="64" width="426.5" height="8"/></g><path class="c-axis" d="M71.6 0V92"/><path class="c-guide" d="M498.5 0V92"/><text class="c-tick" x="59.6" y="16" text-anchor="end">Rock</text><text class="c-end" x="507.4" y="16"><tspan>0.334</tspan></text><text class="c-tick" x="59.6" y="44" text-anchor="end">Paper</text><text class="c-end" x="506.1" y="44"><tspan>0.333</tspan></text><text class="c-tick" x="59.6" y="72" text-anchor="end">Scissors</text><text class="c-end" x="506.1" y="72"><tspan>0.333</tspan></text></svg><svg class="c-phone" viewBox="0 0 350 92" style="max-width:350px" role="img" aria-label="Self-play average strategy of rock-paper-scissors, against a third of each throw"><g class="c-draw"><rect class="c-bar r-subject" x="71.6" y="8" width="153.9" height="8"/><rect class="c-bar r-subject" x="71.6" y="36" width="153.4" height="8"/><rect class="c-bar r-subject" x="71.6" y="64" width="153.4" height="8"/></g><path class="c-axis" d="M71.6 0V92"/><path class="c-guide" d="M225.2 0V92"/><text class="c-tick" x="59.6" y="16" text-anchor="end">Rock</text><text class="c-end" x="233.5" y="16"><tspan>0.334</tspan></text><text class="c-tick" x="59.6" y="44" text-anchor="end">Paper</text><text class="c-end" x="233.0" y="44"><tspan>0.333</tspan></text><text class="c-tick" x="59.6" y="72" text-anchor="end">Scissors</text><text class="c-end" x="233.0" y="72"><tspan>0.333</tspan></text></svg></div><aside><div class="facts"><p class="c-label">Chips a round</p><span>Exploitable for</span><b>0.0009</b><span>Against 50% rock</span><b>+0.24</b><span>Its best response</span><b>+0.25</b></div><p><b>After 100k rounds the average throws each a third of the time.</b> Against a 50%-rock opponent the same ledger settles on pure paper. These are the graded run's numbers; the live page deals its own rounds and prints its own.</p><p><a class="arrow" href="/rung0">Run it live →</a></p></aside></div></section><section class="sec" id="kuhn"><p class="eyebrow">Benchmark 2 · Kuhn poker</p><h2>Kuhn poker: exploitable by 0.00063</h2><p class="body">Three cards, one bet, twelve information sets. The equilibrium is a one-parameter family known in closed form, and the game is small enough that all 64 pure strategies are enumerated for the grade. The game value is −1/18 for the first player.</p><div class="figrow"><div class="chart"><p class="c-title"><b>exploitability, chips/hand</b> · lower is better ↓ · both axes log</p><div class="c-plot"><svg class="c-desk" viewBox="0 0 760 300" style="max-width:760px" role="img" aria-label="Kuhn poker: exploitability of the average and current strategies by iteration" data-x="44.0 191.5 339.0 486.5 634.0"><path class="c-grid" d="M44 156.7H634.0"/><path class="c-grid" d="M44 231.1H634.0"/><path class="c-axis" d="M44 8V270H634.0"/><path class="c-axis" d="M39.0 8h10M44.0 3v10"/><path class="c-axis" d="M629.0 270h10M634.0 265v10"/><path class="c-axis" d="M629.0 8h10M634.0 3v10"/><text class="c-tick" x="34" y="12.0" text-anchor="end">1</text><text class="c-tick" x="34" y="160.7" text-anchor="end">0.01</text><text class="c-tick" x="34" y="235.1" text-anchor="end">0.001</text><text class="c-tick" x="44.0" y="290" text-anchor="middle">10</text><text class="c-tick" x="339.0" y="290" text-anchor="middle">1k</text><text class="c-tick" x="634.0" y="290" text-anchor="end">100k iterations</text><path class="c-at" d="M634.0 8V270"/><g class="c-draw"><path class="c-trace" d="M44.0 53.8L55.7 52.8L70.0 43.5L81.7 53.7L94.5 53.3L107.6 45.8L120.5 71.5L132.8 57.8L145.8 43.5L158.8 52.8L171.3 50.7L183.3 69.1L196.4 50.8L208.8 45.0L221.2 70.6L234.0 48.4L246.2 49.4L258.8 54.8L271.4 55.4L283.9 43.5L296.5 68.3L309.0 47.2L321.4 57.2L333.9 43.5L346.5 50.8L359.0 46.3L371.5 57.1L384.0 50.9L396.5 60.0L409.0 48.4L421.5 48.6L434.0 55.6L446.5 46.7L459.0 47.3L471.5 65.5L484.0 70.2L496.5 69.6L509.0 46.9L521.5 68.9L534.0 62.3L546.5 51.9L559.0 51.7L571.5 64.1L584.0 52.8L596.5 69.5L609.0 52.8L621.5 43.5L634.0 53.2"/><path class="c-trace" d="M44.0 85.4L55.7 91.1L70.0 101.3L81.7 103.0L94.5 100.7L107.6 103.8L120.5 104.7L132.8 110.5L145.8 124.0L158.8 125.1L171.3 122.0L183.3 124.7L196.4 134.4L208.8 139.9L221.2 132.5L234.0 152.3L246.2 141.2L258.8 149.1L271.4 144.7L283.9 165.3L296.5 154.3L309.0 163.1L321.4 175.6L333.9 177.2L346.5 174.0L359.0 180.3L371.5 187.1L384.0 177.5L396.5 183.4L409.0 189.0L421.5 203.7L434.0 193.6L446.5 202.5L459.0 205.5L471.5 201.9L484.0 198.5L496.5 202.9L509.0 218.2L521.5 212.8L534.0 218.3L546.5 225.6L559.0 228.8L571.5 227.5L584.0 231.3L596.5 227.9L609.0 237.6L621.5 250.7L634.0 245.9"/><path class="c-line r-control" d="M44.0 53.8L191.5 52.8L339.0 49.2L486.5 59.4L634.0 53.2"/><circle class="c-pt r-control" cx="44.0" cy="53.8" r="2"/><circle class="c-pt r-control" cx="191.5" cy="52.8" r="2"/><circle class="c-pt r-control" cx="339.0" cy="49.2" r="2"/><circle class="c-pt r-control" cx="486.5" cy="59.4" r="2"/><path class="c-line r-subject" d="M44.0 85.4L191.5 129.4L339.0 170.7L486.5 218.2L634.0 246.0"/><circle class="c-pt r-subject" cx="44.0" cy="85.4" r="2"/><circle class="c-pt r-subject" cx="191.5" cy="129.4" r="2"/><circle class="c-pt r-subject" cx="339.0" cy="170.7" r="2"/><circle class="c-pt r-subject" cx="486.5" cy="218.2" r="2"/></g><circle class="c-dot r-control" cx="634.0" cy="53.2" r="3"/><text class="c-end r-control" x="644.0" y="57.2">Current <tspan>0.246</tspan></text><circle class="c-dot r-subject" cx="634.0" cy="246.0" r="3"/><text class="c-end r-subject" x="644.0" y="250.0">Average <tspan>0.00063</tspan></text></svg><svg class="c-phone" viewBox="0 0 350 300" style="max-width:350px" role="img" aria-label="Kuhn poker: exploitability of the average and current strategies by iteration" data-x="44.0 89.0 134.0 179.0 224.0"><path class="c-grid" d="M44 147.7H224.0"/><path class="c-grid" d="M44 217.5H224.0"/><path class="c-axis" d="M44 8V254H224.0"/><path class="c-axis" d="M39.0 8h10M44.0 3v10"/><path class="c-axis" d="M219.0 254h10M224.0 249v10"/><path class="c-axis" d="M219.0 8h10M224.0 3v10"/><text class="c-tick" x="34" y="12.0" text-anchor="end">1</text><text class="c-tick" x="34" y="151.7" text-anchor="end">0.01</text><text class="c-tick" x="34" y="221.5" text-anchor="end">0.001</text><text class="c-tick" x="44.0" y="274" text-anchor="middle">10</text><text class="c-tick" x="134.0" y="274" text-anchor="middle">1k</text><text class="c-tick" x="224.0" y="274" text-anchor="middle">100k</text><text class="c-tick" x="224.0" y="292" text-anchor="end">iterations</text><path class="c-at" d="M224.0 8V254"/><g class="c-draw"><path class="c-trace" d="M44.0 51.0L47.6 50.0L51.9 41.3L55.5 50.9L59.4 50.5L63.4 43.5L67.3 67.7L71.1 54.7L75.1 41.3L79.0 50.0L82.8 48.0L86.5 65.4L90.5 48.2L94.3 42.8L98.1 66.8L102.0 45.9L105.7 46.8L109.5 51.9L113.4 52.5L117.2 41.3L121.0 64.6L124.8 44.8L128.6 54.2L132.5 41.3L136.3 48.2L140.1 44.0L143.9 54.1L147.7 48.2L151.5 56.8L155.4 46.0L159.2 46.1L163.0 52.7L166.8 44.4L170.6 44.9L174.4 62.0L178.2 66.4L182.0 65.9L185.9 44.6L189.7 65.1L193.5 59.0L197.3 49.2L201.1 49.0L204.9 60.7L208.7 50.0L212.6 65.7L216.4 50.0L220.2 41.3L224.0 50.5"/><path class="c-trace" d="M44.0 80.6L47.6 86.0L51.9 95.6L55.5 97.2L59.4 95.1L63.4 98.0L67.3 98.8L71.1 104.2L75.1 116.9L79.0 118.0L82.8 115.0L86.5 117.6L90.5 126.7L94.3 131.8L98.1 124.9L102.0 143.5L105.7 133.0L109.5 140.4L113.4 136.3L117.2 155.6L121.0 145.4L124.8 153.6L128.6 165.4L132.5 166.9L136.3 163.9L140.1 169.8L143.9 176.1L147.7 167.1L151.5 172.7L155.4 178.0L159.2 191.8L163.0 182.3L166.8 190.6L170.6 193.4L174.4 190.0L178.2 186.9L182.0 191.0L185.9 205.4L189.7 200.3L193.5 205.5L197.3 212.3L201.1 215.3L204.9 214.1L208.7 217.6L212.6 214.5L216.4 223.6L220.2 235.9L224.0 231.4"/><path class="c-line r-control" d="M44.0 51.0L89.0 50.0L134.0 46.7L179.0 56.3L224.0 50.5"/><circle class="c-pt r-control" cx="44.0" cy="51.0" r="2"/><circle class="c-pt r-control" cx="89.0" cy="50.0" r="2"/><circle class="c-pt r-control" cx="134.0" cy="46.7" r="2"/><circle class="c-pt r-control" cx="179.0" cy="56.3" r="2"/><path class="c-line r-subject" d="M44.0 80.6L89.0 122.0L134.0 160.7L179.0 205.4L224.0 231.5"/><circle class="c-pt r-subject" cx="44.0" cy="80.6" r="2"/><circle class="c-pt r-subject" cx="89.0" cy="122.0" r="2"/><circle class="c-pt r-subject" cx="134.0" cy="160.7" r="2"/><circle class="c-pt r-subject" cx="179.0" cy="205.4" r="2"/></g><circle class="c-dot r-control" cx="224.0" cy="50.5" r="3"/><text class="c-end r-control" x="234.0" y="54.5">Current <tspan>0.246</tspan></text><circle class="c-dot r-subject" cx="224.0" cy="231.5" r="3"/><text class="c-end r-subject" x="234.0" y="235.5">Average <tspan>0.00063</tspan></text></svg></div></div><aside><div class="readout" data-at="[&quot;10&quot;, &quot;100&quot;, &quot;1,000&quot;, &quot;10,000&quot;, &quot;100,000&quot;]" data-cols="[[&quot;0.09114&quot;, &quot;0.24191&quot;, &quot;−0.03597&quot;], [&quot;0.02330&quot;, &quot;0.25000&quot;, &quot;−0.05472&quot;], [&quot;0.00650&quot;, &quot;0.27885&quot;, &quot;−0.05518&quot;], [&quot;0.00149&quot;, &quot;0.20359&quot;, &quot;−0.05553&quot;], [&quot;0.00063&quot;, &quot;0.24649&quot;, &quot;−0.05555&quot;]]"><p class="c-label">At <b data-now>100,000</b> iterations</p><span>Average</span><b data-v>0.00063</b><span>Current</span><b data-v>0.24649</b><span>Game value</span><b data-v>−0.05555</b><span>Exact value</span><b>−1/18</b></div><p><b>The average strategy falls; the current one never settles.</b> The current iterate cycles around 0.2 and is worse at 1,000 iterations than at 10. Only the average converges, which is why every strategy on this site is an average.</p><p class="mono hint" hidden>Point at a checkpoint, or use the arrow keys, to read its column.</p><p><a class="arrow" href="/rung1">Run it live →</a></p></aside></div><div class="under"><table class="checks" id="kuhn-table"><thead><tr><th>Iterations</th><th>Average</th><th>Current</th><th>Game value</th></tr></thead><tbody><tr data-step><td>10</td><td>0.09114</td><td>0.24191</td><td>−0.03597</td></tr><tr data-step><td>100</td><td>0.02330</td><td>0.25000</td><td>−0.05472</td></tr><tr data-step><td>1,000</td><td>0.00650</td><td>0.27885</td><td>−0.05518</td></tr><tr data-step><td>10,000</td><td>0.00149</td><td>0.20359</td><td>−0.05553</td></tr><tr data-step><td>100,000</td><td>0.00063</td><td>0.24649</td><td>−0.05555</td></tr></tbody></table><p class="small">Vanilla CFR, exploitability in chips per hand; the faint lines are the same solve at every checkpoint kept. At 100 iterations the game value is within 0.0009 of −1/18 and looks solved, while the strategy is still 15 times more exploitable than at 10,000.</p></div></section><section class="sec" id="leduc"><p class="eyebrow">Benchmark 3 · Leduc poker</p><h2>Leduc poker: exploitable by 0.011</h2><p class="body">Six cards, two rounds, one community card, 288 information sets. There is no closed form, so the reference is OpenSpiel's solve of the same game, frozen in the repository as a fixture.</p><div class="figrow"><div class="chart"><p class="c-title"><b>exploitability, chips/hand</b> · lower is better ↓</p><svg class="c-desk" viewBox="0 0 760 64" style="max-width:760px" role="img" aria-label="Leduc poker: exploitability of the current and average strategies"><g class="c-draw"><rect class="c-bar r-control" x="129.2" y="8" width="575.6" height="8"/><rect class="c-bar r-subject" x="129.2" y="36" width="6.7" height="8"/></g><path class="c-axis" d="M129.2 0V64"/><text class="c-tick" x="117.2" y="16" text-anchor="end">Current strategy</text><text class="c-end" x="712.8" y="16"><tspan>0.972</tspan></text><text class="c-tick" x="117.2" y="44" text-anchor="end">Average strategy</text><text class="c-end" x="143.9" y="44"><tspan>0.0113</tspan></text></svg><svg class="c-phone" viewBox="0 0 350 64" style="max-width:350px" role="img" aria-label="Leduc poker: exploitability of the current and average strategies"><g class="c-draw"><rect class="c-bar r-control" x="129.2" y="8" width="165.6" height="8"/><rect class="c-bar r-subject" x="129.2" y="36" width="1.9" height="8"/></g><path class="c-axis" d="M129.2 0V64"/><text class="c-tick" x="117.2" y="16" text-anchor="end">Current strategy</text><text class="c-end" x="302.8" y="16"><tspan>0.972</tspan></text><text class="c-tick" x="117.2" y="44" text-anchor="end">Average strategy</text><text class="c-end" x="139.1" y="44"><tspan>0.0113</tspan></text></svg></div><aside><div class="facts"><p class="c-label">After <b>2,000</b> iterations</p><span>Exploitability</span><b>0.0113</b><span>Game value, seat 0</span><b>−0.0874</b><span>OpenSpiel's value</span><b>−0.0856</b><span>Information sets</span><b>288</b><span>OpenSpiel's count</span><b>288</b></div><p><b>The average is 86 times less exploitable than the current strategy.</b> Both come from the same run of vanilla CFR; only the average is the answer.</p><p>The best response sums over the hidden hands a spot could be, then takes its maximum: a maximum inside the sum would be an opponent who sees face-down cards.</p><p><a class="arrow" href="/rung2">Run it live →</a></p></aside></div></section><section class="sec" id="mini"><p class="eyebrow">Benchmark 4 · Mini-drawmaha</p><h2>Mini-drawmaha: exploitable by 0.061</h2><p class="body">6,220,050 information sets, sampled by lockstep MCCFR, four regret rules raced on one seed. The grader is an exact best-response walk; no outside engine plays this game.</p><div class="figrow"><div class="chart"><p class="c-title"><b>exploitability, chips/hand</b> · lower is better ↓ · both axes log</p><div class="c-plot"><svg class="c-desk" viewBox="0 0 760 340" style="max-width:760px" role="img" aria-label="Exploitability by hands per seat for four regret rules on mini-drawmaha" data-x="44.0 123.1 227.6 306.7 385.7 490.3 569.3 648.4"><path class="c-grid" d="M44 108.7H648.4"/><path class="c-grid" d="M44 252.7H648.4"/><path class="c-axis" d="M44 8V310H648.4"/><path class="c-axis" d="M39.0 8h10M44.0 3v10"/><path class="c-axis" d="M643.4 310h10M648.4 305v10"/><path class="c-axis" d="M643.4 8h10M648.4 3v10"/><text class="c-tick" x="34" y="112.7" text-anchor="end">1</text><text class="c-tick" x="34" y="256.7" text-anchor="end">0.1</text><text class="c-tick" x="44.0" y="330" text-anchor="middle">100k</text><text class="c-tick" x="306.7" y="330" text-anchor="middle">1M</text><text class="c-tick" x="648.4" y="330" text-anchor="end">20M hands per seat</text><path class="c-at" d="M648.4 8V310"/><g class="c-draw"><path class="c-line r-control" d="M44.0 31.8L123.1 38.3L227.6 55.7L306.7 80.7L385.7 110.1L490.3 145.7L569.3 171.1L648.4 195.8"/><circle class="c-pt r-control" cx="44.0" cy="31.8" r="2"/><circle class="c-pt r-control" cx="123.1" cy="38.3" r="2"/><circle class="c-pt r-control" cx="227.6" cy="55.7" r="2"/><circle class="c-pt r-control" cx="306.7" cy="80.7" r="2"/><circle class="c-pt r-control" cx="385.7" cy="110.1" r="2"/><circle class="c-pt r-control" cx="490.3" cy="145.7" r="2"/><circle class="c-pt r-control" cx="569.3" cy="171.1" r="2"/><path class="c-line r-third" d="M44.0 31.4L123.1 37.9L227.6 55.5L306.7 80.9L385.7 109.9L490.3 145.8L569.3 170.9L648.4 195.5"/><circle class="c-pt r-third" cx="44.0" cy="31.4" r="2"/><circle class="c-pt r-third" cx="123.1" cy="37.9" r="2"/><circle class="c-pt r-third" cx="227.6" cy="55.5" r="2"/><circle class="c-pt r-third" cx="306.7" cy="80.9" r="2"/><circle class="c-pt r-third" cx="385.7" cy="109.9" r="2"/><circle class="c-pt r-third" cx="490.3" cy="145.8" r="2"/><circle class="c-pt r-third" cx="569.3" cy="170.9" r="2"/><path class="c-line r-second" d="M44.0 39.5L123.1 47.6L227.6 68.6L306.7 100.2L385.7 134.1L490.3 181.3L569.3 220.6L648.4 262.0"/><circle class="c-pt r-second" cx="44.0" cy="39.5" r="2"/><circle class="c-pt r-second" cx="123.1" cy="47.6" r="2"/><circle class="c-pt r-second" cx="227.6" cy="68.6" r="2"/><circle class="c-pt r-second" cx="306.7" cy="100.2" r="2"/><circle class="c-pt r-second" cx="385.7" cy="134.1" r="2"/><circle class="c-pt r-second" cx="490.3" cy="181.3" r="2"/><circle class="c-pt r-second" cx="569.3" cy="220.6" r="2"/><path class="c-line r-subject" d="M44.0 39.0L123.1 46.6L227.6 69.3L306.7 101.0L385.7 137.6L490.3 192.0L569.3 238.4L648.4 283.3"/><circle class="c-pt r-subject" cx="44.0" cy="39.0" r="2"/><circle class="c-pt r-subject" cx="123.1" cy="46.6" r="2"/><circle class="c-pt r-subject" cx="227.6" cy="69.3" r="2"/><circle class="c-pt r-subject" cx="306.7" cy="101.0" r="2"/><circle class="c-pt r-subject" cx="385.7" cy="137.6" r="2"/><circle class="c-pt r-subject" cx="490.3" cy="192.0" r="2"/><circle class="c-pt r-subject" cx="569.3" cy="238.4" r="2"/></g><circle class="c-dot r-third" cx="648.4" cy="195.5" r="3"/><text class="c-end r-third" x="658.4" y="191.6">DCFR <tspan>0.250</tspan></text><circle class="c-dot r-control" cx="648.4" cy="195.8" r="3"/><text class="c-end r-control" x="658.4" y="207.6">CFR+ <tspan>0.248</tspan></text><circle class="c-dot r-second" cx="648.4" cy="262.0" r="3"/><text class="c-end r-second" x="658.4" y="266.0">Vanilla <tspan>0.086</tspan></text><circle class="c-dot r-subject" cx="648.4" cy="283.3" r="3"/><text class="c-end r-subject" x="658.4" y="287.3">LCFR <tspan>0.061</tspan></text></svg><svg class="c-phone" viewBox="0 0 350 340" style="max-width:350px" role="img" aria-label="Exploitability by hands per seat for four regret rules on mini-drawmaha" data-x="44.0 69.4 103.1 128.5 153.9 187.5 213.0 238.4"><path class="c-grid" d="M44 103.3H238.4"/><path class="c-grid" d="M44 239.7H238.4"/><path class="c-axis" d="M44 8V294H238.4"/><path class="c-axis" d="M39.0 8h10M44.0 3v10"/><path class="c-axis" d="M233.4 294h10M238.4 289v10"/><path class="c-axis" d="M233.4 8h10M238.4 3v10"/><text class="c-tick" x="34" y="107.3" text-anchor="end">1</text><text class="c-tick" x="34" y="243.7" text-anchor="end">0.1</text><text class="c-tick" x="44.0" y="314" text-anchor="middle">100k</text><text class="c-tick" x="128.5" y="314" text-anchor="middle">1M</text><text class="c-tick" x="238.4" y="314" text-anchor="middle">20M</text><text class="c-tick" x="238.4" y="332" text-anchor="end">hands per seat</text><path class="c-at" d="M238.4 8V294"/><g class="c-draw"><path class="c-line r-control" d="M44.0 30.5L69.4 36.7L103.1 53.1L128.5 76.8L153.9 104.7L187.5 138.4L213.0 162.5L238.4 185.8"/><circle class="c-pt r-control" cx="44.0" cy="30.5" r="2"/><circle class="c-pt r-control" cx="69.4" cy="36.7" r="2"/><circle class="c-pt r-control" cx="103.1" cy="53.1" r="2"/><circle class="c-pt r-control" cx="128.5" cy="76.8" r="2"/><circle class="c-pt r-control" cx="153.9" cy="104.7" r="2"/><circle class="c-pt r-control" cx="187.5" cy="138.4" r="2"/><circle class="c-pt r-control" cx="213.0" cy="162.5" r="2"/><path class="c-line r-third" d="M44.0 30.1L69.4 36.3L103.1 53.0L128.5 77.0L153.9 104.5L187.5 138.5L213.0 162.2L238.4 185.5"/><circle class="c-pt r-third" cx="44.0" cy="30.1" r="2"/><circle class="c-pt r-third" cx="69.4" cy="36.3" r="2"/><circle class="c-pt r-third" cx="103.1" cy="53.0" r="2"/><circle class="c-pt r-third" cx="128.5" cy="77.0" r="2"/><circle class="c-pt r-third" cx="153.9" cy="104.5" r="2"/><circle class="c-pt r-third" cx="187.5" cy="138.5" r="2"/><circle class="c-pt r-third" cx="213.0" cy="162.2" r="2"/><path class="c-line r-second" d="M44.0 37.8L69.4 45.5L103.1 65.4L128.5 95.3L153.9 127.5L187.5 172.1L213.0 209.3L238.4 248.6"/><circle class="c-pt r-second" cx="44.0" cy="37.8" r="2"/><circle class="c-pt r-second" cx="69.4" cy="45.5" r="2"/><circle class="c-pt r-second" cx="103.1" cy="65.4" r="2"/><circle class="c-pt r-second" cx="128.5" cy="95.3" r="2"/><circle class="c-pt r-second" cx="153.9" cy="127.5" r="2"/><circle class="c-pt r-second" cx="187.5" cy="172.1" r="2"/><circle class="c-pt r-second" cx="213.0" cy="209.3" r="2"/><path class="c-line r-subject" d="M44.0 37.3L69.4 44.6L103.1 66.1L128.5 96.1L153.9 130.7L187.5 182.2L213.0 226.2L238.4 268.7"/><circle class="c-pt r-subject" cx="44.0" cy="37.3" r="2"/><circle class="c-pt r-subject" cx="69.4" cy="44.6" r="2"/><circle class="c-pt r-subject" cx="103.1" cy="66.1" r="2"/><circle class="c-pt r-subject" cx="128.5" cy="96.1" r="2"/><circle class="c-pt r-subject" cx="153.9" cy="130.7" r="2"/><circle class="c-pt r-subject" cx="187.5" cy="182.2" r="2"/><circle class="c-pt r-subject" cx="213.0" cy="226.2" r="2"/></g><circle class="c-dot r-third" cx="238.4" cy="185.5" r="3"/><text class="c-end r-third" x="248.4" y="181.7">DCFR <tspan>0.250</tspan></text><circle class="c-dot r-control" cx="238.4" cy="185.8" r="3"/><text class="c-end r-control" x="248.4" y="197.7">CFR+ <tspan>0.248</tspan></text><circle class="c-dot r-second" cx="238.4" cy="248.6" r="3"/><text class="c-end r-second" x="248.4" y="252.6">Vanilla <tspan>0.086</tspan></text><circle class="c-dot r-subject" cx="238.4" cy="268.7" r="3"/><text class="c-end r-subject" x="248.4" y="272.7">LCFR <tspan>0.061</tspan></text></svg></div></div><aside><div class="readout" data-at="[&quot;100k&quot;, &quot;200k&quot;, &quot;500k&quot;, &quot;1M&quot;, &quot;2M&quot;, &quot;5M&quot;, &quot;10M&quot;, &quot;20M&quot;]" data-cols="[[&quot;3.048&quot;, &quot;3.021&quot;, &quot;3.418&quot;, &quot;3.442&quot;], [&quot;2.697&quot;, &quot;2.657&quot;, &quot;3.080&quot;, &quot;3.101&quot;], [&quot;1.876&quot;, &quot;1.899&quot;, &quot;2.334&quot;, &quot;2.339&quot;], [&quot;1.131&quot;, &quot;1.145&quot;, &quot;1.564&quot;, &quot;1.560&quot;], [&quot;0.630&quot;, &quot;0.665&quot;, &quot;0.978&quot;, &quot;0.981&quot;], [&quot;0.264&quot;, &quot;0.313&quot;, &quot;0.553&quot;, &quot;0.553&quot;], [&quot;0.126&quot;, &quot;0.167&quot;, &quot;0.369&quot;, &quot;0.370&quot;], [&quot;0.061&quot;, &quot;0.086&quot;, &quot;0.248&quot;, &quot;0.250&quot;]]"><p class="c-label">At <b data-now>20M</b> hands per seat</p><span>LCFR</span><b data-v>0.061</b><span>Vanilla</span><b data-v>0.086</b><span>CFR+</span><b data-v>0.248</b><span>DCFR</span><b data-v>0.250</b><span>Uniform random</span><b>4.84</b></div><p><b>Linear CFR is four times less exploitable than CFR+ and DCFR at 20 million hands per seat.</b></p><p class="mono hint" hidden>Point at a checkpoint, or use the arrow keys, to read its column.</p><p class="mono">The linear average of each rule, seed 0, one run per rule.</p><p><a class="arrow on" href="/mini-drawmaha">Mini-drawmaha, solved</a></p></aside></div></section><section class="sec" id="deep"><p class="eyebrow">Benchmark 5 · Deep CFR</p><h2>Deep CFR: exploitable by 0.068</h2><p class="body">The same sampler and the same grader, with the regret table replaced by a 4 × 256 network per seat and its regret targets divided by the pot, run to the table's own endpoint. Graded at equal hands per seat against the table.</p><div class="figrow"><div class="chart"><p class="c-title"><b>exploitability, chips/hand</b> · lower is better ↓ · both axes log</p><div class="c-plot"><svg class="c-desk" viewBox="0 0 760 340" style="max-width:760px" role="img" aria-label="Exploitability by hands per seat: Deep CFR&#x27;s exact average against tabular LCFR" data-x="44.0 122.1 225.4 303.5 381.7 484.9 563.1 641.2"><path class="c-grid" d="M44 108.7H641.2"/><path class="c-grid" d="M44 252.7H641.2"/><path class="c-axis" d="M44 8V310H641.2"/><path class="c-axis" d="M39.0 8h10M44.0 3v10"/><path class="c-axis" d="M636.2 310h10M641.2 305v10"/><path class="c-axis" d="M636.2 8h10M641.2 3v10"/><text class="c-tick" x="34" y="112.7" text-anchor="end">1</text><text class="c-tick" x="34" y="256.7" text-anchor="end">0.1</text><text class="c-tick" x="44.0" y="330" text-anchor="middle">100k</text><text class="c-tick" x="303.5" y="330" text-anchor="middle">1M</text><text class="c-tick" x="641.2" y="330" text-anchor="end">20M hands per seat</text><path class="c-at" d="M641.2 8V310"/><g class="c-draw"><path class="c-line r-subject" d="M44.0 39.0L122.1 46.6L225.4 69.3L303.5 101.0L381.7 137.6L484.9 192.0L563.1 238.4L641.2 283.3"/><circle class="c-pt r-subject" cx="44.0" cy="39.0" r="2"/><circle class="c-pt r-subject" cx="122.1" cy="46.6" r="2"/><circle class="c-pt r-subject" cx="225.4" cy="69.3" r="2"/><circle class="c-pt r-subject" cx="303.5" cy="101.0" r="2"/><circle class="c-pt r-subject" cx="381.7" cy="137.6" r="2"/><circle class="c-pt r-subject" cx="484.9" cy="192.0" r="2"/><circle class="c-pt r-subject" cx="563.1" cy="238.4" r="2"/><path class="c-line r-second" d="M303.5 244.3L381.7 263.5L484.9 274.2L563.1 276.9L641.2 276.4"/><circle class="c-pt r-second" cx="303.5" cy="244.3" r="2"/><circle class="c-pt r-second" cx="381.7" cy="263.5" r="2"/><circle class="c-pt r-second" cx="484.9" cy="274.2" r="2"/><circle class="c-pt r-second" cx="563.1" cy="276.9" r="2"/></g><circle class="c-dot r-second" cx="641.2" cy="276.4" r="3"/><text class="c-end r-second" x="651.2" y="275.8">Deep CFR <tspan>0.068</tspan></text><circle class="c-dot r-subject" cx="641.2" cy="283.3" r="3"/><text class="c-end r-subject" x="651.2" y="291.8">LCFR <tspan>0.061</tspan></text></svg><svg class="c-phone" viewBox="0 0 350 340" style="max-width:350px" role="img" aria-label="Exploitability by hands per seat: Deep CFR&#x27;s exact average against tabular LCFR" data-x="44.0 68.5 100.9 125.4 149.8 182.2 206.7 231.2"><path class="c-grid" d="M44 103.3H231.2"/><path class="c-grid" d="M44 239.7H231.2"/><path class="c-axis" d="M44 8V294H231.2"/><path class="c-axis" d="M39.0 8h10M44.0 3v10"/><path class="c-axis" d="M226.2 294h10M231.2 289v10"/><path class="c-axis" d="M226.2 8h10M231.2 3v10"/><text class="c-tick" x="34" y="107.3" text-anchor="end">1</text><text class="c-tick" x="34" y="243.7" text-anchor="end">0.1</text><text class="c-tick" x="44.0" y="314" text-anchor="middle">100k</text><text class="c-tick" x="125.4" y="314" text-anchor="middle">1M</text><text class="c-tick" x="231.2" y="314" text-anchor="middle">20M</text><text class="c-tick" x="231.2" y="332" text-anchor="end">hands per seat</text><path class="c-at" d="M231.2 8V294"/><g class="c-draw"><path class="c-line r-subject" d="M44.0 37.3L68.5 44.6L100.9 66.1L125.4 96.1L149.8 130.7L182.2 182.2L206.7 226.2L231.2 268.7"/><circle class="c-pt r-subject" cx="44.0" cy="37.3" r="2"/><circle class="c-pt r-subject" cx="68.5" cy="44.6" r="2"/><circle class="c-pt r-subject" cx="100.9" cy="66.1" r="2"/><circle class="c-pt r-subject" cx="125.4" cy="96.1" r="2"/><circle class="c-pt r-subject" cx="149.8" cy="130.7" r="2"/><circle class="c-pt r-subject" cx="182.2" cy="182.2" r="2"/><circle class="c-pt r-subject" cx="206.7" cy="226.2" r="2"/><path class="c-line r-second" d="M125.4 231.8L149.8 250.0L182.2 260.1L206.7 262.6L231.2 262.2"/><circle class="c-pt r-second" cx="125.4" cy="231.8" r="2"/><circle class="c-pt r-second" cx="149.8" cy="250.0" r="2"/><circle class="c-pt r-second" cx="182.2" cy="260.1" r="2"/><circle class="c-pt r-second" cx="206.7" cy="262.6" r="2"/></g><circle class="c-dot r-second" cx="231.2" cy="262.2" r="3"/><text class="c-end r-second" x="241.2" y="261.4">Deep CFR <tspan>0.068</tspan></text><circle class="c-dot r-subject" cx="231.2" cy="268.7" r="3"/><text class="c-end r-subject" x="241.2" y="277.4">LCFR <tspan>0.061</tspan></text></svg></div></div><aside><div class="readout" data-at="[&quot;100k&quot;, &quot;200k&quot;, &quot;500k&quot;, &quot;1M&quot;, &quot;2M&quot;, &quot;5M&quot;, &quot;10M&quot;, &quot;20M&quot;]" data-cols="[[&quot;3.0483&quot;, &quot;—&quot;, &quot;—&quot;], [&quot;2.6965&quot;, &quot;—&quot;, &quot;—&quot;], [&quot;1.8763&quot;, &quot;—&quot;, &quot;—&quot;], [&quot;1.1308&quot;, &quot;0.1143&quot;, &quot;0.1523&quot;], [&quot;0.6296&quot;, &quot;0.0841&quot;, &quot;0.1151&quot;], [&quot;0.2641&quot;, &quot;0.0709&quot;, &quot;0.0978&quot;], [&quot;0.1257&quot;, &quot;0.0679&quot;, &quot;0.1141&quot;], [&quot;0.0613&quot;, &quot;0.0685&quot;, &quot;0.1034&quot;]]"><p class="c-label">At <b data-now>20M</b> hands per seat</p><span>Table, LCFR</span><b data-v>0.0613</b><span>Net, exact average</span><b data-v>0.0685</b><span>Net, policy net Π</span><b data-v>0.1034</b></div><p><b>The net leads to 10 million hands per seat, then the table passes it.</b> There the table grades 0.126 against the net's 0.068; at 20 million it grades 0.061, under the net for the first time, while the net's last ten million hands moved it from 0.0679 to 0.0685. The run's policy network grades 0.103 at the end.</p><p class="mono hint" hidden>Point at a checkpoint, or use the arrow keys, to read its column.</p><p><a class="arrow" href="/mini-drawmaha#ch-05">The chapter on it →</a></p></aside></div></section><section class="sec" id="full"><p class="eyebrow">Next · Full Drawmaha</p><h2>Full Drawmaha: not started</h2><p class="body">2,598,960 holdings, 32 discards from each, two rankings on one pot. The plan is Deep CFR at scale, graded by head-to-head checkpoint matches and a trained exploiter, since no exact walk crosses the full tree. The range explorer runs the full game already, with an illustrative strategy that it labels as such.</p><p class="go"><a class="arrow" href="/explorer">Open the range explorer →</a></p></section>
 
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-cols">
       <div class="foot-about">
-        <a class="chip-end" href="/" aria-label="Drawmaha home"><canvas aria-hidden="true"></canvas></a>
         <p>A research project by Alec Ondo. A heads-up pot-limit Drawmaha solver, built one solved game at a time, each graded against a known answer. Python, NumPy and torch; training on Modal; the site on Vercel. The code, the graders and the data behind every figure are public.</p>
       </div>
       <div>
         <h4>Product</h4>
         <ul>
-          <li><a href="/solver">Range explorer</a></li>
+          <li><a href="/explorer">Range explorer</a></li>
           <li><a href="/play">Play the solver</a></li>
           <li><a href="/rules">Rules of Drawmaha</a></li>
           <li><a href="/releases">Releases</a></li>
@@ -227,27 +237,85 @@ table.results th:nth-child(1) { width: 20%; } table.results th:nth-child(2) { wi
     </div>
   </div>
 </footer>
-<script src="/chip.js"></script>
+<script type="module" src="/benchmarks-figure.js" onerror="document.documentElement.classList.remove('js')"></script>
 <script>
 (function () {
-  var colours = { mark: '#c8102e', ink: '#141414' };
-  mountChip(document.querySelector('.chip-home canvas'), { font: 1.5, mark: colours.mark, ink: colours.ink });
-  mountChip(document.querySelector('.chip-end canvas'), { font: 1.5, speed: 0.32, mark: colours.mark, ink: colours.ink });
-})();
-</script>
-<script>
-(function () {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.querySelectorAll('.c-draw').forEach(function (g) { g.classList.remove('is-waiting'); });
+        seen.unobserve(e.target);
+      });
+    }, { threshold: 0.35 });
+    document.querySelectorAll('.chart').forEach(function (c) {
+      c.querySelectorAll('.c-draw').forEach(function (g) { g.classList.add('is-waiting'); });
+      seen.observe(c);
+    });
+  }
+
+  // the rail: the last section whose top has passed two fifths of the window is the one being read
   var links = Array.prototype.slice.call(document.querySelectorAll('.rail a'));
-  var byId = {};
-  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
-  var seen = {};
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
-    var here = links.map(function (a) { return a.getAttribute('href').slice(1); }).filter(function (id) { return seen[id]; })[0];
-    if (!here) return;
-    links.forEach(function (a) { if (a === byId[here]) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-  }, { rootMargin: '-20% 0px -60% 0px' });
-  Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
+  function here() {
+    var line = innerHeight * 0.4, at = links[0];
+    links.forEach(function (a) {
+      if (a.className === 'rail-item' && document.getElementById(a.hash.slice(1)).getBoundingClientRect().top < line) at = a;
+    });
+    if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = links[links.length - 1];
+    links.forEach(function (a) {
+      if (a === at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      if (a.className === 'rail-area') a.parentNode.toggleAttribute('data-here', a.parentNode.contains(at));
+    });
+  }
+  addEventListener('scroll', function () { requestAnimationFrame(here); }, { passive: true });
+  addEventListener('resize', here);
+  here();
+
+  // a chart's checkpoints: the pointer or the arrow keys pick one, and the margin prints its column
+  document.querySelectorAll('.figrow').forEach(function (row) {
+    var out = row.querySelector('.readout'), plot = row.querySelector('.c-plot');
+    if (!out || !plot) return;
+    var ats = JSON.parse(out.dataset.at), cols = JSON.parse(out.dataset.cols), last = ats.length - 1, now = last;
+    var names = Array.prototype.map.call(out.querySelectorAll('b[data-v]'), function (b) { return b.previousSibling.textContent; });
+    var steps = row.parentNode.querySelectorAll('tr[data-step]');
+    function show(i) {
+      now = Math.max(0, Math.min(last, i));
+      out.querySelector('[data-now]').textContent = ats[now];
+      out.querySelectorAll('b[data-v]').forEach(function (b, k) { b.textContent = cols[now][k]; });
+      plot.querySelectorAll('svg').forEach(function (svg) {
+        var x = svg.dataset.x.split(' ')[now];
+        var at = svg.querySelector('.c-at');
+        at.setAttribute('d', at.getAttribute('d').replace(/^M[^ ]+/, 'M' + x));
+      });
+      steps.forEach(function (tr, k) { tr.toggleAttribute('data-lit', k === now); });
+      plot.setAttribute('aria-valuenow', now + 1);
+      plot.setAttribute('aria-valuetext', out.querySelector('.c-label').textContent + ': ' + names.map(function (n, k) { return n + ' ' + cols[now][k]; }).join(', '));
+    }
+    plot.tabIndex = 0;
+    plot.setAttribute('role', 'slider');
+    plot.setAttribute('aria-label', plot.querySelector('svg').getAttribute('aria-label') + '. Checkpoint');
+    plot.setAttribute('aria-valuemin', 1);
+    plot.setAttribute('aria-valuemax', ats.length);
+    show(last);
+    row.querySelector('.hint').hidden = false;
+    function point(e) {
+      var svg = Array.prototype.filter.call(plot.querySelectorAll('svg'), function (s) { return s.clientWidth; })[0];
+      var box = svg.getBoundingClientRect(), x = (e.clientX - box.left) * svg.viewBox.baseVal.width / box.width, best = 0;
+      var xs = svg.dataset.x.split(' ').map(Number);
+      xs.forEach(function (v, i) { if (Math.abs(v - x) < Math.abs(xs[best] - x)) best = i; });
+      plot.setAttribute('data-picked', '');
+      if (best !== now) show(best);
+    }
+    plot.addEventListener('pointermove', point);
+    plot.addEventListener('pointerdown', point);
+    plot.addEventListener('keydown', function (e) {
+      var to = { ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1, Home: 0, End: last }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      plot.setAttribute('data-picked', '');
+      show(to);
+    });
+  });
 })();
 </script>
 </body>

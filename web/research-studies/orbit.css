@@ -1,7 +1,7 @@
 /*
  * orbit.css — the research orbit studies, on top of the site's theme.
  *
- * Paper, ink and the one accent come from /theme.css; this sheet adds the
+ * The ground, the inks and the one accent come from /theme.css; this sheet adds the
  * stage (a sky of orbits and bodies, the words beside them, and the focus
  * scene the camera lands on), the reading pane with its charts, and the
  * motion that makes the map answer:
@@ -44,7 +44,7 @@
   --t-dots: 64s;
   --t-dots-step: 8s;
   --win: var(--act-call);
-  --neg: var(--accent);
+  --neg: var(--act-bet);
   --mute: var(--ink-3);
 }
 
@@ -56,6 +56,23 @@
   justify-content: space-between;
   gap: 40px;
   padding: 36px 0 0;
+  position: relative;
+}
+
+/* right of the introduction, where the head is empty on a wide window: one
+   faint plane of the home figure (`/drift.js` draws it) */
+.orbit-head .drift-layer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 200px;
+  height: 104px;
+}
+
+@media (max-width: 1199px) {
+  .orbit-head .drift-layer {
+    display: none;
+  }
 }
 
 .orbit-head h1 {
@@ -85,7 +102,7 @@
   align-items: center;
   height: 34px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   border: 1px solid var(--rule-2);
   color: var(--ink-2);
   text-decoration: none;
@@ -102,7 +119,7 @@
 }
 
 .switch a:active {
-  transform: scale(0.97);
+  transform: translateY(1px);
 }
 
 .switch a[aria-current='page'] {
@@ -349,7 +366,7 @@
 }
 
 .label .name {
-  font-family: var(--serif);
+  font-family: var(--sans);
   color: var(--ink);
   letter-spacing: -0.01em;
   transition: color 0.15s;
@@ -394,7 +411,7 @@
   font-weight: 500;
   color: var(--ink);
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 
 .label .row i {
@@ -440,13 +457,13 @@
 }
 
 .sun-label .floor-value {
-  font-family: var(--serif);
+  font-family: var(--sans);
   color: var(--ink);
 }
 
 .ring-label {
   position: absolute;
-  font: 11px var(--sans);
+  font: 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -630,7 +647,7 @@
   height: 34px;
   padding: 0 12px 0 10px;
   border: 1px solid var(--rule-2);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--paper);
   color: var(--ink);
   font: 13px var(--sans);
@@ -645,7 +662,7 @@
 }
 
 .back:active {
-  transform: scale(0.97);
+  transform: translateY(1px);
 }
 
 /* what is written on the planet the camera landed on */
@@ -657,7 +674,7 @@
   text-align: center;
   pointer-events: none;
   color: var(--paper);
-  font-family: var(--serif);
+  font-family: var(--sans);
   letter-spacing: -0.01em;
   line-height: 1.1;
 }
@@ -665,7 +682,7 @@
 .on-planet small {
   display: block;
   margin-top: 6px;
-  font: 12px var(--sans);
+  font: 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.7;
@@ -691,7 +708,7 @@
 .lineage h4,
 .pane h4 {
   margin: 0 0 8px;
-  font: 500 11px var(--sans);
+  font: 500 12px var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -776,7 +793,7 @@
 }
 
 .pane .lede {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 19px;
   line-height: 1.5;
   color: var(--ink-2);
@@ -815,7 +832,7 @@
 .pane .verdict b {
   display: block;
   margin-bottom: 4px;
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 20px;
   font-weight: 400;
   line-height: 1.25;
@@ -842,7 +859,7 @@
 
 .nums .v {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 32px;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -919,7 +936,7 @@
 
 .why p {
   margin: 0;
-  font: 18px/1.55 var(--serif);
+  font: 18px/1.55 var(--sans);
   color: var(--ink);
 }
 
@@ -948,7 +965,7 @@
 
 .refs a {
   color: var(--accent);
-  text-decoration-color: var(--accent-tint);
+  text-decoration-color: var(--rule-2);
   text-underline-offset: 2px;
   white-space: nowrap;
   transition: text-decoration-color 0.15s;
@@ -1232,7 +1249,7 @@
   color: var(--accent);
 }
 
-.choose p {
+.choose p:not(.eyebrow) {
   font: 15px/1.55 var(--sans);
   color: var(--ink-2);
   margin: 10px 0 0;
@@ -1244,6 +1261,37 @@
   padding-left: 18px;
   font: 14px/1.6 var(--sans);
   color: var(--ink-2);
+}
+
+/* a phone: one column. The drawings stay 1160 px scenes scaled to fit, too
+   small to read there, so the page says so and links the page that reads well */
+.narrow-note {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .orbit-head {
+    display: block;
+  }
+  .switch {
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .switch a {
+    height: 44px;
+  }
+  .choose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend-row span {
+    white-space: normal;
+  }
+  .narrow-note {
+    display: block;
+    margin: 20px 0 0;
+    font: 15px/1.5 var(--sans);
+    color: var(--ink);
+  }
 }
 
 /* ---------- motion that needs a pointer, and motion that can be turned off - */
@@ -1309,7 +1357,7 @@
 
 /* a press, on every pointer: the planet gives before the camera goes */
 .body:active .disc {
-  transform: scale(0.97);
+  transform: translateY(1px);
 }
 
 .stage.zoomed .body:active .disc {
@@ -1336,12 +1384,12 @@
 .siblings a:active,
 .fig-src summary:active,
 .choose a:active {
-  transform: scale(0.98);
+  transform: translateY(1px);
 }
 
 /* the contents list presses as the theme's rail does */
 .beside .rail a:active {
-  transform: scale(0.97);
+  transform: translateY(1px);
 }
 
 /* The planets' strokes keep their width under the camera (`non-scaling-stroke`

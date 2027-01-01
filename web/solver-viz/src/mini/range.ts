@@ -63,6 +63,13 @@ import { r1Col, r2Col } from './regions'
 /** The discard slot of a state that has thrown nothing. */
 export const NO_DISCARD = 255
 
+/**
+ * Thrown when no hand of the seat ever arrives at the spot under the
+ * strategy: a real answer about the strategy, which a page can show as
+ * "never happens", and not a fault in the export.
+ */
+export class ZeroReachError extends Error {}
+
 export interface MiniRange {
   spot: MiniSpot
   /** whose range this is; `point` and `mix` describe the ACTOR at the spot, not necessarily this seat */
@@ -309,7 +316,7 @@ export async function reachRange(data: MiniData, spot: MiniSpot, player: 0 | 1, 
     }
   }
   if (i !== n) throw new Error(`enumerated ${i} states of P${player} at ${describeSpot(spot)}, expected ${n}`)
-  if (total === 0) throw new Error(`every state of P${player} at ${describeSpot(spot)} has zero reach under the strategy`)
+  if (total === 0) throw new ZeroReachError(`every state of P${player} at ${describeSpot(spot)} has zero reach under the strategy`)
   for (let k = 0; k < n; k++) weight[k] = reach[k] / total
 
   return { spot, player, point, n, cards, weight, row, col, mix, innerScore: inner, outerScore: outer }

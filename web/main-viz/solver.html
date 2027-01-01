@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>@view-transition { navigation: auto; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How the solver plays every hand of mini-drawmaha: how often each kind of hand checks, bets, calls, folds and draws.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Solver · drawmaha</title>
+<link rel="preload" href="/src/fonts/Onest-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/DMMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/DMMono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/NotoSansMath-symbols.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/tokens.css">
+<link rel="stylesheet" href="/src/motion/micro.css">
+<link rel="stylesheet" href="/src/chrome.css">
+<link rel="stylesheet" href="/src/solver.css">
+<link rel="stylesheet" href="/src/solver/panel.css">
+<script type="module" src="/drift.js" vite-ignore></script>
+</head>
+<body>
+<header class="top" id="nav">
+  <div class="wrap">
+    <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+    <span class="signed"><small>made by</small> Alec Ondo</span>
+    <span class="drift" aria-hidden="true"></span>
+    <nav class="nav" aria-label="Site">
+      <a class="navbtn" href="/research">Research</a>
+      <a class="navbtn" href="/solver" aria-current="page">Solver</a>
+      <a class="navbtn" href="/play">Play</a>
+      <a class="navbtn" href="/benchmarks">Benchmarks</a>
+      <a class="navbtn" href="/rules">Rules</a>
+      <a class="navbtn" href="/wiki">Wiki</a>
+      <i class="navrule" aria-hidden="true"></i>
+    </nav>
+  </div>
+</header>
+<p class="sr" id="live" aria-live="polite"></p>
+<main class="solver" id="solver" aria-busy="true">
+  <h1 class="sr">Solver</h1>
+  <p class="intro">How the solver plays every hand of mini-drawmaha.<span> Pick an action to follow it, or press 1, 2 or 3.</span></p>
+  <p class="wider"><a href="/explorer">Full Drawmaha and range vs range →</a></p>
+  <nav class="path" id="path" aria-label="The hand so far"></nav>
+  <section class="acts" id="acts" aria-label="What the player to act does"></section>
+  <header class="spot" id="spot"></header>
+  <section class="region" id="region" aria-label="Every kind of hand"></section>
+  <button class="btn m-press find-open" id="find-open" type="button" aria-haspopup="dialog">Find a hand</button>
+  <aside class="panel" id="panel" aria-label="Hands"></aside>
+  <div class="by" id="by"></div>
+</main>
+<div class="m-scrim scrim" id="scrim"></div>
+<script type="module" src="/src/solver.ts"></script>
+</body>
+</html>

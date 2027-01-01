@@ -1,51 +1,34 @@
-import { useState } from 'react'
-
+import { type Ink, CHAR, labelPad } from './chart'
+import { Draw, Ends, Line, Plot, Readout, Columns, usePick } from './Plot'
+import { linScale, logScale } from './scales'
 import { REACH, REACH_NAME, REACH_SHORT, binLabel, edgeWord, perVisit, type ReachProfile } from '../reach'
-import { linScale, logScale, stackLabels } from './scales'
 
 /**
- * Where the exploitability lives, read along one axis: how often a spot
- * comes up when the strategy plays itself, commonest band at the left,
- * rarest at the right. Two panels share that axis. Top, each strategy's
- * share of its own exploitability per band as bars, with the band's share of
- * the infosets as the hollow bar beside them, so the eye sees at once where
- * the total sits and how many rows it sits in. Bottom, on a log axis, what a
- * spot in the band leaks each time it is reached, drawn as a line, so "a row
- * rots as the sampler sees it less" is a curve rising to the right and the
- * net's flatter curve lies beside the table's. Hover or arrow a band to read
- * every number in it under the plot.
- *
- * Inks: with no net on the figure (Figure 7) the table wears the race's
- * LCFR accent; with a net beside it (Figure 10) the three strategies wear
- * the inks of the race at equal hands: the table ink, the exact average the
- * accent, Π the muted ink. The svg is focusable and the readout is a
- * live region, as on the race chart; a band is picked by hover, touch or the
- * arrow keys.
+ * Where the exploitability lives, read along one axis: how often a spot comes
+ * up when the strategy plays itself, commonest band at the left, rarest at
+ * the right. Two panels share that axis. Top, each strategy's share of its
+ * own exploitability per band, with the band's share of the infosets as the
+ * hollow bar beside it, so the eye sees at once where the total sits and how
+ * many rows it sits in. Bottom, on a log axis, what a spot in the band leaks
+ * each time it is reached, as a line, so "a row rots as the sampler sees it
+ * less" is a curve rising to the right. The band being read is the stretch of
+ * axis drawn in ink; its numbers are in the margin.
  */
 
-const W = 860
-const M = { l: 54, r: 112 }
-const TOP = { t: 26, b: 150 }
-const BOTTOM = { t: 196, b: 330 }
-const H = 392
-const LABEL_H = 14
-
 type Key = keyof typeof REACH
+const INK: Record<Key, Ink> = { tabular: 'subject', 'deep-exact': 'second', 'deep-pi': 'third' }
 
-const inkOf = (profiles: Key[]): Record<Key, string> => ({
-  tabular: profiles.some((p) => p !== 'tabular') ? 'var(--table-ink)' : 'var(--rule-lcfr)',
-  'deep-exact': 'var(--obj-exact)',
-  'deep-pi': 'var(--obj-pi)',
-})
+const TOP = { t: 8, b: 150 }
+const BOTTOM = { t: 206, b: 340 }
+
 const leakWord = (v: number) => (v >= 10 ? v.toFixed(0) : v >= 0.1 ? v.toFixed(1) : v.toPrecision(1))
-
 const share = (p: ReachProfile, i: number) => (100 * p.bins[i].exploitability) / p.exploitability
 const countShare = (p: ReachProfile, i: number) => (100 * p.bins[i].infosets) / p.infosets
 const leak = (p: ReachProfile, i: number) => 100 * perVisit(p.bins[i])
 
 export function ReachChart({ profiles }: { profiles: Key[] }) {
-  const INK = inkOf(profiles)
   const base = REACH[profiles[0]]
+  const one = profiles.length === 1
   // the bands any shown profile populates, commonest first; every profile bins by the same decade ladder, so the band
   // index into each profile's bins is the same (reach.test.ts pins the ladder), and the shown bands are contiguous, so
   // each column's left edge is its bin's ceiling and the last column's right edge its floor
@@ -54,167 +37,128 @@ export function ReachChart({ profiles }: { profiles: Key[] }) {
     if (bands[k].i !== bands[k - 1].i + 1) throw new Error(`reach chart: the shown bands skip bin ${bands[k - 1].i + 1}, so the edge labels would lie`)
   }
   const n = bands.length
-  const bw = (W - M.l - M.r) / n
-  const cx = (k: number) => M.l + (k + 0.5) * bw
-  const yMax = Math.ceil(Math.max(...bands.flatMap(({ i }) => [countShare(base, i), ...profiles.map((p) => share(REACH[p], i))])) / 10) * 10
-  const y = linScale(0, yMax, TOP.b, TOP.t)
+  const pick = usePick(n)
+  const picked = bands[pick.at]
+  const yMax = Math.max(...bands.flatMap(({ i }) => [countShare(base, i), ...profiles.map((p) => share(REACH[p], i))])) * 1.12
   const leaks = bands.flatMap(({ i }) => profiles.map((p) => leak(REACH[p], i))).filter((v) => v > 0)
-  const loExp = Math.floor(Math.log10(Math.min(...leaks)))
-  const hiExp = Math.ceil(Math.log10(Math.max(...leaks)))
-  const lo = 10 ** loExp
-  const hi = 10 ** hiExp
-  const ly = logScale(lo, hi, BOTTOM.b, BOTTOM.t)
-  const lticks = Array.from({ length: hiExp - loExp + 1 }, (_, k) => 10 ** (loExp + k))
-  const series = profiles.length + 1
-  const barW = (bw * 0.78) / series
-  const barX = (k: number, s: number) => cx(k) - (bw * 0.78) / 2 + s * barW
-  const [atRaw, setAt] = useState(n - 1)
-  const at = Math.min(atRaw, n - 1)
-  const picked = bands[at]
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    setAt((k) => (e.key === 'ArrowLeft' ? Math.max(0, k - 1) : Math.min(n - 1, k + 1)))
-  }
-  // the leak lines' labels at both ends, stacked where they would collide
-  const stacked = (band: number) => {
-    const shown = profiles.map((p) => ({ p, v: leak(REACH[p], bands[band].i) })).filter((e) => e.v > 0)
-    const ys = stackLabels(shown.map((e) => ly(e.v) + 4), LABEL_H, BOTTOM.b + 4)
-    return shown.map((e, k) => ({ ...e, ly: ys[k] }))
-  }
-  const ends = stacked(n - 1)
-  const starts = stacked(0)
+  const ends = profiles.map((p) => ({ name: one ? '' : REACH_SHORT[p], v: leak(REACH[p], bands[n - 1].i), ink: INK[p] }))
+
   return (
     <>
-      <div className="legend">
-        {profiles.map((p) => (
-          <span key={p} className="item">
-            <span className="swatch" style={{ background: INK[p] }} />
-            {REACH_NAME[p]}
-          </span>
-        ))}
-        <span className="item">
-          <span className="swatch" style={{ background: 'transparent', boxShadow: 'inset 0 0 0 1px var(--ink-3)', height: 6 }} />
-          share of the infosets
-        </span>
-      </div>
-      <svg className="chart reach" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Share of exploitability per reach band, and the leak per visit" tabIndex={0} onKeyDown={onKey}>
-        {/* the picked band */}
-        <rect x={M.l + at * bw} y={TOP.t} width={bw} height={BOTTOM.b - TOP.t} fill="var(--ink)" fillOpacity={0.05} />
+      <Plot
+        measure={one ? 'share of the exploitability, %' : 'share of its own exploitability, %'}
+        more="hollow: share of the infosets"
+        label="Share of exploitability and of the infosets per reach band, and the leak per visit"
+        h={390}
+        pick={pick}
+      >
+        {(w) => {
+          const l = 44
+          const r = w - labelPad(ends.map((e) => `${e.name} ${leakWord(e.v)}`))
+          const bw = (r - l) / n
+          const cx = (k: number) => l + (k + 0.5) * bw
+          const y = linScale(0, yMax, TOP.b, TOP.t)
+          const ly = logScale(Math.min(...leaks) * 0.7, Math.max(...leaks) * 1.3, BOTTOM.b, BOTTOM.t)
+          const ticks = [0.1, 1, 10, 100].filter((v) => v > Math.min(...leaks) * 0.7 && v < Math.max(...leaks) * 1.3)
+          // bars stand far enough apart for their values where one strategy is shown, side by side where three are
+          const bars = profiles.length + 1
+          const written = one && bw > 80
+          const thick = Math.min(8, bw / bars - 2)
+          const pitch = written ? 36 : Math.min(thick + 3, bw / (bars + 0.7))
+          const bx = (k: number, s: number) => cx(k) + (s - (bars - 1) / 2) * pitch - thick / 2
+          const every = Math.ceil((9 * CHAR + 8) / bw)
+          const edges = [...bands.map(({ bin }) => (bin.ceiling === null ? '' : edgeWord(bin.ceiling))), edgeWord(bands[n - 1].bin.floor)]
+          const bar = (k: number, s: number, v: number, cls: string) => (
+            <rect key={`${k}-${s}`} className={cls} x={bx(k, s)} y={y(v)} width={thick} height={Math.max(0, TOP.b - y(v))} />
+          )
+          const value = (k: number, s: number, v: number) =>
+            written &&
+            v >= 1 && (
+              <text key={`${k}-${s}`} className={s ? 'c-tick' : 'c-value'} x={bx(k, s) + thick / 2} y={y(v) - 7} textAnchor="middle">
+                {v.toFixed(1)}
+              </text>
+            )
+          return (
+            <>
+              {[25, 50].map((v) => (
+                <g key={v}>
+                  <path className="c-grid" d={`M${l} ${y(v)}H${r}`} />
+                  <text className="c-tick" x={l - 10} y={y(v) + 4} textAnchor="end">
+                    {v}
+                  </text>
+                </g>
+              ))}
+              <path className="c-axis" d={`M${l} ${TOP.t}V${TOP.b}H${r}`} />
+              <Draw>
+                {bands.map(({ i }, k) => (
+                  <g key={i}>
+                    {profiles.map((p, s) => (
+                      <g key={p} className={`r-${INK[p]}`}>
+                        {bar(k, s, share(REACH[p], i), 'c-bar')}
+                      </g>
+                    ))}
+                    <g className="r-control">{bar(k, profiles.length, countShare(base, i), 'c-hollow')}</g>
+                  </g>
+                ))}
+              </Draw>
+              {bands.map(({ i }, k) => (
+                <g key={i}>
+                  {value(k, 0, share(base, i))}
+                  {value(k, 1, countShare(base, i))}
+                </g>
+              ))}
 
-        {/* top: shares */}
-        <text x={4} y={TOP.t - 12} fontSize="10" fill="var(--ink-3)">
-          share of the exploitability · share of the infosets, %
-        </text>
-        {Array.from({ length: yMax / 10 + 1 }, (_, k) => k * 10).map((v) => (
-          <g key={v}>
-            <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} stroke="var(--grid)" />
-            <text x={M.l - 8} y={y(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {v}
-            </text>
-          </g>
-        ))}
-        {bands.map(({ i }, k) => (
-          <g key={i}>
-            {profiles.map((p, s) => {
-              const v = share(REACH[p], i)
-              return (
-                <g key={p}>
-                  <rect x={barX(k, s)} y={y(v)} width={barW - 2} height={Math.max(0, y(0) - y(v))} fill={INK[p]} fillOpacity={0.9} />
-                  {profiles.length === 1 && v >= 1 && (
-                    <text x={barX(k, s) + (barW - 2) / 2} y={y(v) - 4} textAnchor="middle" fontSize="9.5" fill={INK[p]}>
-                      {v.toFixed(1)}
+              <text className="c-tick" x={0} y={BOTTOM.t - 18}>
+                <tspan className="c-strong">{w < 560 ? 'leak per 100 visits' : 'leak per 100 visits, chips'}</tspan> · lower is better ↓ · log
+              </text>
+              {ticks.map((v) => (
+                <g key={v}>
+                  <path className="c-grid" d={`M${l} ${ly(v)}H${r}`} />
+                  <text className="c-tick" x={l - 10} y={ly(v) + 4} textAnchor="end">
+                    {v}
+                  </text>
+                </g>
+              ))}
+              <path className="c-axis" d={`M${l} ${BOTTOM.t}V${BOTTOM.b}H${r}`} />
+              <Draw>
+                {profiles.map((p) => (
+                  <Line key={p} ink={INK[p]} pts={bands.map(({ i }, k) => [cx(k), ly(leak(REACH[p], i))] as const)} at={pick.at} />
+                ))}
+              </Draw>
+              <Ends x={cx(n - 1)} ends={ends.map((e) => ({ name: e.name, value: leakWord(e.v), y: ly(e.v), ink: e.ink }))} floor={BOTTOM.b} />
+
+              {[TOP.b, BOTTOM.b].map((at) => (
+                <path key={at} className="c-here" d={`M${l + pick.at * bw} ${at}h${bw}`} />
+              ))}
+              {edges.map((text, k) => (
+                <g key={k}>
+                  <path className="c-axis" d={`M${l + k * bw} ${BOTTOM.b}v5`} />
+                  {(edges.length - 1 - k) % every === 0 && (
+                    <text className="c-tick" x={l + k * bw} y={BOTTOM.b + 20} textAnchor="middle">
+                      {text}
                     </text>
                   )}
                 </g>
-              )
-            })}
-            <rect x={barX(k, profiles.length)} y={y(countShare(base, i))} width={barW - 2} height={Math.max(0, y(0) - y(countShare(base, i)))} fill="none" stroke="var(--ink-3)" />
-            {profiles.length === 1 && countShare(base, i) >= 1 && (
-              <text x={barX(k, profiles.length) + (barW - 2) / 2} y={y(countShare(base, i)) - 4} textAnchor="middle" fontSize="9.5" fill="var(--ink-3)">
-                {countShare(base, i).toFixed(1)}
-              </text>
-            )}
-          </g>
-        ))}
-
-        {/* bottom: leak per visit */}
-        <text x={4} y={BOTTOM.t - 12} fontSize="10" fill="var(--ink-3)">
-          leak per 100 visits: chips a best responder wins each time play reaches an average spot of the band, log
-        </text>
-        {lticks.map((v) => (
-          <g key={v}>
-            <line x1={M.l} x2={W - M.r} y1={ly(v)} y2={ly(v)} stroke="var(--grid)" />
-            <text x={M.l - 8} y={ly(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {v.toLocaleString(undefined, { maximumFractionDigits: 12 })}
-            </text>
-          </g>
-        ))}
-        {profiles.map((p) => {
-          const pts = bands.map(({ i }, k) => ({ k, v: leak(REACH[p], i) })).filter((d) => d.v > 0)
-          return (
-            <g key={p}>
-              <path d={pts.map((d, j) => `${j ? 'L' : 'M'} ${cx(d.k).toFixed(1)} ${ly(d.v).toFixed(1)}`).join(' ')} fill="none" stroke={INK[p]} strokeWidth={p === 'tabular' && profiles.length > 1 ? 1.6 : 2} />
-              {pts.map((d) => (
-                <circle key={d.k} cx={cx(d.k)} cy={ly(d.v)} r={3.2} fill={INK[p]} />
               ))}
-            </g>
+              <text className="c-tick" x={l} y={BOTTOM.b + 42}>
+                {w < 560 ? 'how often play gets there, in hands' : 'how often play reaches the spot, in hands: common at the left, rare at the right'}
+              </text>
+              <Columns xs={bands.map((_, k) => cx(k))} box={{ l, r, t: TOP.t, b: BOTTOM.b }} pick={pick} />
+            </>
           )
-        })}
-        {starts.map(({ p, v, ly: yy }) => (
-          <text key={p} x={cx(0) - 8} y={yy} textAnchor="end" fontSize="10.5" fill={INK[p]}>
-            {leakWord(v)}
-          </text>
-        ))}
-        {ends.map(({ p, v, ly: yy }) => (
-          <text key={p} x={cx(n - 1) + 9} y={yy} fontSize="10.5" fill={INK[p]}>
-            {profiles.length > 1 ? `${REACH_SHORT[p]} ${leakWord(v)}` : leakWord(v)}
-          </text>
-        ))}
-
-        {/* the shared axis: band edges, how often a spot comes up */}
-        {bands.map(({ bin }, k) => (
-          <g key={bin.floor}>
-            <line x1={M.l + k * bw} x2={M.l + k * bw} y1={TOP.t} y2={BOTTOM.b} stroke="var(--grid)" />
-            <text x={M.l + k * bw} y={BOTTOM.b + 18} textAnchor="middle" fontSize="10" fill="var(--ink-3)">
-              {bin.ceiling === null ? '' : edgeWord(bin.ceiling)}
-            </text>
-          </g>
-        ))}
-        <line x1={W - M.r} x2={W - M.r} y1={TOP.t} y2={BOTTOM.b} stroke="var(--grid)" />
-        <text x={W - M.r} y={BOTTOM.b + 18} textAnchor="middle" fontSize="10" fill="var(--ink-3)">
-          {edgeWord(bands[n - 1].bin.floor)}
-        </text>
-        <text x={M.l} y={BOTTOM.b + 38} fontSize="10" fill="var(--ink-3)">
-          how often play reaches the spot, once in N hands: commonest bands at the left, rarest at the right
-        </text>
-
-        {bands.map((_, k) => (
-          <rect key={k} x={M.l + k * bw} y={TOP.t} width={bw} height={BOTTOM.b - TOP.t} fill="transparent" onMouseEnter={() => setAt(k)} onPointerDown={() => setAt(k)} />
-        ))}
-      </svg>
-      <dl className="readout" aria-live="polite" aria-atomic="true">
-        <div>
-          <dt>band</dt>
-          <dd>{binLabel(picked.bin)}</dd>
-        </div>
-        <div>
-          <dt>infosets</dt>
-          <dd>
-            {base.bins[picked.i].infosets.toLocaleString()}
-            <small>{countShare(base, picked.i).toFixed(1)}% of the rows</small>
-          </dd>
-        </div>
-        {profiles.map((p) => (
-          <div key={p}>
-            <dt style={{ color: INK[p] }}>{REACH_NAME[p]}</dt>
-            <dd>
-              {share(REACH[p], picked.i).toFixed(1)}% of its exploitability
-              <small>{leak(REACH[p], picked.i).toFixed(2)} chips per 100 visits</small>
-            </dd>
-          </div>
-        ))}
-      </dl>
+        }}
+      </Plot>
+      <Readout
+        title={`Reached ${binLabel(picked.bin)}`}
+        rows={[
+          { name: 'infosets', value: base.bins[picked.i].infosets.toLocaleString(), note: `${countShare(base, picked.i).toFixed(1)}% of the rows` },
+          ...profiles.map((p) => ({
+            name: REACH_NAME[p],
+            value: `${share(REACH[p], picked.i).toFixed(1)}%`,
+            note: `${leak(REACH[p], picked.i).toFixed(2)} chips per 100 visits`,
+          })),
+        ]}
+      />
     </>
   )
 }

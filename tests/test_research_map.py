@@ -267,6 +267,15 @@ def _class_key_round_two_residual() -> str:
     return f"{100 * stages['round 2']['residual_share']['class']:.0f}%"
 
 
+def _vr_gain_in_deep_cfr() -> str:
+    """The mean over three seeds of the baseline's cut to Deep CFR's exact average at 1M hands, in percent."""
+
+    def last(arm: str, seed: int) -> float:
+        return _grade(f"figures/rung4/vr/net-{arm}-s{seed}.json", "deep/00100/exact")
+
+    return f"{100 * sum(1 - last('vr_class', seed) / last('none', seed) for seed in range(3)) / 3:.1f}%"
+
+
 PINNED = (
     ("convergence", _fold_of_lcfr_over_deep_cfr_at_1m),
     ("size-sweep", _width_cut_64_to_128),
@@ -281,6 +290,7 @@ PINNED = (
     ("pcs", _pcs_gain),
     ("targeted", _round_two_variance_reduction),
     ("vr-mccfr", _vr_gain_at_1m),
+    ("vr-deep", _vr_gain_in_deep_cfr),
     ("baselines", _class_key_round_two_residual),
 )
 

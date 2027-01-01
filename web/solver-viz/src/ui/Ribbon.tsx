@@ -33,13 +33,10 @@ export const RIBBON_KEYS: { key: RibbonView; label: string }[] = [
   { key: 'scoop', label: 'scoop' },
 ]
 
-/** The gap between the bands and a class's name, an 11.5 px Geist character's average advance, and the characters a share (" 6.2%") adds. */
+/** The gap between the bands and a class's name, a 12 px Onest character's average advance, and the characters a share (" 6.2%") adds. */
 const NAME_GAP = 8
-const CHAR_W = 6.3
+const CHAR_W = 6.6
 const SHARE_CHARS = 5
-
-/** The drawing's size where the page gives it a column and lets it set its own height. */
-const NATURAL = { w: 272, h: 300 } as const
 
 export function Ribbon({
   bins,
@@ -47,7 +44,6 @@ export function Ribbon({
   rview,
   onView,
   percentile,
-  fill,
 }: {
   /** the sorted slices, weakest first, for the four sorting keys */
   bins: Mix[]
@@ -57,8 +53,6 @@ export function Ribbon({
   onView: (k: RibbonView) => void
   /** the held hand's percentile under the key, or null when no whole hand is placed */
   percentile: number | null
-  /** draw at the size of the box the page gives it (the one-window layouts), not at its own */
-  fill?: boolean
 }) {
   return (
     <div className="ribbon">
@@ -69,7 +63,7 @@ export function Ribbon({
           </button>
         ))}
       </span>
-      {fill ? <Measured>{(w, h) => <RibbonDrawing bins={bins} classes={classes} rview={rview} percentile={percentile} w={w} h={h} />}</Measured> : <RibbonDrawing bins={bins} classes={classes} rview={rview} percentile={percentile} w={NATURAL.w} h={NATURAL.h} />}
+      <Measured>{(w, h) => <RibbonDrawing bins={bins} classes={classes} rview={rview} percentile={percentile} w={w} h={h} />}</Measured>
       <p className="legend-line">
         {rview === 'class'
           ? 'Each band is one inner class at its share of the range in view, split by its mix; the strongest class is on top.'
@@ -84,10 +78,10 @@ export function Ribbon({
 /**
  * `bins`, `classes`, `rview`, `percentile`: as `Ribbon` takes them; `w` and
  * `h`: the drawing's size in px, which is also its viewBox, so a label is
- * the same 11.5 px in a 300 px column and in a 150 px tile.
+ * the same 12 px in a 300 px column and in a 150 px tile.
  * Returns the strip alone: the class stack (the bands in the left half, each
  * named at its right) or the sorted slices across the full width.
- * `Ribbon` draws it once, at its natural size or at the measured box.
+ * `Ribbon` draws it at the measured box.
  */
 function RibbonDrawing({ bins, classes, rview, percentile, w: W, h: H }: { bins: Mix[]; classes: { label: string; cell: Cell }[]; rview: RibbonView; percentile: number | null; w: number; h: number }) {
   // The class names sit to the right of the bands, so the bands give up width to the longest
@@ -123,7 +117,7 @@ function RibbonDrawing({ bins, classes, rview, percentile, w: W, h: H }: { bins:
       bands.push(
         <g key={label}>
           {fills(cell, top, Math.max(0, h - 1), BW, label)}
-          {h >= 13 && (
+          {h >= 14 && (
             <text x={BW + NAME_GAP} y={top + Math.min(h / 2, 12) + 4} className="rx-band-name">
               {label.length > room ? `${label.slice(0, Math.max(1, room - 1))}…` : label}
               {label.length + SHARE_CHARS <= room && (

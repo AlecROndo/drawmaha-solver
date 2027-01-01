@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { onReducedMotion, reducedMotion } from '../bench/motion'
 import { Engine, type Mode } from '../sim/engine'
 import type { Action, Vec3 } from '../sim/game'
 
@@ -28,9 +29,7 @@ export function useSimulation(): Simulation {
   const [seed, setSeedState] = useState(42)
   const [fixedDist, setFixedDistState] = useState<Vec3>(DEFAULT_DIST)
   // The page opens alive: auto-run unless the user prefers reduced motion.
-  const [running, setRunning] = useState(
-    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
+  const [running, setRunning] = useState(() => !reducedMotion())
   const [speed, setSpeed] = useState(1000)
   const [version, setVersion] = useState(0)
 
@@ -93,6 +92,9 @@ export function useSimulation(): Simulation {
     },
     [bump],
   )
+
+  // Switched on while the page is open, the setting pauses the run; Run still starts it by hand.
+  useEffect(() => onReducedMotion((on) => on && setRunning(false)), [])
 
   // Run loop: batch iterations inside requestAnimationFrame; React renders
   // once per frame from a snapshot, never per iteration.

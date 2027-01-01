@@ -16,9 +16,6 @@ export type Column = 'linear' | 'uniform' | 'quadratic'
 export const RULES: Rule[] = ['vanilla', 'lcfr', 'cfrplus', 'dcfr']
 export const RULE_NAME: Record<Rule, string> = { vanilla: 'vanilla', lcfr: 'LCFR', cfrplus: 'CFR+', dcfr: 'DCFR' }
 
-/** Which rules keep negative regret; the race's finding splits on this. */
-export const KEEPS_NEGATIVE: Record<Rule, boolean> = { vanilla: true, lcfr: true, cfrplus: false, dcfr: false }
-
 export interface Grade {
   br0: number
   br1: number

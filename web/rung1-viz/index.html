@@ -7,9 +7,13 @@
       name="description"
       content="Interactive visualizer: CFR solving Kuhn poker. Scrub 100,000 iterations and watch twelve information sets settle onto the known closed-form equilibrium, then play a hand against it."
     />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Kuhn poker · Benchmarks · Drawmaha Solver</title>
+    <!-- A page change keeps the old page up until this app has drawn its bar, so no blank page shows between two. -->
+    <link rel="expect" href="#bar" blocking="render" />
+    <!-- The bar's strand, the one copy every page of the site loads; the app's own dev server does not serve it. -->
+    <script type="module" src="/drift.js" vite-ignore></script>
   </head>
   <body>
     <div id="root"></div>

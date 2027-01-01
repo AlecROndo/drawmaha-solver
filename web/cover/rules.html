@@ -6,168 +6,205 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rules of Drawmaha · Drawmaha Solver</title>
-<meta name="description" content="Drawmaha is a split-pot draw and Omaha hybrid: five cards each, an Omaha board with one draw after the flop, and a pot paid half to the best Omaha hand and half to the best draw hand.">
-<meta name="theme-color" content="#f7f5f0">
+<meta name="description" content="How Drawmaha is played: five cards each, a shared board with one draw after the flop, and a pot paid half to the best Omaha hand and half to the best draw hand.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/theme.css">
 <style>
 /* Page layout only; the chrome, the tokens and the type come from /theme.css. */
 main { padding-bottom: 0; }
-.num { font-variant-numeric: tabular-nums; }
-.muted { color: var(--ink-3); }
-.more { color: var(--ink); font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--rule-2); transition: color 0.15s, border-color 0.15s; }
-.more:hover { color: var(--accent); border-color: var(--accent); }
-.prose a, .fig-cap a, td a.in, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-tint); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
-.prose a:hover, .fig-cap a:hover, td a.in:hover, .note a:hover { text-decoration-color: var(--accent); }
-code { font-family: var(--mono); font-size: 0.86em; background: var(--paper-2); padding: 1px 5px; border-radius: 3px; color: var(--ink); }
-.band { margin-top: 112px; }
-.split-aside h2 { margin-top: 0; }
-.split-aside p.more-row { margin-top: 20px; }
-/* charts: ink, the accent for the finding, muted ink; a dash for a fourth series */
-.ch-grid { stroke: var(--rule); stroke-width: 1; }
-.ch-base { stroke: var(--rule-2); stroke-width: 1; }
-.ch-ax { fill: var(--ink-3); font-size: 11px; }
-.ch-row { fill: var(--ink); font-size: 13px; }
-.ch-val { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
-.ch-line { fill: none; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
-.ch-line.ch-heavy { stroke-width: 2.5; }
-.ch-pt { stroke: var(--paper); stroke-width: 1.5; }
-.ch-lbl { font-size: 12px; font-weight: 600; }
-.ch-end { fill: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
-.ch-guide { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 4; }
-.t-acc { stroke: var(--accent); } .t-ink { stroke: var(--ink); } .t-mut { stroke: var(--ink-3); }
-.f-acc { fill: var(--accent); } .f-ink { fill: var(--ink); } .f-mut { fill: var(--ink-3); } .f-chk { fill: var(--act-check); } .f-rule { fill: var(--rule-2); }
-/* a grade in a table: the number in the serif, what it is in beneath */
-.grade b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.1; color: var(--ink); }
-.grade span { display: block; margin-top: 5px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
-table.hair tr.dim .grade b { color: var(--ink-3); }
-table.hair td.k a { text-decoration: none; }
-table.hair td.k a:hover { color: var(--accent); }
+.prose a, .fig-cap a, .note a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+.prose a:hover, .fig-cap a:hover, .note a:hover { text-decoration-color: var(--accent); }
+code { font-family: var(--mono); font-size: max(12px, 0.86em); background: var(--paper-2); padding: 1px 5px; border-radius: var(--r-1); color: var(--ink); overflow-wrap: anywhere; }
 /* cards */
-.cards { display: flex; gap: 8px; align-items: center; }
-.pc { --w: 46px; } /* the theme's .cardface, the bleed pip, at the page's size */
-.pc.out { opacity: 0.4; }
-/* a mix bar: check / fold in blue, bet in the accent */
-.mix { display: flex; height: 8px; gap: 2px; }
-.mix i { display: block; height: 100%; }
-.mix .c { background: var(--act-check); }
-.mix .b { background: var(--accent); }
-.key { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
-.key::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
-.key.c { color: var(--act-check); } .key.b { color: var(--accent); }
-.key span { color: var(--ink-2); }
-@media (max-width: 1024px) {
-  .band { margin-top: 72px; }
+.pc { --w: 46px; } /* the theme's .cardface at the page's size */
+
+:root { --edge: max(var(--gutter), calc((100vw - 1760px) / 2)); --faint: #8a94a3; }
+main.wrap { max-width: none; padding: 48px var(--edge) 0; }
+footer .wrap { max-width: none; padding: 0 var(--edge); }
+h1 { font-size: 56px; line-height: 1.06; letter-spacing: -0.045em; }
+h1 span { color: var(--faint); }
+h2 { font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.lede { max-width: 46ch; margin: 24px 0 0; line-height: 1.55; text-wrap: pretty; }
+.eyebrow { margin-bottom: 16px; }
+.sec { padding-top: 96px; }
+.body { max-width: 640px; margin: 16px 0 0; color: var(--ink-2); }
+.arrow { display: inline-block; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 3px; transition: color 0.15s, border-color 0.15s; }
+.arrow.on::after { content: ' →'; }
+.arrow:hover { color: var(--accent); border-color: var(--accent); }
+.c-label { font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.c-label b { color: var(--ink); font-weight: 500; }
+.mono { font: 400 12px/1.5 var(--mono); color: var(--ink-3); margin: 0; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a moving figure (web/cover/*-figure.js): held back until its module has laid it out, so the plain list under it does not flash */
+.js [data-figure]:not([data-live]) { visibility: hidden; }
+/* the chart language */
+.chart { min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 400 12px/1 var(--mono); }
+.chart .c-phone { display: none; }
+.c-title { margin: 0 0 14px; font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+.c-title b { font-weight: 400; color: var(--ink); }
+.c-axis { fill: none; stroke: var(--rule-2); }
+.c-grid { stroke: var(--rule); }
+.c-tick { fill: var(--ink-3); }
+.c-line { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.c-trace { fill: none; stroke: var(--rule-2); stroke-linejoin: round; }
+.c-pt { fill: var(--paper); stroke: var(--c); }
+.c-dot, .c-bar { fill: var(--c); }
+.c-end { fill: var(--c); }
+.c-end tspan { fill: var(--ink); font-weight: 500; }
+.c-guide { fill: none; stroke: var(--ink); stroke-dasharray: 3 4; }
+.c-at { stroke: var(--ink-3); visibility: hidden; }
+.r-subject { --c: var(--series-1); }
+.r-second { --c: var(--series-2); }
+.r-control { --c: var(--series-3); }
+.r-third { --c: var(--series-4); }
+.c-line.r-control { stroke-dasharray: 5 4; }
+.c-line.r-third { stroke-dasharray: 1.5 3.5; }
+/* a chart draws once as it comes into view; only the script hides it, so with none, or on paper, it is whole */
+.c-draw { clip-path: inset(-8px); transition: clip-path 700ms var(--ease-out); }
+.c-draw.is-waiting { clip-path: inset(-8px 100% -8px -8px); }
+@media print { .c-draw.is-waiting { clip-path: none; } }
+@media (prefers-reduced-motion: reduce) { .c-draw { transition: none; } }
+@media (max-width: 768px) {
+  main.wrap { padding-top: 32px; }
+  h1 { font-size: 36px; }
+  h2 { font-size: 26px; }
+  .sec { padding-top: 64px; }
+  .chart .c-desk { display: none; }
+  .chart .c-phone { display: block; }
 }
 
-.band.first { margin-top: 48px; }
-.band.first > .fig { border-top: 0; padding-top: 0; }
-.ruler { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
-.ruler li { display: flex; flex-direction: column; padding: 18px 20px 0 0; margin-right: 20px; border-right: 1px solid var(--rule); }
-.ruler li:last-child { border-right: 0; margin-right: 0; }
-.st-n { font-family: var(--serif); font-size: 30px; line-height: 1; margin-bottom: 10px; color: var(--ink); }
-.st-t { font-weight: 500; margin-bottom: 4px; }
-.st-d { font-size: 13px; line-height: 1.45; color: var(--ink-3); flex: 1; }
-.st-bet { margin-top: 16px; padding: 10px 0 14px; border-top: 1px solid var(--rule); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
-.st-bet.on { color: var(--accent); border-top: 2px solid var(--accent); padding-top: 9px; }
-.ruler li.show .st-n { color: var(--ink-3); }
-.hand-row { display: flex; gap: 40px; align-items: flex-end; }
-.hand-row .eyebrow { margin-bottom: 10px; }
-.reads { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; }
-.reads td.r, .reads td.k { white-space: nowrap; }
-.size-h { margin-top: 0; max-width: 24ch; }
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); margin-top: 28px; }
-.tiles > div { padding: 22px 24px 22px 0; }
-.tiles > div + div { border-left: 1px solid var(--rule); padding-left: 24px; }
-.tiles .v { display: block; font-family: var(--serif); font-size: 44px; line-height: 1; letter-spacing: -0.02em; color: var(--ink); }
-.tiles .l { display: block; margin-top: 10px; font-size: 13px; line-height: 1.45; color: var(--ink-3); max-width: 32ch; }
-.close { margin: 28px 0 0; max-width: 640px; font-family: var(--serif); font-size: 18px; line-height: 1.6; color: var(--ink-2); }
+/* the first screen: words at left, the holding scored twice at right */
+.hero { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 48px; align-items: center; min-height: max(760px, calc(min(100vh, 1080px) - var(--nav-h) - 96px)); }
+.next { margin: 32px 0 0; }
+.next .arrow { border-bottom-color: var(--rule-2); color: var(--ink-3); }
+.two { width: min(680px, 100%); justify-self: end; }
+.js .two:not([data-live]) { aspect-ratio: 680 / 760; }
+.two p { margin: 0; }
+.two .cardface { --w: 44px; }
+.two .dim, .gone { opacity: 0.38; }
+.two:not([data-live]) > * { margin-bottom: 16px; }
+.two:not([data-live]) .flat { display: flex; gap: 6px; }
+.two .mono[data-part] { text-align: right; }
+.two:not([data-live]) .mono[data-part] { text-align: left; }
+.out .c-label { color: var(--ink); }
+.out .made { margin: 8px 0; font: 600 24px/1 var(--sans); letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+/* six stations on one hairline: a dot where there is a betting round, a ring where there is none */
+.streets { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 48px 0 0; padding: 0; list-style: none; }
+.streets::before { content: ''; position: absolute; left: 0; right: 0; top: 3px; height: 1px; background: var(--rule-2); }
+.streets li { position: relative; padding: 32px 24px 0 0; }
+.streets li::before { content: ''; position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--ink-3); }
+.streets li[data-bet]::before { background: var(--ink); box-shadow: none; }
+.streets li[data-bet] .c-label { color: var(--ink); }
+.streets h3 { margin: 12px 0 16px; font-size: 24px; line-height: 1.15; letter-spacing: -0.025em; }
+.st-cards { display: flex; align-items: center; gap: 4px; height: 41px; margin-bottom: 16px; }
+.st-cards .pc { --w: 30px; }
+.st-cards .to { margin: 0 4px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.st-say { margin: 0; max-width: 26ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.reads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.reads p:not(.c-label) { margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+/* three numbers at left, the sizes and the ways on at right */
+.why { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 48px; }
+.big { margin: 0; }
+.big + .big { margin-top: 32px; }
+.big b { display: block; font: 600 44px/1 var(--sans); letter-spacing: -0.04em; color: var(--ink); }
+.big span { display: block; margin-top: 8px; max-width: 40ch; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.why .body { margin-top: 48px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 24px 0 0; }
+@media (min-width: 1600px) { .two { justify-self: center; } }
+@media (max-width: 1400px) {
+  .hero, .why { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
+}
 @media (max-width: 1024px) {
-  .ruler { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }
-  .ruler li:nth-child(3n) { border-right: 0; }
-  .reads { grid-template-columns: minmax(0, 1fr); }
+  .hero, .why { grid-template-columns: minmax(0, 1fr); }
+  .hero { min-height: 0; }
+  .two { justify-self: start; }
+  .streets { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
+  .streets::before { display: none; }
+  .reads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
-  .ruler { grid-template-columns: minmax(0, 1fr); }
-  .ruler li { border-right: 0; margin-right: 0; }
-  .tiles { grid-template-columns: minmax(0, 1fr); }
-  .tiles > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
-  .hand-row { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .streets, .reads { grid-template-columns: minmax(0, 1fr); }
+  .streets li { padding: 0 0 0 24px; }
+  .streets li::before { top: 4px; }
+  .st-cards:empty { display: none; }
+  .two .out + .out { margin-top: 20px; }
+  .st-say { max-width: 46ch; }
 }
 </style>
+<script type="module" src="/drift.js"></script>
 </head>
 <body>
-<header class="top">
+<header class="top" id="bar">
   <div class="wrap">
-    <a class="chip-home" href="/" aria-label="Drawmaha home"><canvas aria-hidden="true"></canvas><span class="word">Drawmaha <small>Solver</small></span></a>
+    <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+    <span class="signed"><small>made by</small> Alec Ondo</span>
+    <span class="drift" aria-hidden="true"></span>
     <nav class="nav" aria-label="Site">
       <a class="navbtn" href="/research">Research</a>
       <a class="navbtn" href="/solver">Solver</a>
-      <a class="navbtn" href="/benchmarks">Benchmarks</a>
       <a class="navbtn" href="/play">Play</a>
+      <a class="navbtn" href="/benchmarks">Benchmarks</a>
       <a class="navbtn" href="/rules" aria-current="page">Rules</a>
       <a class="navbtn" href="/wiki">Wiki</a>
+      <i class="navrule" aria-hidden="true"></i>
     </nav>
-    <a class="btn primary" href="/solver">Open the solver</a>
   </div>
 </header>
 <main class="wrap">
 
-<header class="page-head">
-  <div class="page-head-copy">
+<section class="hero" id="hand">
+  <div>
     <p class="eyebrow">Rules</p>
-    <h1>Omaha meets five-card draw.</h1>
-    <p class="lede">Drawmaha is a split-pot draw and Omaha hybrid, played here heads-up and pot-limit. Each player holds five cards, a board is dealt as in Omaha with one draw after the flop, and at showdown the same five cards are read twice: half the pot to the best Omaha hand, half to the best five-card draw hand.</p>
+    <h1>Omaha meets<br><span>five-card draw.</span></h1>
+    <p class="lede">Drawmaha is a poker game with a split pot, played here by two players. Each holds five private cards, may swap any of them once, and shares five board cards with the other. Half the pot goes to the best Omaha hand, two held cards with three from the board. The other half goes to the best five-card hand held.</p>
+    <p class="next"><a class="arrow" href="#streets">One hand, street by street ↓</a></p>
   </div>
-</header>
-
-<section class="band first" id="streets">
-  <figure class="fig">
-    <div class="fig-head"><span class="fig-n">Figure 1</span><div class="fig-title">One hand, street by street</div>
-    <div class="fig-sub">The order of one hand; the accent marks a betting round</div></div>
-    <div class="fig-body"><ol class="ruler"><li><span class="st-n num">1</span><span class="st-t">Deal</span><span class="st-d">Five cards to each player, face down. Both ante: a bomb pot, so there is no betting before the flop.</span><span class="st-bet">no betting</span></li><li><span class="st-n num">2</span><span class="st-t">Flop</span><span class="st-d">Three cards to the board, face up and shared.</span><span class="st-bet on">a betting round</span></li><li><span class="st-n num">3</span><span class="st-t">Draw</span><span class="st-d">Each player discards none to all five and takes as many back. A player who draws exactly one card gets it dealt face up; keep it, or take the next one face down.</span><span class="st-bet">no betting</span></li><li><span class="st-n num">4</span><span class="st-t">Turn</span><span class="st-d">A fourth card to the board.</span><span class="st-bet on">a betting round</span></li><li><span class="st-n num">5</span><span class="st-t">River</span><span class="st-d">The fifth and last board card.</span><span class="st-bet on">a betting round</span></li><li class="show"><span class="st-n num" aria-hidden="true">&#160;</span><span class="st-t">Showdown</span><span class="st-d">Half the pot to the best Omaha hand, half to the best draw hand. A tie for a half splits that half.</span></li></ol></div>
-    <figcaption class="fig-cap">Pot-limit throughout: a bet is at most the pot. The draw is the street Omaha never has, and it is where the tree grows.</figcaption>
-  </figure>
-</section>
-
-<section class="band split" id="hand">
-  <div class="split-aside">
-    <p class="eyebrow">One hand, read twice</p>
-    <h2>One hand, two rankings</h2>
-    <p>Dealt A♠ K♠ 7♥ 7♦ 3♣. The flop comes Q♠ J♠ 7♣; the 3♣ is thrown and the 10♠ drawn; the turn is the 4♦ and the river the 9♠.</p>
-  </div>
-  <div class="split-main">
-    <figure class="fig">
-      <div class="fig-head"><span class="fig-n">Figure 2</span><div class="fig-title">One holding takes the Omaha half and loses the draw half</div>
-      <div class="fig-sub">The hand after the draw and the full board, scored by both rules</div></div>
-      <div class="fig-body">
-        <div class="hand-row"><div><p class="eyebrow">Hand after the draw</p><span class="cards"><span class="pc cardface su-s" role="img" aria-label="A♠"><b>A</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="K♠"><b>K</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="10♠"><b>T</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-h" role="img" aria-label="7♥"><b>7</b><i aria-hidden="true">♥</i></span><span class="pc cardface su-d" role="img" aria-label="7♦"><b>7</b><i aria-hidden="true">♦</i></span></span></div><div><p class="eyebrow">Board</p><span class="cards"><span class="pc cardface su-s" role="img" aria-label="Q♠"><b>Q</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="J♠"><b>J</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-c" role="img" aria-label="7♣"><b>7</b><i aria-hidden="true">♣</i></span><span class="pc cardface su-d" role="img" aria-label="4♦"><b>4</b><i aria-hidden="true">♦</i></span><span class="pc cardface su-s" role="img" aria-label="9♠"><b>9</b><i aria-hidden="true">♠</i></span></span></div></div>
-        <div class="reads">
-          <table class="hair"><thead><tr><th>Omaha half</th><th class="r">Result</th></tr></thead><tbody>
-            <tr><td class="k">K♠ 10♠ + Q♠ J♠ 9♠</td><td class="r n">King-high straight flush</td></tr>
-            <tr><td colspan="2">Exactly two from the hand and exactly three from the board. The A♠ cannot join: only two held cards may play.</td></tr>
-          </tbody></table>
-          <table class="hair"><thead><tr><th>Draw half</th><th class="r">Result</th></tr></thead><tbody>
-            <tr><td class="k">A♠ K♠ 10♠ 7♥ 7♦</td><td class="r n">Pair of sevens</td></tr>
-            <tr><td colspan="2">The five held cards as they stand after the draw, no board. Against 9♦ 8♥ 7♠ 6♣ 5♦, a nine-high straight, this half is lost.</td></tr>
-          </tbody></table>
-        </div>
-      </div>
-      <figcaption class="fig-cap">Every bet in the hand was made with both readings in mind. A holding right for one half and wrong for the other is the ordinary case.</figcaption>
-    </figure>
+  <script>document.documentElement.classList.add('js')</script>
+  <div class="fig two" data-figure="two-readings" role="group" aria-label="One holding scored by both rules" aria-describedby="two-say">
+    <p id="two-say" class="unseen">King and ten of spades, with the queen, jack and nine of spades from the board, make a king-high straight flush for the Omaha half. All five held cards, with no board, make a pair of sevens for the draw half; against a nine-high straight that half is lost.</p>
+    <p class="c-label" data-part="hand-label">Your hand, after the draw</p>
+    <div class="flat" data-part="hand"><span class="cardface su-s" data-card="As" data-plays="draw" role="img" aria-label="ace of spades"><b>A</b><i aria-hidden="true">♠</i></span><span class="cardface su-s" data-card="Ks" data-plays="omaha draw" role="img" aria-label="king of spades"><b>K</b><i aria-hidden="true">♠</i></span><span class="cardface su-s" data-card="Ts" data-plays="omaha draw" role="img" aria-label="ten of spades"><b>T</b><i aria-hidden="true">♠</i></span><span class="cardface su-h" data-card="7h" data-plays="draw" role="img" aria-label="seven of hearts"><b>7</b><i aria-hidden="true">♥</i></span><span class="cardface su-d" data-card="7d" data-plays="draw" role="img" aria-label="seven of diamonds"><b>7</b><i aria-hidden="true">♦</i></span></div>
+    <p class="c-label" data-part="board-label">Board</p>
+    <div class="flat" data-part="board"><span class="cardface su-s" data-card="Qs" data-plays="omaha" role="img" aria-label="queen of spades"><b>Q</b><i aria-hidden="true">♠</i></span><span class="cardface su-s" data-card="Js" data-plays="omaha" role="img" aria-label="jack of spades"><b>J</b><i aria-hidden="true">♠</i></span><span class="cardface su-c dim" data-card="7c" data-plays="" role="img" aria-label="seven of clubs"><b>7</b><i aria-hidden="true">♣</i></span><span class="cardface su-d dim" data-card="4d" data-plays="" role="img" aria-label="four of diamonds"><b>4</b><i aria-hidden="true">♦</i></span><span class="cardface su-s" data-card="9s" data-plays="omaha" role="img" aria-label="nine of spades"><b>9</b><i aria-hidden="true">♠</i></span></div>
+    <p class="mono" data-part="stop-note" data-card="As">the ace cannot join:<br>two held cards only</p>
+    <div class="out" data-part="result" data-half="omaha" tabindex="0"><p class="c-label">Omaha half</p><p class="made">King-high straight flush</p><p class="mono">K♠ 10♠ + Q♠ J♠ 9♠<br>two held, three from the board</p></div>
+    <div class="out" data-part="result" data-half="draw" tabindex="0"><p class="c-label">Draw half</p><p class="made">Pair of sevens</p><p class="mono">A♠ K♠ 10♠ 7♥ 7♦<br>all five held, no board</p></div>
   </div>
 </section>
 
-<section class="band" id="size">
+<section class="sec" id="streets">
+  <p class="eyebrow">The order of one hand</p>
+  <h2>Three betting rounds, one draw.</h2>
+  <p class="lede">The black dots are the betting rounds. The draw, which Omaha does not have, comes after the first of them.</p>
+  <ol class="streets"><li><p class="c-label">1 · no betting</p><h3>Deal</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="A♠"><b>A</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="K♠"><b>K</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-h" role="img" aria-label="7♥"><b>7</b><i aria-hidden="true">♥</i></span><span class="pc cardface su-d" role="img" aria-label="7♦"><b>7</b><i aria-hidden="true">♦</i></span><span class="pc cardface su-c" role="img" aria-label="3♣"><b>3</b><i aria-hidden="true">♣</i></span></div><p class="st-say">Five cards to each player, face down. Both players put in an ante, a forced bet, and nobody bets before the flop: a bomb pot.</p></li><li data-bet><p class="c-label">2 · betting round</p><h3>Flop</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="Q♠"><b>Q</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-s" role="img" aria-label="J♠"><b>J</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-c" role="img" aria-label="7♣"><b>7</b><i aria-hidden="true">♣</i></span></div><p class="st-say">Three cards to the board, face up and shared.</p></li><li><p class="c-label">3 · no betting</p><h3>Draw</h3><div class="st-cards"><span class="gone"><span class="pc cardface su-c" role="img" aria-label="3♣"><b>3</b><i aria-hidden="true">♣</i></span></span><span class="to" role="img" aria-label="thrown for">→</span><span class="pc cardface su-s" role="img" aria-label="10♠"><b>T</b><i aria-hidden="true">♠</i></span></div><p class="st-say">Each player discards none to all five and takes as many back. A player who draws exactly one card gets it dealt face up; keep it, or take the next one face down.</p></li><li data-bet><p class="c-label">4 · betting round</p><h3>Turn</h3><div class="st-cards"><span class="pc cardface su-d" role="img" aria-label="4♦"><b>4</b><i aria-hidden="true">♦</i></span></div><p class="st-say">A fourth card to the board.</p></li><li data-bet><p class="c-label">5 · betting round</p><h3>River</h3><div class="st-cards"><span class="pc cardface su-s" role="img" aria-label="9♠"><b>9</b><i aria-hidden="true">♠</i></span></div><p class="st-say">The fifth and last board card.</p></li><li><p class="c-label">6 · the pot splits</p><h3>Showdown</h3><div class="st-cards"><span class="pc cardface su-d" role="img" aria-label="9♦"><b>9</b><i aria-hidden="true">♦</i></span><span class="pc cardface su-h" role="img" aria-label="8♥"><b>8</b><i aria-hidden="true">♥</i></span><span class="pc cardface su-s" role="img" aria-label="7♠"><b>7</b><i aria-hidden="true">♠</i></span><span class="pc cardface su-c" role="img" aria-label="6♣"><b>6</b><i aria-hidden="true">♣</i></span><span class="pc cardface su-d" role="img" aria-label="5♦"><b>5</b><i aria-hidden="true">♦</i></span></div><p class="st-say">The other player shows a straight. It wins the draw half and your straight flush wins the Omaha half, so each takes half the pot. A tie for a half splits that half.</p></li></ol>
+  <div class="reads">
+    <div><p class="c-label">Betting</p><p>In turn, each player checks, bets, calls, raises or folds. A bet is at most the size of the pot. If one player folds, the other takes the whole pot.</p></div>
+    <div><p class="c-label">Omaha half</p><p>Exactly two from the hand and exactly three from the board. The A♠ cannot join: only two held cards may play.</p></div>
+    <div><p class="c-label">Draw half</p><p>The five held cards as they stand after the draw, no board. Against 9♦ 8♥ 7♠ 6♣ 5♦, a nine-high straight, this half is lost.</p></div>
+    <div><p class="c-label">Which hand wins</p><p>Both halves use the usual poker order, best first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card. On a card, T is the ten.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="size">
   <p class="eyebrow">Why it is unsolved</p>
-  <h2 class="size-h">Two rankings and a draw</h2>
-  <div class="tiles">
-    <div><span class="v num">2,598,960</span><span class="l">five-card holdings a player can be dealt, against 1,326 in hold'em and 270,725 in Omaha</span></div>
-    <div><span class="v num">32</span><span class="l">ways to discard from each holding at the draw, each opening onto fresh cards off the deck</span></div>
-    <div><span class="v num">2</span><span class="l">rankings on one pot: an Omaha hand and a draw hand, read from the same five cards</span></div>
+  <h2>Two rankings and a draw.</h2>
+  <p class="lede">Every bet in the hand was made with both readings in mind. A holding right for one half and wrong for the other is the ordinary case.</p>
+  <div class="why">
+    <div>
+      <p class="big"><b>2,598,960</b><span>five-card holdings a player can be dealt, against 1,326 in hold'em and 270,725 in Omaha</span></p>
+      <p class="big"><b>32</b><span>ways to discard from each holding at the draw, each opening onto fresh cards off the deck</span></p>
+      <p class="big"><b>2</b><span>rankings on one pot: an Omaha hand and a draw hand, read from the same five cards</span></p>
+    </div>
+    <div>
+      <div class="chart"><p class="c-title"><b>holdings a player can be dealt</b></p><svg class="c-desk" viewBox="0 0 760 92" style="max-width:760px" role="img" aria-label="Holdings a player can be dealt: 1,326 in hold&#x27;em, 270,725 in Omaha, 2,598,960 in Drawmaha"><g class="c-draw"><rect class="c-bar r-control" x="71.6" y="8" width="1.0" height="8"/><rect class="c-bar r-control" x="71.6" y="36" width="63.7" height="8"/><rect class="c-bar r-subject" x="71.6" y="64" width="611.6" height="8"/></g><path class="c-axis" d="M71.6 0V92"/><text class="c-tick" x="59.6" y="16" text-anchor="end">Hold&#x27;em</text><text class="c-end" x="80.6" y="16"><tspan>1,326</tspan></text><text class="c-tick" x="59.6" y="44" text-anchor="end">Omaha</text><text class="c-end" x="143.3" y="44"><tspan>270,725</tspan></text><text class="c-tick" x="59.6" y="72" text-anchor="end">Drawmaha</text><text class="c-end" x="691.2" y="72"><tspan>2,598,960</tspan></text></svg><svg class="c-phone" viewBox="0 0 350 92" style="max-width:350px" role="img" aria-label="Holdings a player can be dealt: 1,326 in hold&#x27;em, 270,725 in Omaha, 2,598,960 in Drawmaha"><g class="c-draw"><rect class="c-bar r-control" x="71.6" y="8" width="1.0" height="8"/><rect class="c-bar r-control" x="71.6" y="36" width="21.0" height="8"/><rect class="c-bar r-subject" x="71.6" y="64" width="201.6" height="8"/></g><path class="c-axis" d="M71.6 0V92"/><text class="c-tick" x="59.6" y="16" text-anchor="end">Hold&#x27;em</text><text class="c-end" x="80.6" y="16"><tspan>1,326</tspan></text><text class="c-tick" x="59.6" y="44" text-anchor="end">Omaha</text><text class="c-end" x="100.6" y="44"><tspan>270,725</tspan></text><text class="c-tick" x="59.6" y="72" text-anchor="end">Drawmaha</text><text class="c-end" x="281.2" y="72"><tspan>2,598,960</tspan></text></svg></div>
+      <p class="body">The solver works up to the full game through smaller ones with known answers. Mini-drawmaha keeps the draw and the split pot on three cards and a fifteen-card deck, and it is solved.</p>
+      <p class="links"><a class="arrow" href="/research">Read the research →</a><a class="arrow" href="/benchmarks">See the benchmarks →</a><a class="arrow" href="/play">Play the solver →</a></p>
+    </div>
   </div>
-  <p class="close prose">The solver works up to the full game through smaller ones with known answers. Mini-drawmaha keeps the draw and the split pot on three cards and a fifteen-card deck, and it is solved: <a href="/research">read the research</a>, <a href="/benchmarks">see the benchmarks</a>, or <a href="/play">play the solver</a>.</p>
 </section>
 
 </main>
@@ -175,13 +212,12 @@ table.hair td.k a:hover { color: var(--accent); }
   <div class="wrap">
     <div class="foot-cols">
       <div class="foot-about">
-        <a class="chip-end" href="/" aria-label="Drawmaha home"><canvas aria-hidden="true"></canvas></a>
         <p>A research project by Alec Ondo. A heads-up pot-limit Drawmaha solver, built one solved game at a time, each graded against a known answer. Python, NumPy and torch; training on Modal; the site on Vercel. The code, the graders and the data behind every figure are public.</p>
       </div>
       <div>
         <h4>Product</h4>
         <ul>
-          <li><a href="/solver">Range explorer</a></li>
+          <li><a href="/explorer">Range explorer</a></li>
           <li><a href="/play">Play the solver</a></li>
           <li><a href="/rules">Rules of Drawmaha</a></li>
           <li><a href="/releases">Releases</a></li>
@@ -212,12 +248,22 @@ table.hair td.k a:hover { color: var(--accent); }
     </div>
   </div>
 </footer>
-<script src="/chip.js"></script>
+<script type="module" src="/rules-figure.js" onerror="document.documentElement.classList.remove('js')"></script>
 <script>
 (function () {
-  var colours = { mark: '#c8102e', ink: '#141414' };
-  mountChip(document.querySelector('.chip-home canvas'), { font: 1.5, mark: colours.mark, ink: colours.ink });
-  mountChip(document.querySelector('.chip-end canvas'), { font: 1.5, speed: 0.32, mark: colours.mark, ink: colours.ink });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.querySelectorAll('.c-draw').forEach(function (g) { g.classList.remove('is-waiting'); });
+        seen.unobserve(e.target);
+      });
+    }, { threshold: 0.35 });
+    document.querySelectorAll('.chart').forEach(function (c) {
+      c.querySelectorAll('.c-draw').forEach(function (g) { g.classList.add('is-waiting'); });
+      seen.observe(c);
+    });
+  }
 })();
 </script>
 </body>

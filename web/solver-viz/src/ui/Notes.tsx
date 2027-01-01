@@ -3,15 +3,12 @@
  * paragraph on where they come from, and one sentence per panel on how to
  * read it.
  *
- * Mini-drawmaha's paragraph is one text with two homes: the scrolling page
- * (`MiniRange.tsx`, on `/rung3`'s Learn tab) prints it at its foot and the
- * one-window page prints it in the sheet its "About" opens
- * (`fit/About.tsx`), so the two cannot drift. The per-panel sentences are
- * the sheet's alone. On the scrolling page each panel prints its own
- * sentence under itself (`Grid`, `Ribbon`, `Deck`, the hand so far's hint);
- * a page that fits a window has no room under a panel and hides those, so
- * `PANEL_NOTES` restates them in one list. A change to a panel's sentence is
- * a change here too.
+ * Mini-drawmaha's paragraph is one text with two homes: `/learn` prints it
+ * behind "How this page works" and `/explorer` in the sheet its "About" opens
+ * (`fit/About.tsx`), so the two cannot drift. The per-panel sentences are the
+ * sheet's alone. Each panel also draws its own sentence under itself (`Grid`,
+ * `Ribbon`, `Deck`, the hand so far's hint), which the page's sheet hides, so
+ * a change to a panel's sentence is a change in `PANEL_NOTES` too.
  */
 
 import { count } from './bars'
@@ -50,10 +47,10 @@ export function FullFootnote() {
 }
 
 const GRID_NOTE = (inHand: string) =>
-  `Rows: what the ${inHand} in hand make. Columns: what two of them make with the board. A cell’s tint is the action most of its region takes, deeper for a larger region; the bar along its foot is the region’s whole mix. Press a row or column header to keep only that region; press a cell to pin it.`
+  `Rows: what the ${inHand} in hand make. Columns: what two of them make with the board. A cell’s tint is the action most of its region takes, deeper for a larger region; the bar along its foot is the region’s whole mix. Press a row or column header to keep only that region; press a cell to see it at right.`
 const RIBBON_NOTE = 'By class, each band is one inner class at its share of the range in view, split by its mix, the strongest on top. The other keys sort every holding by one equity, weakest at the bottom.'
 const LEDGER_NOTE = 'The range as rows that open: an inner class, the outer columns within it, the hands in that cell. An action in the spot’s key sorts the classes by it.'
-const DECK_NOTE = 'Press a card to hold it; the range narrows to the holdings that contain every held card. The bar under a card is how over-represented it is among the holdings that bet the pot.'
+const DECK_NOTE = 'Press a card to hold it; the range narrows to the holdings that contain every held card. The bar under a card is how over-represented it is among the holdings that bet or raise.'
 
 /** One sentence per panel, per game, in the order the page lays the panels out. */
 export const PANEL_NOTES: Record<GameId, readonly (readonly [string, string])[]> = {

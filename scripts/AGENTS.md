@@ -12,10 +12,15 @@ docstring opens with the exact command to run it.
   its grade files under `figures/` and returns its experiments with their
   sentences, stat tiles and chart points computed; `research_map/schema.py`
   holds the records and refuses an unsourced figure, `research_map/papers.py`
-  the references); and `solver_fit_check.mjs`, the one Node script here,
-  which opens the served `/solver` in headless Chrome and fails if the range
-  explorer does not fit the window (Node 22 or later and a Chrome, no
-  package).
+  the references); and four browser checks in Node over a headless Chrome
+  (`chrome.mjs`, which they share; Node 22 or later and a Chrome, no
+  package): `solver_fit_check.mjs`, which fails if the range explorer at
+  `/explorer` does not fit the window; `main_pages_check.mjs`, which opens the
+  homepage, the solver and the research page and their old and new links;
+  `home_landing_check.mjs`, which counts what lands in the homepage's figure
+  against the number it prints; and `home_story_check.mjs`, which scrolls the
+  homepage's five steps, tabs through it, switches reduced motion and loads
+  it with its figure unable to run.
 - `leduc/` — `generate_referee.py` regenerates `tests/leduc/referee.json`
   from OpenSpiel.
 - `minidrawmaha/` — rung 3's race and its outputs: `generate_census.py`

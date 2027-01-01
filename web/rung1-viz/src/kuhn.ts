@@ -120,15 +120,18 @@ export function actionFrequency(
 
 export interface DecisionNode {
   key: Decision
+  /** The box's centre and its width; every box is `NODE_H` tall. */
   cx: number
   cy: number
+  w: number
   caption: string
 }
 
 export interface TerminalNode {
   key: string
-  cx: number
-  cy: number
+  /** Where the branch into this leaf ends; its two lines of text start 12 px to the right. */
+  x: number
+  y: number
   text: string
 }
 
@@ -140,38 +143,34 @@ export interface Edge {
 
 /**
  * The tree runs left to right, one column per action taken, because that is
- * the order a hand happens in and it lays the whole game on one line inside
- * the page's full-bleed plate. Every coordinate below is a centre.
+ * the order a hand happens in. It is drawn in a 1040 × 500 box, the size it
+ * has on a 1440 px window; the drawing scales with its container.
  *
- * The canvas is the drawn extent plus a 30px margin on all four sides. That
- * margin is what `TREE_W` has to be measured against: an SVG clips to its own
- * viewBox, and `.tree svg` is not `overflow: visible` (it cannot be — the wrap
- * scrolls on x), so a node reaching past `TREE_W` loses its right edge rather
- * than spilling. The rightmost terminals end at 928 + 176/2 = 1016.
+ * A decision is a hairline box that holds three bars; a finished hand is two
+ * lines of text where its branch ends. The rightmost leaves' text starts at
+ * 912 and "P0 folds · P1 +1" is about 120 wide, inside the 1040.
  */
-export const TREE_W = 1046
-export const TREE_H = 400
+export const TREE_W = 1040
+export const TREE_H = 500
 
-export const NODE_W = 214
-export const NODE_H = 96
+/** A decision box: at least this wide, wider only where its caption needs it. */
+export const NODE_W = 188
+export const NODE_H = 100
 
-export const TERMINAL_W = 176
-export const TERMINAL_H = 34
-
-/** Node centres, placed by hand so no edge crosses another. */
+/** Box centres, placed by hand so no branch crosses another. */
 export const DECISION_NODES: DecisionNode[] = [
-  { key: '', cx: 137, cy: 198, caption: 'P0 opens' },
-  { key: 'p', cx: 407, cy: 78, caption: 'P1 after a check' },
-  { key: 'b', cx: 407, cy: 318, caption: 'P1 facing a bet' },
-  { key: 'pb', cx: 677, cy: 78, caption: 'P0 facing a bet, after checking' },
+  { key: '', cx: 94, cy: 250, w: NODE_W, caption: 'P0 opens' },
+  { key: 'p', cx: 424, cy: 106, w: NODE_W, caption: 'P1 after a check' },
+  { key: 'b', cx: 424, cy: 410, w: NODE_W, caption: 'P1 facing a bet' },
+  { key: 'pb', cx: 792, cy: 51, w: 264, caption: 'P0 facing a bet, after checking' },
 ]
 
 export const TERMINAL_NODES: TerminalNode[] = [
-  { key: 'pp', cx: 658, cy: 195, text: 'showdown for 1' },
-  { key: 'bp', cx: 658, cy: 287, text: 'P1 folds · P0 +1' },
-  { key: 'bb', cx: 658, cy: 353, text: 'showdown for 2' },
-  { key: 'pbp', cx: 928, cy: 57, text: 'P0 folds · P1 +1' },
-  { key: 'pbb', cx: 928, cy: 123, text: 'showdown for 2' },
+  { key: 'pp', x: 660, y: 236, text: 'showdown for 1' },
+  { key: 'bp', x: 660, y: 368, text: 'P1 folds · P0 +1' },
+  { key: 'bb', x: 660, y: 464, text: 'showdown for 2' },
+  { key: 'pbp', x: 900, y: 150, text: 'P0 folds · P1 +1' },
+  { key: 'pbb', x: 900, y: 206, text: 'showdown for 2' },
 ]
 
 export const EDGES: Edge[] = [

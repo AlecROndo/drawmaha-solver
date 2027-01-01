@@ -129,6 +129,26 @@ describe('MiniData.load', () => {
   })
 })
 
+describe('MiniData.open', () => {
+  it('fetches the manifest alone, and a key table once, with the first point that reads it', async () => {
+    const w = world()
+    const data = await MiniData.open('mini/', w.fetcher)
+    expect(w.fetches).toEqual(['mini/index.json'])
+    await Promise.all([data.point(0), data.point(1)])
+    expect(data.shapeSize('b1d0')).toBe(970)
+    expect(w.fetches.filter((f) => f === 'mini/keys-b1d0.bin')).toHaveLength(1)
+  })
+  it('does not keep a key table that failed: the next point fetches it again', async () => {
+    const w = world()
+    const table = w.files.get('mini/keys-b1d0.bin') as Uint8Array
+    w.files.delete('mini/keys-b1d0.bin')
+    const data = await MiniData.open('mini/', w.fetcher)
+    await expect(data.point(0)).rejects.toThrow(/404/)
+    w.files.set('mini/keys-b1d0.bin', table)
+    expect((await data.point(0)).byteLength).toBe(970 * 2)
+  })
+})
+
 describe('keyIndex', () => {
   it('returns the row of a canonical key, and that row spells the key', async () => {
     const data = await MiniData.load('mini/', world().fetcher)

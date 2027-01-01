@@ -1,4 +1,4 @@
-# `solver-viz/` — the range interface at `/solver`
+# `solver-viz/` — the range interface at `/explorer`
 
 Two games behind one interface, and they are not equally real:
 
@@ -42,9 +42,14 @@ grid, ledger, deck and draw board draw both games through it; a view that
 needs more than that is asking for a per-game component, not a wider
 interface.
 
+**`web/main-viz` reads this app's source and exports.** The solver page at
+`/solver` imports `src/mini/` and `src/ui/MiniScore.tsx` and fetches
+`/explorer/mini*/`, as `/rung3`'s Learn does; those modules may import no
+package (`tests/test_vercel_config.py`).
+
 ## The page is one window
 
-On `/solver` the whole tool is on screen and the window does not scroll:
+On `/explorer` the whole tool is on screen and the window does not scroll:
 the hand so far and the deck at left, the spot's head over the matrix in the
 centre, every figure at once at right. `src/ui/fit/Shell.tsx` is that
 arrangement and it only places panels; each game builds its panels as tiles
@@ -67,10 +72,9 @@ and the rules behind it in `src/index.css` are what lock the window, from
   bar's About opens (`src/ui/Notes.tsx`, `src/ui/fit/About.tsx`). The grid's
   headers are the row and column filter, and the bar's select is the only
   strategy switch.
-- **`/rung3`'s Learn tab is the other form.** It is a tab of a page that
-  scrolls, so it renders `MiniRange` without `fit`: the same model as three
-  scrolling columns, with the filter lists and the strategy's radio list.
-  A panel changed for one page is a panel changed for both.
+- **`/learn` draws the same model in its own layout.** It reads
+  `useMiniRange` and styles its own parts (`web/rung3-viz/src/ui/learn/`), so
+  a number changed here changes there and a panel changed here does not.
 - **A layout change is checked in a browser.** No unit test can hold "it
   fits": build and serve the site, then run
   `node scripts/site/solver_fit_check.mjs`, which opens both games at four

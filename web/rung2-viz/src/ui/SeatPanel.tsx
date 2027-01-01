@@ -1,91 +1,41 @@
 import { useState } from 'react'
-
+import { Slider } from '../../../rung0-viz/src/bench/parts'
 import { keyFor, rankWeights, word, RANKS, type Act, type Rank } from '../leduc'
 import { SOLVE } from '../solve'
 import { boardPending, lineOver, stateAt, type Line, type Walk } from '../timeline'
+import { MixBar } from './MixBar'
+import { NextActions } from './Timeline'
+import { actsOf, pct, type Row } from './mix'
 import { activeStrategy, type Exploit } from './useExploit'
-import { Figure } from './site'
-
-/** Bar and number order: aggression leads, the bet or raise first and the fold last. */
-const ORDER: Act[] = ['r', 'c', 'f']
-
-const acts = (row: Partial<Record<Act, number>>): Act[] => ORDER.filter((a) => a in row)
-
-const pct = (x: number): string => `${(x * 100).toFixed(0)}%`
 
 const SAME = 1e-4
 
-const rowsDiffer = (
-  a: Partial<Record<Act, number>>,
-  b: Partial<Record<Act, number>>,
-): boolean => (Object.keys(a) as Act[]).some((act) => Math.abs((a[act] ?? 0) - (b[act] ?? 0)) > SAME)
+/** Whether two rows are different strategies, past rounding. */
+const rowsDiffer = (a: Row, b: Row): boolean => actsOf(a).some((act) => Math.abs((a[act] ?? 0) - (b[act] ?? 0)) > SAME)
 
 /**
- * Each segment is classed by the word the action is at this spot (bet, raise,
- * check, call, fold), so the action triplet colours it: the bet in the
- * accent, the call in green, the check and the fold in blue.
- *
- * One row's whole mixed strategy — and, once a run exists, the Nash baseline
- * as a slim muted lane beneath it, so "where it was" and "where it moved"
- * read in one glance without a separate diff view.
- */
-function Mix({
-  row,
-  base,
-  locked,
-  ctx,
-}: {
-  row: Partial<Record<Act, number>>
-  base: Partial<Record<Act, number>> | null
-  locked: boolean
-  /** the line the actor faced, which names each action */
-  ctx: string
-}) {
-  return (
-    <div className="mixwrap">
-      <div className={locked ? 'mix held' : 'mix'}>
-        {acts(row).map((a) => (
-          <i key={a} className={word(a, ctx)} style={{ width: `${((row[a] ?? 0) * 100).toFixed(2)}%` }} />
-        ))}
-      </div>
-      {base && (
-        <div className="mix was" aria-label="the Nash baseline before your edit">
-          {acts(base).map((a) => (
-            <i key={a} className={word(a, ctx)} style={{ width: `${((base[a] ?? 0) * 100).toFixed(2)}%` }} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * What the seat likely holds, before a word about what it does. A strategy
- * row can be all bet — "bets every king" — while kings are nearly gone
- * from the range, filtered out by the deal, the board, and the line itself.
- * This bar is that filter, the ranks shaded from light (jack) to dark (king). It reads the
- * response strategy when a run exists: edited strategies move ranges too.
+ * What the seat likely holds, before a word about what it does: a row can bet
+ * every king while kings are nearly gone from the range, filtered out by the
+ * deal, the board and the line. It reads the response once a run exists,
+ * since edited strategies move ranges too.
  */
 function Holding({ seat, s, x }: { seat: 0 | 1; s: Line; x: Exploit }) {
   const weights = rankWeights(seat, s, activeStrategy(x.run))
   return (
-    <div className="holding">
-      <span className="k">Likely holding</span>
-      <div className="range-bar">
-        {RANKS.map(
-          (r, i) =>
-            weights[i] > 0.0005 && (
-              <i key={r} className={r} style={{ width: `${(weights[i] * 100).toFixed(2)}%` }} />
-            ),
-        )}
-      </div>
-      <span className="range-nums">
+    <div className="holding mono">
+      <span>Likely holding</span>
+      <span>
         {RANKS.map((r, i) => (
-          <span key={r} className={`rank ${r}`}>
-            {r} {pct(weights[i])}
+          <span key={r}>
+            {r} <b>{pct(weights[i])}</b>
           </span>
         ))}
       </span>
+      <div className="range">
+        {RANKS.map(
+          (r, i) => weights[i] > 0.0005 && <i key={r} className={r} style={{ width: `${(weights[i] * 100).toFixed(2)}%` }} />,
+        )}
+      </div>
     </div>
   )
 }
@@ -126,100 +76,105 @@ function lastActed(seat: number, s: Line): Spot | null {
 }
 
 /**
- * One seat at the node the cursor is on: what it likely holds, then a row
- * per rank. Each row can be locked (◇→◆) and edited with sliders; a locked
- * row is what the exploit run holds still. After a run, every bar shows the
- * response over its Nash baseline.
+ * One seat at the node the cursor is on: its actions when it is to act, what
+ * it likely holds, then a row per rank. A row can be locked and
+ * edited; a locked row is what the exploit run holds still. Wherever a row has
+ * moved off Nash, the Nash mix stays under it as a slim lane.
  */
-export function SeatPanel({ seat, walk, x }: { seat: 0 | 1; walk: Walk; x: Exploit }) {
+export function SeatPanel({
+  seat,
+  walk,
+  setWalk,
+  x,
+}: {
+  seat: 0 | 1
+  walk: Walk
+  setWalk: (walk: Walk) => void
+  x: Exploit
+}) {
   const [editing, setEditing] = useState<string | null>(null)
   const s = stateAt(walk.path, walk.cur)
-  const inR2 = s.board !== null
-  const line = inR2 ? s.l2 : s.l1
+  const line = s.board === null ? s.l1 : s.l2
   const over = lineOver(s)
-  // Between rounds it is the deck's turn, not a seat's: nobody is "to act".
-  const acting = over || boardPending(s) ? -1 : line.length % 2
-  const isAct = seat === acting
-
-  const spot: Spot | null = isAct
-    ? { board: s.board, l1: s.l1, l2: s.l2, ctx: line, took: null }
-    : lastActed(seat, s)
-
-  const title = isAct ? `P${seat} is to act` : over ? `P${seat}: the hand is over` : `P${seat} is waiting`
-  const sub = isAct
-    ? 'What each rank does at this spot.'
-    : spot
-      ? 'What each rank did at this seat’s last decision on the line.'
-      : 'This seat has not acted yet in the hand.'
+  // Between rounds it is the deck's turn, so neither seat is to act.
+  const acting = !over && !boardPending(s) && seat === line.length % 2
+  const spot: Spot | null = acting ? { board: s.board, l1: s.l1, l2: s.l2, ctx: line, took: null } : lastActed(seat, s)
 
   return (
-    <Figure title={title} sub={sub} className={isAct ? 'seat acting' : 'seat'} label={`Player ${seat}`}>
+    <section className={acting ? 'seat acting' : 'seat'} aria-label={`Player ${seat}`}>
+      <h2>{`P${seat}${acting ? ' is to act' : over ? ': the hand is over' : ' is waiting'}`}</h2>
+      <p className="cap">
+        {acting
+          ? 'What each rank does at this spot. Pick an action to follow it.'
+          : spot
+            ? 'What each rank did at this seat’s last decision on the line.'
+            : 'This seat has not acted yet in the hand.'}
+      </p>
+      {acting && <NextActions walk={walk} setWalk={setWalk} />}
       <Holding seat={seat} s={s} x={x} />
       {spot !== null &&
         RANKS.map((r) => {
           const key = keyFor(r, spot.board, spot.l1, spot.l2)
           const nash = SOLVE.strategy[key]
           if (!nash) return null
-          const lockedRow = x.locked[key] ?? null
-          // Priority: a pending lock edit shows immediately; else the run's
-          // response; else Nash. The baseline lane appears whenever what is
-          // shown has actually moved off Nash.
-          const row = lockedRow ?? (x.run ? (x.run.strategy[key] ?? nash) : nash)
-          const showBase = rowsDiffer(row, nash)
-          const isEditing = editing === key
+          const locked = x.locked[key]
+          // A lock being edited shows at once; else the run's response; else Nash.
+          const row = locked ?? x.run?.strategy[key] ?? nash
+          const most = Math.max(...actsOf(row).map((a) => row[a]!))
           return (
-            <div
-              key={r}
-              className={['rankrow', lockedRow ? 'locked' : '', isEditing ? 'editing' : '']
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <span className={`rank ${r}`}>{r}</span>
-              <Mix row={row} base={showBase ? nash : null} locked={lockedRow !== null} ctx={spot.ctx} />
-              <span className="nums">
+            <div key={r} className="rankrow">
+              <span className="rank">{r}</span>
+              <div>
+                <MixBar row={row} line={spot.ctx} className={locked ? 'held' : ''} />
+                {rowsDiffer(row, nash) && (
+                  <MixBar row={nash} line={spot.ctx} className="was" label="the Nash baseline before your edit" />
+                )}
+              </div>
+              <span className="mono nums">
                 {spot.took !== null ? (
                   <span>
-                    took <b>{word(spot.took, spot.ctx)}</b> {pct(row[spot.took] ?? 0)}
+                    took <b>{`${word(spot.took, spot.ctx)} ${pct(row[spot.took] ?? 0)}`}</b>
                   </span>
                 ) : (
-                  acts(row).map((a) => (
-                    <span key={a}>
-                      {word(a, spot.ctx)} <b>{pct(row[a] ?? 0)}</b>
-                    </span>
-                  ))
+                  actsOf(row).map((a) => {
+                    const said = `${word(a, spot.ctx)} ${pct(row[a]!)}`
+                    return <span key={a}>{row[a] === most ? <b>{said}</b> : said}</span>
+                  })
                 )}
               </span>
               <button
+                type="button"
                 className="lockbtn"
-                title={lockedRow ? 'clear this lock' : 'lock this row and edit it'}
-                aria-pressed={lockedRow !== null}
+                title={locked ? 'Clear this lock' : 'Lock this row and edit it'}
+                aria-label={`Lock ${r} at this spot`}
+                aria-pressed={locked !== undefined}
                 onClick={() => {
                   x.toggleLock(key)
-                  setEditing(lockedRow ? null : key)
+                  setEditing(locked ? null : key)
                 }}
               >
-                {lockedRow ? '◆' : '◇'}
+                {locked ? 'Unlock' : 'Lock'}
               </button>
-              {isEditing && lockedRow && (
-                <div className="editor">
-                  {acts(lockedRow).map((a) => (
-                    <label className="row" key={a}>
+              {locked && editing === key && (
+                <div className="editor mono">
+                  {actsOf(locked).map((a) => (
+                    <div key={a}>
                       <span>{word(a, spot.ctx)}</span>
-                      <input
-                        type="range"
+                      <Slider
+                        label={`${r}: how often to ${word(a, spot.ctx)}, in percent`}
                         min={0}
                         max={100}
-                        value={Math.round((lockedRow[a] ?? 0) * 100)}
-                        onChange={(e) => x.setLockValue(key, a, Number(e.target.value) / 100)}
+                        value={Math.round(locked[a]! * 100)}
+                        onChange={(v) => x.setLockValue(key, a, v / 100)}
                       />
-                      <span>{pct(lockedRow[a] ?? 0)}</span>
-                    </label>
+                      <b>{pct(locked[a]!)}</b>
+                    </div>
                   ))}
                 </div>
               )}
             </div>
           )
         })}
-    </Figure>
+    </section>
   )
 }

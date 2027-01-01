@@ -37,7 +37,7 @@ as a changed digest or seed rather than passing for the old one.
 The strategy the pack deals against is a released one (`releases.py`;
 `PACK_RELEASE` by default, rung 4's Deep CFR exact average from the
 pot-normalised arm at iteration 200), fetched by digest, with its grade
-copied from the committed grades file into the manifest the way `/solver`'s
+copied from the committed grades file into the manifest the way `/explorer`'s
 `index.json` carries its own — the same `strategy` and `grade` blocks, so the
 Play tab says what it is facing in the words the Learn tab uses, read from
 the one file it loads and never typed into the page. A local file that
@@ -347,7 +347,7 @@ def _manifest(
 ) -> dict[str, object]:
     """What the browser reads first: the pack's shape, where its strategy came from, and how it grades.
 
-    The `strategy` and `grade` blocks are the ones `/solver`'s `index.json`
+    The `strategy` and `grade` blocks are the ones `/explorer`'s `index.json`
     opens with (`provenance_json`, `Grade.as_json`), so the two pages read
     one shape and can share the words they say about a strategy.
     """
@@ -368,7 +368,7 @@ def main(argv: list[str] | None = None) -> None:
     download. Any other file is an experiment: it gets no grade, and `--out`
     must say where it goes, so an experiment can never overwrite the shipped
     pack by default. Only `PACK_RELEASE` lands in `PACK_DIR` without `--out`;
-    a pack of any other release, `/solver`'s included, must be told where to
+    a pack of any other release, `/explorer`'s included, must be told where to
     go, so the committed pack is replaced on purpose or not at all.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])

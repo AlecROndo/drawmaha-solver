@@ -1,0 +1,14 @@
+/* The strategy triangle: one canvas that fills its container's width at the figure's 640 : 590. */
+.sx {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 640 / 590;
+}
+
+.sx > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}

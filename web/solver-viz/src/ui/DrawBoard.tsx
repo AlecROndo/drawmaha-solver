@@ -32,14 +32,14 @@ export function DrawBoard({
   const total = table.reduce((s, r) => s + r.share, 0) || 1
   return (
     <div className="drawblock">
-      <div className="drawb" style={{ gridTemplateColumns: `200px repeat(${K}, 1fr) 80px` }}>
-        <div className="h left">inner class · share</div>
+      <div className="drawb" style={{ gridTemplateColumns: `var(--rh-w) repeat(${K}, minmax(var(--cell-w), 1fr)) 80px` }}>
+        <div className="h left">hand alone · share</div>
         {options.map((o) => (
           <div key={o} className="h">
             {o}
           </div>
         ))}
-        <div className="h">mode</div>
+        <div className="h">most often</div>
         {game.rows.map((r, i) => {
           const row = table[i]
           if (!row || row.share === 0) return null

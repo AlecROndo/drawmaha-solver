@@ -17,11 +17,13 @@ the average converges to pure paper at ≈ +0.25/round).
 ```
 src/sim/   pure, framework-free simulation (seeded RNG, payoffs,
            regret ledger, engine with decimated history) + unit tests
+src/bench/ what the three benchmark pages share: the page frame, switch,
+           slider and big numbers, and the one line chart; rungs 1
+           and 2 import it from here
 src/ui/    React figures: ledger, update trace, convergence chart,
            exploitability chart (log-log, 1/√T reference), simplex
-           canvas, scoreboard, controls — plus site.tsx, the ladder
-           nav, identity rail and panel shared with the rest of the
-           site
+           canvas, numbers, controls, plus site.tsx, the top bar and
+           footer shared with the rest of the site
 ```
 
 ## Commands

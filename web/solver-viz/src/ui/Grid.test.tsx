@@ -67,26 +67,21 @@ describe('the mark is sized against the view, so a filter is a zoom', () => {
   })
 })
 
-describe('the headers as the filter, where the page has no room for the two lists', () => {
+describe('the headers as the filter', () => {
   const s = sampleRange(parseBoard('Ks 9s 4d'), 2000, 11)
   const view = gridView(tableOf(s, policyFor(s, 'facing')), null)
-  const base = { game: FULL_GAME, view, node: 'facing' as const, pin: null, onPin: () => undefined }
-  const filter = { onRows: () => undefined, onCols: () => undefined }
-
-  it('are plain labels unless the grid is handed a filter', () => {
-    const html = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} />)
-    expect(html).not.toContain('axbtn')
-    expect(html).toContain('inner ↓ · outer →')
-  })
+  const base = { game: FULL_GAME, view, node: 'facing' as const, pin: null, onPin: () => undefined, filter: { onRows: () => undefined, onCols: () => undefined } }
 
   it('are one button per row and per column, pressed where the filter keeps it, with the corner clearing a filter', () => {
-    const none = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} filter={filter} />)
+    const none = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} />)
     expect([...none.matchAll(/<button[^>]*class="rh axbtn[^"]*"/g)]).toHaveLength(FULL_GAME.rows.length)
     expect([...none.matchAll(/<button[^>]*class="ch [^"]*axbtn"/g)]).toHaveLength(FULL_GAME.cols.length)
     expect(none).not.toContain('aria-pressed="true"')
     expect(none).not.toContain('clear the filter')
+    expect(none).toContain('inner ↓ hand alone')
+    expect(none).toContain('outer → with the board')
 
-    const kept = renderToStaticMarkup(<Grid {...base} rows={new Set([1])} cols={null} filter={filter} />)
+    const kept = renderToStaticMarkup(<Grid {...base} rows={new Set([1])} cols={null} />)
     expect([...kept.matchAll(/class="rh axbtn[^"]*"[^>]*aria-pressed="true"/g)]).toHaveLength(1)
     expect(kept).toContain('aria-label="clear the filter"')
   })
@@ -94,7 +89,7 @@ describe('the headers as the filter, where the page has no room for the two list
   // A header button's label replaces its content for a screen reader, so the label has to carry
   // what the content says: the region and its share of the range.
   it('name the region and its share in each header button\'s label', () => {
-    const html = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} filter={filter} />)
+    const html = renderToStaticMarkup(<Grid {...base} rows={null} cols={null} />)
     const labels = [...html.matchAll(/<button[^>]*class="(?:rh axbtn[^"]*|ch [^"]*axbtn)"[^>]*aria-label="([^"]+)"/g)].map((m) => m[1])
     expect(labels).toHaveLength(FULL_GAME.rows.length + FULL_GAME.cols.length)
     for (const label of labels) expect(label).toMatch(/^keep the (row|column) .+: \d+(\.\d)?% of the range$/)
@@ -115,7 +110,7 @@ describe('the headers as the filter, where the page has no room for the two list
       if (typeof el.type === 'function') out.push(el.type)
       return typesOf(el.props?.children, out)
     }
-    const props = { ...base, rows: null, cols: null, filter }
+    const props = { ...base, rows: null, cols: null }
     const first = typesOf(Grid(props))
     const second = typesOf(Grid(props))
     expect(first.length).toBeGreaterThan(0)

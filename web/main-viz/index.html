@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>@view-transition { navigation: auto; }</style>
+<script>document.documentElement.classList.add("js")</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A solver for mini-drawmaha, a 15-card split-pot poker game, and a small neural network that trains in your browser on its first decision.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>drawmaha · a solver for mini-drawmaha</title>
+<link rel="preload" href="/src/fonts/Onest-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/DMMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/DMMono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/fonts/NotoSansMath-symbols.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/tokens.css">
+<link rel="stylesheet" href="/src/motion/micro.css">
+<link rel="stylesheet" href="/src/chrome.css">
+<link rel="stylesheet" href="/src/motion/figure.css">
+<link rel="stylesheet" href="/src/home.css">
+<script type="module" src="/drift.js" vite-ignore></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="word" href="/" aria-label="drawmaha, home">drawmaha</a>
+    <span class="signed"><small>made by</small> Alec Ondo</span>
+    <span class="drift" aria-hidden="true"></span>
+    <nav class="nav" aria-label="Site">
+      <a class="navbtn" href="/research">Research</a>
+      <a class="navbtn" href="/solver">Solver</a>
+      <a class="navbtn" href="/play">Play</a>
+      <a class="navbtn" href="/benchmarks">Benchmarks</a>
+      <a class="navbtn" href="/rules">Rules</a>
+      <a class="navbtn" href="/wiki">Wiki</a>
+      <i class="navrule" aria-hidden="true"></i>
+    </nav>
+  </div>
+</header>
+<main class="track" id="track">
+  <div class="stick" id="host" data-stage="0" role="group" aria-label="A small neural network. A hand of cards goes in at the top, dots fall through two layers, and bet or check comes out at the bottom. It is a small demonstration that trained in this browser to copy the solved table's first decision; scrolling replays its training.">
+    <div class="frame" id="frame"></div>
+
+    <section class="cap cap-hero">
+      <p class="eyebrow">Demonstration · mini-drawmaha</p>
+      <h1>A network learns<br><span>when to bet.</span></h1>
+      <p class="when-on">Cards go in at the top. Bet or check comes out at the bottom. This small network <span class="while-training">is now training</span><span class="once-trained">has just trained</span> in your browser on a solved 15-card poker game.</p>
+      <p class="hint when-on">Scroll to rewind, then watch it learn ↓</p>
+      <p class="when-off">A small demonstration network normally trains here, in the browser, on a solved 15-card poker game. It could not start in this one.</p>
+    </section>
+    <section class="cap">
+      <p class="eyebrow">Rewound to step 0</p>
+      <h2>At first it guesses.</h2>
+      <p>Each dot is a share of the hand's signal, falling through whichever units fire. They scatter, and the answer is a coin flip.</p>
+    </section>
+    <section class="cap">
+      <p class="eyebrow">Gradient</p>
+      <h2>Every miss sends a correction back up.</h2>
+      <p>The <span class="blue">blue dots</span> are the gradient: the gap to the solved table's answer, carried back through the same layers to move the weights.</p>
+    </section>
+    <section class="cap">
+      <p class="eyebrow">Learning</p>
+      <h2>Scattered dots become paths.</h2>
+      <p>As the weights settle, the same cards take the same few routes. A clear path is not yet a right answer.</p>
+      <p class="live" id="live"></p>
+    </section>
+    <section class="cap">
+      <p class="eyebrow">Trained</p>
+      <h2>One clear answer, near the table's.</h2>
+      <p class="when-on">That was a 2,522-weight demonstration, not the lab's network or its method. The real strategies come next.</p>
+    </section>
+    <section class="cap cap-real">
+      <p class="eyebrow">The real solver · mini-drawmaha</p>
+      <h2>Three strategies, each with a grade.</h2>
+      <p>The solver ships three real strategies, each graded against a perfect opponent.</p>
+      <noscript><p>Their grades are read by script, and so is the solver. The rules, the benchmarks and the wiki read without it.</p></noscript>
+      <ol class="grades" id="grades" aria-label="Exploitability of the three shipped strategies, chips per hand, lower is better"></ol>
+      <p class="axis">Exploitability: chips per hand a perfect opponent wins. Lower is better ↓</p>
+      <p class="actions"><a class="btn m-press" href="/research">Open the research</a></p>
+    </section>
+    <p class="foot">Mini-drawmaha: 15 cards, 3 in hand, 2 on the board, one draw.</p>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-cols">
+      <div class="foot-about">
+        <p>A research project by Alec Ondo. A heads-up pot-limit Drawmaha solver, built one solved game at a time, each graded against a known answer. Python, NumPy and torch; training on Modal; the site on Vercel. The code, the graders and the data behind every figure are public.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/explorer">Range explorer</a></li>
+          <li><a href="/play">Play the solver</a></li>
+          <li><a href="/rules">Rules of Drawmaha</a></li>
+          <li><a href="/releases">Releases</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Research</h4>
+        <ul>
+          <li><a href="/mini-drawmaha">Mini-drawmaha, solved</a></li>
+          <li><a href="/learn">Learn</a></li>
+          <li><a href="/benchmarks">Benchmarks</a></li>
+          <li><a href="https://github.com/AlecROndo/drawmaha-solver/blob/main/paper/drawmaha-ml-survey.pdf">ML survey (PDF)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="/wiki">Wiki</a></li>
+          <li><a href="https://github.com/AlecROndo/drawmaha-solver">GitHub</a></li>
+          <li><a href="https://github.com/AlecROndo/drawmaha-solver/tree/main/figures">Figure data</a></li>
+          <li><a href="https://github.com/AlecROndo/drawmaha-solver/releases">Strategy packs</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-line">
+      <span>© 2026 Alec Ondo · Built in public</span>
+      <a href="https://github.com/AlecROndo/drawmaha-solver">github.com/AlecROndo/drawmaha-solver</a>
+    </div>
+  </div>
+</footer>
+<script type="module" src="/src/home.ts"></script>
+</body>
+</html>

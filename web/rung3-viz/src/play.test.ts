@@ -222,8 +222,8 @@ describe('one hand against the pack', () => {
     // the ledger banks the settled hand in the same update, newest first
     expect(s.settled).toEqual([h])
     expect(nextHand(s, always(0.5)).settled).toEqual([h])
-    expect(verdictOf(h)).toContain('inner: the solver (pair v pair)')
-    expect(verdictOf(h)).toContain('outer: chop')
+    expect(verdictOf(h)).toContain('inner half: the solver, pair over pair')
+    expect(verdictOf(h)).toContain('outer half: split, two pair each')
     expect(verdictOf(h)).toContain('the solver wins 0.5')
 
     // the transcript, in order: board, you, solver, you (with the card drawn), solver, board, you, solver, result

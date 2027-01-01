@@ -3,8 +3,9 @@
 The wiki is a docs site folded into one static page. `docs/wiki/nav.json`
 names the tabs, their groups and each group's pages; each page is a Markdown
 file with a title and a one-line description in its frontmatter. This module
-turns them into one `<main>` body: the tabs across the top, the current tab's
-groups down the left, the page in the middle with its headings on the right.
+turns them into one `<main>` body: the tabs as a second bar under the site's
+own, the current tab's groups down the left, the page in the middle with its
+headings on the right.
 Every page is in the HTML; a few lines of script show the one the hash names
 (`/wiki#theory/cfr`), and with no script every page simply reads in order.
 
@@ -25,16 +26,29 @@ from __future__ import annotations
 import html
 import json
 import re
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WIKI = ROOT / "docs" / "wiki"
 REPO = "https://github.com/AlecROndo/drawmaha-solver"
+# A two-column table whose first head is one of these is a glossary, set as a definition list.
+GLOSSARY_HEADS = ("Term", "Concept")
+# A table of more columns than this is set tighter and runs a little past the text, where the page has room.
+WIDE_COLUMNS = 8
 
 
 def esc(text: object) -> str:
     return html.escape(str(text), quote=True)
+
+
+def png_size(file: Path) -> tuple[int, int]:
+    """A PNG's width and height in pixels, from its header, so the page can keep an image's place before it loads."""
+    head = file.read_bytes()[:24]
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{file}: a wiki figure must be a PNG")
+    return struct.unpack(">II", head[16:24])
 
 
 def slug(text: str) -> str:
@@ -224,8 +238,9 @@ class Renderer:
                 if not (ROOT / "figures" / rel).exists():
                     raise ValueError(f"{self.page.path}: figure figures/{rel} does not exist")
                 alt = m.group(1)
+                width, height = png_size(ROOT / "figures" / rel)
                 out.append(
-                    f'<figure class="wk-fig"><img src="/figures/{esc(rel)}" alt="{esc(alt)}" loading="lazy">'
+                    f'<figure class="wk-fig"><div class="wk-shot"><img src="/figures/{esc(rel)}" alt="{esc(alt)}" width="{width}" height="{height}" loading="lazy"></div>'
                     f"<figcaption>{self.inline(alt)}</figcaption></figure>"
                 )
                 i += 1
@@ -269,15 +284,16 @@ class Renderer:
                 url, outside = self.href(m.group(2))
                 rel = ' rel="noopener"' if outside else ""
                 cards.append(
-                    f'<a class="wk-card" href="{esc(url)}"{rel}><b>{self.inline(m.group(1))}</b>'
-                    f"<span>{self.inline(m.group(3))}</span></a>"
+                    f'<li><a class="wk-card" href="{esc(url)}"{rel}><b>{self.inline(m.group(1))}</b>'
+                    f"<span>{self.inline(m.group(3))}</span></a></li>"
                 )
-            out.append(f'<div class="wk-cards">{"".join(cards)}</div>')
+            out.append(f'<ul class="wk-cards">{"".join(cards)}</ul>')
         else:
             raise ValueError(f"{self.page.path}: unknown block :::{kind}")
         return j + 1
 
     def table(self, lines: list[str], i: int, end: int, out: list[str]) -> int:
+        """A pipe table as hairline rows, or as a definition list when it is a glossary."""
         def cells(row: str) -> list[str]:
             row = row.strip().strip("|")
             parts, cur, in_code = [], "", False
@@ -300,6 +316,11 @@ class Renderer:
             rows.append(cells(lines[j]))
             j += 1
 
+        if len(head) == 2 and head[0] in GLOSSARY_HEADS:
+            terms = "".join(f"<dt>{self.inline(term)}</dt><dd>{self.inline(meaning)}</dd>" for term, meaning in rows)
+            out.append(f'<dl class="wk-terms">{terms}</dl>')
+            return j
+
         def cls(k: int, first: bool) -> str:
             names = [n for n in ("k" if first and k == 0 else "", aligns[k] if k < len(aligns) else "") if n]
             return f' class="{" ".join(names)}"' if names else ""
@@ -308,7 +329,8 @@ class Renderer:
         body = "".join(
             "<tr>" + "".join(f"<td{cls(k, True)}>{self.inline(c)}</td>" for k, c in enumerate(r)) + "</tr>" for r in rows
         )
-        out.append(f'<div class="wk-table"><table class="hair"><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>')
+        wide = " wide" if len(head) > WIDE_COLUMNS else ""
+        out.append(f'<div class="wk-table{wide}"><table class="hair"><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>')
         return j
 
     def list_(self, lines: list[str], i: int, end: int, out: list[str]) -> int:
@@ -333,7 +355,7 @@ class Renderer:
                 if bool(re.match(r"\d+\.", m.group(1))) != ordered:
                     break  # a numbered list after a bulleted one is a new list
                 items.append([m.group(2)])
-            elif m is None and items and len(items[-1]) == 1 and indent > base:
+            elif m is None and items and len(items[-1]) == 1 and indent > base and not line.strip().startswith("```"):
                 items[-1][0] += " " + line.strip()  # a wrapped first line, indented
             elif indent > base and items:
                 items[-1].append(line[base + width :] if len(line) > base + width else line.strip())
@@ -378,87 +400,170 @@ def known_headings(pages: list[Page]) -> dict[str, set[str]]:
 
 
 CSS = """
-/* The wiki: tabs, then the tab's groups | the page | its headings. */
-.wk-head { padding: 48px 0 0; }
-.wk-head .eyebrow { margin-bottom: 10px; }
-.wk-head h1 { font-size: 40px; }
-.wk-head .views { margin-top: 24px; }
-.wk-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 200px; gap: 48px; padding-top: 40px; }
-.wk-side .k { margin-top: 26px; }
-.wk-side .k:first-child { margin-top: 0; }
-.wk-side ul { margin-bottom: 4px; }
-.wk-toc { font-size: 12px; }
-.wk-toc li.l3 a { padding-left: 26px; }
-.wk-page { min-width: 0; max-width: 760px; }
-.wk-page + .wk-page { margin-top: 96px; padding-top: 48px; border-top: 1px solid var(--rule); }
-.wk-page > header .eyebrow { margin-bottom: 12px; }
-.wk-page > header h1 { font-size: 44px; max-width: 22ch; }
-.wk-page > header .lede { font-size: 19px; margin-top: 14px; }
-.wk-page > header { padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
-.wk-body { font-family: var(--serif); font-size: 18px; line-height: 1.62; color: var(--ink); }
-.wk-body p, .wk-body ul, .wk-body ol { margin: 18px 0 0; }
-.wk-body ul, .wk-body ol { padding-left: 22px; }
-.wk-body li { margin: 6px 0 0; }
-.wk-body li > ul, .wk-body li > ol { margin-top: 6px; }
-.wk-body strong { font-weight: 500; }
-.wk-body h2 { margin: 56px 0 0; scroll-margin-top: 24px; }
-.wk-body h3 { margin: 36px 0 0; scroll-margin-top: 24px; }
-.wk-body h4 { margin: 28px 0 0; font-family: var(--sans); font-size: 15px; font-weight: 600; scroll-margin-top: 24px; }
-.wk-body > :first-child { margin-top: 32px; }
-.wk-body a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-tint); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+/* The wiki: a second bar of tabs, then the tab's pages | the page | its headings. The frame is the research page's:
+   a 212 px rail and a 32 px gap, inside the same side padding, which grows past 1856 px. */
+:root { --edge: max(var(--gutter), calc((100vw - 1760px) / 2)); --rail: 212px; --tabs-h: 44px; }
+html { scroll-padding-top: calc(var(--nav-h) + var(--tabs-h) + 24px); }
+main.wrap { max-width: none; padding: 0 var(--edge); }
+.wk-tabs { position: sticky; z-index: 4; top: calc(var(--nav-h) + 1px); display: flex; gap: 0 32px; min-height: var(--tabs-h); margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); background: var(--paper); border-bottom: 1px solid var(--rule); }
+.wk-tabs .view { justify-content: center; height: var(--tabs-h); padding: 0; border-bottom: 1px solid transparent; font-size: 13px; text-decoration: none; }
+.wk-tabs .view.current { border-bottom-color: var(--ink); font-weight: 600; }
+.wk-grid { display: grid; grid-template-columns: var(--rail) minmax(0, 640px) minmax(0, 1fr); gap: 32px; }
+.wk-menu { display: none; }
+.wk-sides { grid-column: 1; }
+.wk-pages { grid-column: 2; grid-row: 1; min-width: 0; }
+.wk-tocs { grid-column: 3; grid-row: 1; }
+/* the field that finds a page, at the right end of the tabs, its results under it */
+.wk-find { position: relative; margin-left: auto; align-self: center; }
+html:not(.wk-js) .wk-find { display: none; }
+.wk-find input { width: 240px; height: 30px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: var(--r-2); background: var(--paper); font: 400 13px/1 var(--sans); color: var(--ink); }
+.wk-find input::placeholder { color: var(--ink-3); opacity: 1; }
+.wk-find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wk-found { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; width: 420px; max-height: min(440px, 70vh); overflow-y: auto; padding: 6px 0; border: 1px solid var(--rule-2); border-radius: var(--r-2); background: var(--paper); }
+.wk-found[hidden] { display: none; }
+.wk-found a { display: block; padding: 8px 14px; color: var(--ink-3); font-size: 13px; line-height: 1.4; text-decoration: none; }
+.wk-found a b { display: block; font-weight: 600; font-size: 15px; color: var(--ink); }
+/* two lines of a page's description are enough to choose by */
+.wk-found a span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.wk-found a:hover, .wk-found a[aria-selected='true'] { background: var(--paper-2); }
+.wk-found p { margin: 0; padding: 8px 14px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+/* both rails stop under the two bars */
+.wk-grid .rail { top: calc(var(--nav-h) + var(--tabs-h)); max-height: calc(100vh - var(--nav-h) - var(--tabs-h)); padding: 48px 0 24px; }
+.wk-group + .wk-group { margin-top: 18px; }
+.wk-side .k { position: relative; }
+.wk-group:has(a[aria-current]) .k { color: var(--ink); border-bottom-color: var(--ink); }
+.wk-group:has(a[aria-current]) .k::before { content: ''; position: absolute; left: 0; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.wk-tocs { padding-left: 40px; }
+/* under the contents, in the column's empty foot: one faint plane of the home figure (/drift.js draws it) */
+.wk-tocs .drift-layer { width: 176px; height: 112px; margin: 44px 0 0 -8px; }
+.wk-toc .k { padding: 0; border: 0; box-shadow: none; }
+.wk-toc a { padding: 4px 0; }
+.wk-toc li.l3 a { padding-left: 16px; }
+.wk-toc a[aria-current='true']::before { content: none; }
+.wk-page { min-width: 0; padding-top: 48px; }
+.wk-page + .wk-page { margin-top: 72px; border-top: 1px solid var(--rule); }
+.wk-page h1 { font-size: 56px; line-height: 1.02; letter-spacing: -0.045em; overflow-wrap: break-word; }
+.wk-page .lede { max-width: 46ch; line-height: 1.55; }
+.wk-body { margin-top: 32px; color: var(--ink-2); }
+.wk-body > :first-child { margin-top: 0; }
+.wk-body p, .wk-body ul, .wk-body ol { margin: 16px 0 0; }
+.wk-body strong { font-weight: 600; color: var(--ink); }
+.wk-body h2 { margin: 72px 0 0; font-size: 36px; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.wk-body h3 { margin: 48px 0 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+.wk-body h4 { margin: 32px 0 0; font-size: 17px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
+.wk-body a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
 .wk-body a:hover { text-decoration-color: var(--accent); }
-.wk-body pre { margin: 20px 0 0; padding: 16px 18px; background: var(--paper-2); border-top: 1px solid var(--rule); overflow-x: auto; font-size: 13px; line-height: 1.55; }
-.wk-body pre code { background: none; padding: 0; font-size: inherit; }
-.wk-table { margin: 22px 0 0; overflow-x: auto; }
-.wk-table table.hair { font-family: var(--sans); }
+/* lists: an 8 px rule for a bullet, a mono figure for a number */
+.wk-body ul, .wk-body ol { padding: 0; list-style: none; }
+.wk-body li { position: relative; padding: 6px 0 6px 24px; }
+.wk-body ul > li::before { content: ''; position: absolute; left: 2px; top: 17px; width: 8px; height: 1px; background: var(--ink); }
+.wk-body ol { counter-reset: wk; }
+.wk-body ol > li { counter-increment: wk; }
+.wk-body ol > li::before { content: counter(wk); position: absolute; left: 0; top: 6px; font: 400 13px/23px var(--mono); color: var(--ink); }
+.wk-body ol > li:nth-child(n + 10) { padding-left: 28px; }
+.wk-body li > ul, .wk-body li > ol { margin: 6px 0 0; }
+/* a glossary: the term, then its meaning, on hairlines */
+.wk-terms { display: grid; grid-template-columns: 180px minmax(0, 1fr); margin: 16px 0 0; }
+.wk-terms dt, .wk-terms dd { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.wk-terms dt { padding-right: 24px; font-weight: 600; color: var(--ink); }
+.wk-table { margin: 24px 0 0; overflow-x: auto; background: linear-gradient(to left, var(--paper) 12px, transparent) right / 24px 100% no-repeat local, linear-gradient(to left, var(--rule), transparent) right / 12px 100% no-repeat; } /* the grey edge shows while columns wait past it */
+.wk-table td.k { min-width: 120px; }
 .wk-table td { line-height: 1.5; }
-.wk-eq { margin: 22px 0 0; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); text-align: center; font-size: 20px; overflow-x: auto; }
-.wk-eq-row + .wk-eq-row { margin-top: 8px; }
-.wk-call { margin: 24px 0 0; padding: 14px 18px 16px; background: var(--paper-2); border-top: 2px solid var(--ink-3); font-size: 16px; }
-.wk-call.info { border-top-color: var(--act-check); }
-.wk-call.tip { border-top-color: var(--act-call); }
-.wk-call.warning { border-top-color: var(--accent); }
-.wk-call > p.wk-call-k { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
-.wk-call > :nth-child(2) { margin-top: 6px; }
-.wk-det { margin: 24px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.wk-det summary { cursor: pointer; padding: 12px 0; font-family: var(--sans); font-size: 15px; font-weight: 500; color: var(--ink); transition: color 0.15s; }
+.wk-table td.r { font: 400 13px/1.6 var(--mono); color: var(--ink); white-space: nowrap; }
+.wk-table th code { text-transform: none; letter-spacing: 0; }
+.wk-table td.r strong { font-weight: 500; }
+.wk-table th { vertical-align: bottom; }
+.wk-table table.hair :is(th, td):first-child { padding-left: 0; text-align: left; }
+.wk-table.wide td, .wk-table.wide th { padding-right: 8px; padding-left: 0; }
+.wk-table.wide td.r, .wk-table.wide th.r { padding: 14px 0 14px 7px; font-size: 12px; }
+.wk-table.wide th.r { padding-top: 0; padding-bottom: 10px; letter-spacing: 0; }
+.wk-table.wide td.k { min-width: 96px; }
+.wk-body pre { margin: 24px 0 0; padding: 16px; background: var(--paper-2); border-radius: var(--r-2); overflow-x: auto; font: 400 13px/1.6 var(--mono); }
+.wk-body pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.wk-eq { margin: 24px 0 0; padding: 0 0 0 16px; border-left: 1px solid var(--ink); font: 400 15px/1.9 var(--mono); color: var(--ink); overflow-x: auto; }
+.wk-call { margin: 32px 0 0; padding: 14px 16px 16px; max-width: none; background: var(--paper-2); border-top: 1px solid var(--ink); font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+.wk-call.info, .wk-call.tip { border-top-color: var(--accent); }
+.wk-call.warning { border-top-color: var(--act-bet); }
+.wk-call > p.wk-call-k { margin: 0; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-3); }
+.wk-call > :nth-child(2) { margin-top: 8px; }
+.wk-call code { background: var(--paper); }
+.wk-det { margin: 32px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.wk-det + .wk-det { margin-top: 0; border-top: 0; }
+.wk-det summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--ink); transition: color 0.15s; }
 .wk-det summary:hover { color: var(--accent); }
-.wk-det-body { padding-bottom: 18px; }
+.wk-det-body { padding-bottom: 24px; }
 .wk-det-body > :first-child { margin-top: 0; }
-.wk-fig { margin: 26px 0 0; border-top: 1px solid var(--rule); padding-top: 14px; }
+.wk-fig { margin: 32px 0 0; border-top: 1px solid var(--rule); padding-top: 16px; }
 .wk-fig img { display: block; max-width: 100%; height: auto; }
-.wk-fig figcaption { margin-top: 10px; font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink-3); }
-.wk-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 28px 0 0; }
-.wk-card { display: block; padding: 16px 0 18px; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none; font-family: var(--sans); transition: color 0.15s, border-color 0.15s, transform var(--t-press) var(--ease-out); }
-.wk-body a.wk-card { color: var(--ink); text-decoration: none; }
-.wk-card b { display: block; font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.25; }
-.wk-card span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--ink-3); }
-.wk-card:hover { border-color: var(--ink); }
-.wk-body a.wk-card:hover b { color: var(--accent); }
-.wk-card:active { transform: scale(0.97); }
-.wk-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 64px; }
-.wk-pager a { display: block; padding-top: 14px; border-top: 1px solid var(--rule); text-decoration: none; color: var(--ink); font-family: var(--sans); transition: color 0.15s, border-color 0.15s, transform var(--t-press) var(--ease-out); }
-.wk-pager a:hover { border-color: var(--ink); }
-.wk-pager a:active { transform: scale(0.97); }
-.wk-pager a span { display: block; font-size: 12px; color: var(--ink-3); letter-spacing: 0.08em; text-transform: uppercase; }
-.wk-pager a b { display: block; margin-top: 4px; font-family: var(--serif); font-weight: 400; font-size: 19px; }
+.wk-fig figcaption { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+/* what to read next: a plain list of links, each with its line */
+.wk-body .wk-cards { margin-top: 48px; }
+.wk-card, .wk-body a.wk-card { display: block; color: var(--ink-2); text-decoration: none; transition: transform var(--t-press) var(--ease-out); }
+.wk-card b { margin-right: 10px; font-weight: 600; color: var(--accent); }
+.wk-card:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.wk-card:active { transform: translateY(1px); }
+.wk-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--ink); }
+.wk-pager a { display: block; text-decoration: none; color: var(--ink); transition: color 0.15s, transform var(--t-press) var(--ease-out); }
+.wk-pager a:hover { color: var(--accent); }
+.wk-pager a:active { transform: translateY(1px); }
+.wk-pager a span { display: block; padding-top: 12px; font: var(--t-label); color: var(--ink-3); letter-spacing: var(--track-label); text-transform: uppercase; }
+.wk-pager a b { display: block; margin-top: 6px; font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
 .wk-pager a.next { text-align: right; grid-column: 2; }
-/* With the script, only the current tab's groups, the current page and its headings show. */
+footer .wrap { max-width: none; padding: 0 var(--edge) 0 calc(var(--edge) + var(--rail) + 32px); }
+/* With the script, only the current tab's groups, the current page and its headings show. Without it all of them do, in order. */
 .wk-js .wk-side[hidden], .wk-js .wk-page[hidden], .wk-js .wk-toc[hidden] { display: none; }
-.wk-js .wk-page + .wk-page { margin-top: 0; padding-top: 0; border-top: 0; }
-@media (max-width: 1180px) {
-  .wk-grid { grid-template-columns: 200px minmax(0, 1fr); }
+.wk-js .wk-page + .wk-page { margin-top: 0; border-top: 0; }
+.wk-js .wk-page { scroll-margin-top: 100vh; } /* the browser's own jump to a page's id is the top of the window */
+html:not(.wk-js) .wk-grid .rail { position: static; max-height: none; }
+@media (min-width: 1200px) {
+  .wk-table.wide { margin-right: -40px; }
+}
+@media (max-width: 1199px) {
+  .wk-grid { grid-template-columns: var(--rail) minmax(0, 1fr); }
+  .wk-page { max-width: 640px; }
   .wk-tocs { display: none; }
 }
-@media (max-width: 860px) {
-  .wk-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .wk-cards, .wk-pager { grid-template-columns: 1fr; }
-  .wk-pager a.next { grid-column: 1; }
-  .wk-page > header h1 { font-size: 34px; }
-  .wk-body { font-size: 17px; }
+/* One column: the tab's pages fold under a button above the page. */
+@media (max-width: 1024px) {
+  .wk-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .wk-grid .rail { max-height: none; padding: 24px 0; border-bottom: 1px solid var(--rule); }
+  .wk-js .wk-menu:not([hidden]) { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink); transition: transform var(--t-press) var(--ease-out); }
+  .wk-menu:active { transform: translateY(1px); }
+  .wk-menu::after { content: '+'; font: 400 17px/1 var(--mono); }
+  .wk-menu[aria-expanded='true']::after { content: '\\2212'; }
+  .wk-js .wk-menu[aria-expanded='false'] + :is(.wk-sides, .wk-tocs) { display: none; }
+  .wk-grid > * { grid-column: 1; grid-row: auto; }
+  /* the page's own headings fold under a second button, above the page */
+  .wk-js .wk-tocs { display: block; padding: 0; }
+  .wk-tocs .drift-layer, .wk-toc .k { display: none; }
+  .wk-side a, .wk-toc a { padding-top: 10px; padding-bottom: 10px; }
+  .wk-side a[aria-current='true']::before { top: 16px; }
+  .wk-page { padding-top: 32px; }
+  .wk-tabs { gap: 0 24px; }
+  .wk-find input { width: 176px; }
+  footer .wrap { padding-left: var(--edge); }
+}
+@media (max-width: 768px) {
+  html { scroll-padding-top: 24px; }
+  .wk-tabs { position: static; flex-wrap: wrap; gap: 0 24px; }
+  .wk-find { flex: 1 0 100%; padding: 4px 0 14px; }
+  .wk-find input { width: 100%; height: 44px; font-size: 16px; } /* under 16 px a phone zooms the page when the field takes focus */
+  .wk-found { top: calc(100% - 8px); left: 0; width: auto; }
+  /* a figure keeps a width its labels can be read at, and scrolls in its frame like a wide table */
+  .wk-shot { overflow-x: auto; background: linear-gradient(to left, var(--paper) 12px, transparent) right / 24px 100% no-repeat local, linear-gradient(to left, var(--rule), transparent) right / 12px 100% no-repeat; }
+  .wk-shot img { width: 640px; max-width: none; mix-blend-mode: multiply; }
+  .wk-table.wide td.k, .wk-table.wide th:first-child { position: sticky; left: 0; background: var(--paper); box-shadow: 1px 0 0 0 var(--rule); }
+  .wk-page h1 { font-size: 34px; line-height: 1.04; }
+  .wk-body h2 { margin-top: 56px; font-size: 28px; line-height: 1.1; }
+  .wk-body h3 { font-size: 20px; line-height: 1.2; }
+  .wk-terms { grid-template-columns: minmax(0, 1fr); }
+  .wk-terms dt { padding-bottom: 0; border-bottom: 0; }
+  .wk-terms dd { padding-top: 4px; }
+  .wk-pager { gap: 20px; }
+  .wk-pager a b { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wk-card:active, .wk-pager a:active { transform: none; }
+  .wk-card:active, .wk-pager a:active, .wk-menu:active { transform: none; }
 }
 """
 
@@ -466,11 +571,25 @@ SCRIPT = """<script>
 (function () {
   var root = document.documentElement;
   root.classList.add('wk-js');
-  var pages = Array.prototype.slice.call(document.querySelectorAll('.wk-page'));
-  var sides = document.querySelectorAll('.wk-side');
-  var tocs = document.querySelectorAll('.wk-toc');
-  var tabs = document.querySelectorAll('.wk-tab');
+  var all = function (selector, within) { return Array.prototype.slice.call((within || document).querySelectorAll(selector)); };
+  var pages = all('.wk-page');
+  var menus = all('.wk-menu'), menu = menus[0], contents = menus[1];
   var first = pages[0].id;
+  var shown = null;
+
+  // Mark one link of a list as the current one, and bring it into view if its rail scrolls.
+  function mark(links, current) {
+    links.forEach(function (a) {
+      if (a === current) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    var rail = current && current.closest('.rail');
+    if (!rail) return;
+    var a = current.getBoundingClientRect(), r = rail.getBoundingClientRect();
+    if (a.top < r.top + 48) rail.scrollTop -= r.top + 48 - a.top;
+    else if (a.bottom > r.bottom - 24) rail.scrollTop += a.bottom - r.bottom + 24;
+  }
+
+  // Show the page the hash names, and go to its heading when the hash names one.
   function show() {
     var target;
     try { target = decodeURIComponent(location.hash.slice(1)) || first; } catch (e) { target = first; }
@@ -479,35 +598,141 @@ SCRIPT = """<script>
     if (!page || !page.classList.contains('wk-page')) { id = first; page = document.getElementById(first); }
     var tab = page.getAttribute('data-tab');
     pages.forEach(function (p) { p.hidden = p !== page; });
-    Array.prototype.forEach.call(sides, function (s) { s.hidden = s.getAttribute('data-tab') !== tab; });
-    Array.prototype.forEach.call(tocs, function (t) { t.hidden = t.getAttribute('data-page') !== id; });
-    Array.prototype.forEach.call(tabs, function (t) {
-      if (t.getAttribute('data-tab') === tab) { t.classList.add('current'); t.setAttribute('aria-current', 'true'); }
-      else { t.classList.remove('current'); t.removeAttribute('aria-current'); }
+    all('.wk-side').forEach(function (s) { s.hidden = s.getAttribute('data-tab') !== tab; });
+    all('.wk-toc').forEach(function (t) { t.hidden = t.getAttribute('data-page') !== id; });
+    all('.wk-tab').forEach(function (t) {
+      var here = t.getAttribute('data-tab') === tab;
+      t.classList.toggle('current', here);
+      if (here) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.wk-side a'), function (a) {
-      if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    });
+    menu.textContent = 'Pages in ' + tab;
+    menus.forEach(function (m) { m.setAttribute('aria-expanded', 'false'); });
+    contents.hidden = !document.querySelector('.wk-toc:not([hidden])');
+    mark(all('.wk-side a'), document.querySelector('.wk-side a[href="#' + id + '"]'));
     document.title = page.getAttribute('data-title') + ' \\u00b7 Drawmaha wiki';
+    // Another page is at its place at once; a heading on this one is scrolled to.
+    var behavior = page === shown ? 'auto' : 'instant';
+    shown = page;
     var heading = target !== id ? document.getElementById(target) : null;
-    if (heading) heading.scrollIntoView(); else window.scrollTo(0, 0);
+    if (heading) heading.scrollIntoView({ behavior: behavior }); else window.scrollTo({ top: 0, behavior: behavior });
     spy();
   }
+
+  // The heading being read: the last one above the line an anchor stops at. At the foot of the page, where a short
+  // last section cannot reach that line, it is the one the hash names if that is on screen, or else the last on screen.
   function spy() {
     var toc = document.querySelector('.wk-toc:not([hidden])');
-    if (!toc) return;
-    var links = toc.querySelectorAll('a');
-    var current = null;
-    Array.prototype.forEach.call(links, function (a) {
-      var h = document.getElementById(a.getAttribute('href').slice(1));
-      if (h && h.getBoundingClientRect().top < 120) current = a;
+    if (!toc || !toc.offsetParent) return;
+    var links = all('a', toc);
+    var line = parseFloat(getComputedStyle(root).scrollPaddingTop) + 8;
+    var foot = window.innerHeight + window.scrollY >= root.scrollHeight - 2;
+    var current = links[0];
+    var named = null;
+    links.forEach(function (a) {
+      var id = a.getAttribute('href').slice(1);
+      var top = document.getElementById(id).getBoundingClientRect().top;
+      if (top < (foot ? window.innerHeight : line)) current = a;
+      if (foot && '#' + id === decodeURIComponent(location.hash) && top >= 0 && top < window.innerHeight) named = a;
     });
-    Array.prototype.forEach.call(links, function (a) {
-      if (a === current) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    });
+    mark(links, named || current);
   }
+
+  menus.forEach(function (m) {
+    m.addEventListener('click', function () {
+      m.setAttribute('aria-expanded', String(m.getAttribute('aria-expanded') !== 'true'));
+      spy();
+    });
+  });
+  // A heading picked on a phone folds the list away first, so the jump lands where the heading then is.
+  document.querySelector('.wk-tocs').addEventListener('click', function (e) {
+    if (!e.target.closest('a') || contents.getAttribute('aria-expanded') !== 'true') return;
+    contents.setAttribute('aria-expanded', 'false');
+    if (e.target.closest('a').hash === location.hash) show();
+  });
+
+  // Find a page: every word typed has to be in a page's title, description or tab, or in one of its headings.
+  var field = document.querySelector('.wk-find input'), found = document.querySelector('.wk-found'), picked = -1;
+  var entries = [];
+  pages.forEach(function (p) {
+    var title = p.getAttribute('data-title'), about = p.querySelector('.lede').textContent, tab = p.getAttribute('data-tab');
+    entries.push({ to: p.id, title: title, note: tab + ': ' + about, text: (title + ' ' + about + ' ' + tab).toLowerCase(), rank: 1 });
+    all('h2, h3', p).forEach(function (h) {
+      entries.push({ to: h.id, title: h.textContent, note: 'In ' + title + ', ' + tab, text: (h.textContent + ' ' + title).toLowerCase(), rank: 3 });
+    });
+  });
+
+  // The best eight entries for what is typed: a title that starts with it first, then pages, then headings.
+  function matches(typed) {
+    var words = typed.split(/\\s+/);
+    var score = function (e) { var at = e.title.toLowerCase().indexOf(typed); return e.rank - (at === 0 ? 1 : at > 0 ? 0.5 : 0); };
+    return entries.filter(function (e) { return words.every(function (w) { return e.text.indexOf(w) >= 0; }); })
+      .sort(function (a, b) { return score(a) - score(b); }).slice(0, 8);
+  }
+
+  // Mark one result as the one Enter opens.
+  function pick(i) {
+    var links = all('a', found);
+    picked = links.length ? (i + links.length) % links.length : -1;
+    links.forEach(function (a, k) { a.setAttribute('aria-selected', String(k === picked)); });
+    if (picked < 0) { field.removeAttribute('aria-activedescendant'); return; }
+    field.setAttribute('aria-activedescendant', links[picked].id);
+    var a = links[picked];
+    if (a.offsetTop < found.scrollTop) found.scrollTop = a.offsetTop;
+    else if (a.offsetTop + a.offsetHeight > found.scrollTop + found.clientHeight) found.scrollTop = a.offsetTop + a.offsetHeight - found.clientHeight;
+  }
+
+  // Put the results away.
+  function close() {
+    found.hidden = true;
+    field.setAttribute('aria-expanded', 'false');
+    field.removeAttribute('aria-activedescendant');
+  }
+
+  // List the results under the field as the reader types.
+  function search() {
+    var typed = field.value.trim().toLowerCase();
+    if (!typed) { close(); return; }
+    found.textContent = '';
+    var hits = matches(typed);
+    hits.forEach(function (e, k) {
+      var a = document.createElement('a'), b = document.createElement('b'), note = document.createElement('span');
+      a.href = '#' + e.to; a.id = 'wk-hit-' + k; a.tabIndex = -1; a.setAttribute('role', 'option');
+      b.textContent = e.title;
+      note.textContent = e.note;
+      a.appendChild(b); a.appendChild(note);
+      found.appendChild(a);
+    });
+    if (!hits.length) {
+      var none = document.createElement('p');
+      none.textContent = 'No title or heading matches \u201c' + field.value.trim() + '\u201d. Try one word, such as regret.';
+      found.appendChild(none);
+    }
+    found.hidden = false;
+    field.setAttribute('aria-expanded', 'true');
+    pick(0);
+  }
+
+  field.addEventListener('input', search);
+  field.addEventListener('focus', search);
+  field.addEventListener('blur', close);
+  field.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { close(); return; }
+    if (found.hidden || picked < 0) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); pick(picked + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); pick(picked - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); all('a', found)[picked].click(); }
+  });
+  found.addEventListener('mousedown', function (e) { e.preventDefault(); }); // the field keeps the focus until the click lands
+  found.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (!a) return;
+    if (a.hash === location.hash) show(); // the same address again: go back to it
+    field.value = '';
+    field.blur();
+  });
   window.addEventListener('hashchange', show);
   window.addEventListener('scroll', spy, { passive: true });
+  window.addEventListener('resize', spy);
   show();
 })();
 </script>"""
@@ -522,7 +747,7 @@ def render() -> tuple[str, str, str, str]:
 
     first_of = {tab["tab"]: tab["groups"][0]["pages"][0] for tab in tabs}
     tab_links = "\n".join(
-        f'    <a class="view wk-tab" data-tab="{esc(t["tab"])}" href="#{esc(first_of[t["tab"]])}"><b>{esc(t["tab"])}</b></a>'
+        f'    <a class="view wk-tab" data-tab="{esc(t["tab"])}" href="#{esc(first_of[t["tab"]])}">{esc(t["tab"])}</a>'
         for t in tabs
     )
     by_path = {p.path: p for p in pages}
@@ -535,7 +760,7 @@ def render() -> tuple[str, str, str, str]:
                 f'<li><a href="#{esc(path)}" title="{esc(by_path[path].description)}">{esc(by_path[path].title)}</a></li>'
                 for path in g["pages"]
             )
-            groups.append(f'<p class="k">{esc(g["group"])}</p><ul>{items}</ul>')
+            groups.append(f'<div class="wk-group"><p class="k">{esc(g["group"])}</p><ul>{items}</ul></div>')
         sides.append(f'<nav class="rail wk-side" data-tab="{esc(t["tab"])}" aria-label="{esc(t["tab"])} pages">{"".join(groups)}</nav>')
 
     articles, tocs = [], []
@@ -544,12 +769,12 @@ def render() -> tuple[str, str, str, str]:
         nxt = pages[k + 1] if k + 1 < len(pages) else None
         pager = ""
         if prev or nxt:
-            left = f'<a class="prev" href="#{esc(prev.path)}"><span>Previous</span><b>{esc(prev.title)}</b></a>' if prev else ""
-            right = f'<a class="next" href="#{esc(nxt.path)}"><span>Next</span><b>{esc(nxt.title)}</b></a>' if nxt else ""
+            left = f'<a class="prev" href="#{esc(prev.path)}"><span>Previous</span><b>← {esc(prev.title)}</b></a>' if prev else ""
+            right = f'<a class="next" href="#{esc(nxt.path)}"><span>Next</span><b>{esc(nxt.title)} →</b></a>' if nxt else ""
             pager = f'<nav class="wk-pager" aria-label="Previous and next page">{left}{right}</nav>'
         articles.append(
             f'<article class="wk-page" id="{esc(p.path)}" data-tab="{esc(p.tab)}" data-title="{esc(p.title)}">\n'
-            f'<header><p class="eyebrow">{esc(p.tab)} · {esc(p.group)}</p><h1>{esc(p.title)}</h1>'
+            f'<header><h1>{esc(p.title)}</h1>'
             f'<p class="lede">{esc(p.description)}</p></header>\n'
             f'<div class="wk-body">\n{bodies[p.path]}\n</div>\n{pager}\n</article>'
         )
@@ -560,22 +785,22 @@ def render() -> tuple[str, str, str, str]:
             )
             tocs.append(f'<nav class="rail wk-toc" data-page="{esc(p.path)}" aria-label="On this page"><p class="k">On this page</p><ul>{items}</ul></nav>')
 
-    body = f"""<section class="wk-head">
-  <p class="eyebrow">Wiki</p>
-  <h1>Everything about the solver, in one place</h1>
-  <nav class="views" aria-label="Wiki sections">
+    body = f"""<nav class="wk-tabs" aria-label="Wiki sections">
 {tab_links}
-  </nav>
-</section>
+    <div class="wk-find" role="search"><input type="text" role="combobox" placeholder="Find a page" aria-label="Find a page" aria-expanded="false" aria-controls="wk-found" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go"><div class="wk-found" id="wk-found" role="listbox" aria-label="Matching pages" hidden></div></div>
+</nav>
 <div class="wk-grid">
-<div class="wk-sides">
+<button class="wk-menu" type="button" aria-expanded="false" aria-controls="wk-sides"></button>
+<div class="wk-sides" id="wk-sides">
 {chr(10).join(sides)}
+</div>
+<button class="wk-menu" type="button" aria-expanded="false" aria-controls="wk-tocs">On this page</button>
+<div class="wk-tocs" id="wk-tocs">
+{chr(10).join(tocs)}
+<span class="drift-layer" aria-hidden="true"></span>
 </div>
 <div class="wk-pages">
 {chr(10).join(articles)}
-</div>
-<div class="wk-tocs">
-{chr(10).join(tocs)}
 </div>
 </div>"""
     return body, CSS, SCRIPT, "docs/wiki/ (nav.json and every page it names)"

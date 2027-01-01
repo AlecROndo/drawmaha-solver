@@ -21,12 +21,12 @@ import type { Node } from '../../engine/policy'
 /**
  * The height in px a cell's three lines need: its border and padding, its
  * share, its action's word, and the gap and the bar under them, as
- * `index.css` declares them (1 + 8 + 16 + 10.5 + 6 + 3 + 7 + 1 = 52.5).
+ * `index.css` declares them (1 + 8 + 16 + 12 + 6 + 3 + 7 + 1 = 54).
  * `Shell.test.tsx` reads those declarations and fails if this number stops
  * covering them. A row header fits the same height: a name that wraps to
  * two lines over its bar is 50 px.
  */
-export const CELL_NEEDS_PX = 53
+export const CELL_NEEDS_PX = 54
 
 /**
  * `row`: the height in px of one class row of the matrix as the browser

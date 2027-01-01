@@ -35,7 +35,7 @@ function useBox(ref: React.RefObject<HTMLElement | null>): { w: number; h: numbe
  * parent has) with the child drawn inside once the box has been measured,
  * and redrawn when the window changes it. The child is taken out of the
  * box's flow by the sheet, so its size can never feed back into the box's.
- * `Ribbon` and `Plane` wrap their drawings in it when asked to `fill`.
+ * `Ribbon` and `Plane` wrap their drawings in it.
  */
 export function Measured({ children }: { children: (w: number, h: number) => React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)

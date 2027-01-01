@@ -18,14 +18,13 @@ const AXIS_H = 22
 
 /**
  * `cells`: the density, `bins` × `bins`, row-major from the lowest inner
- * equity; `hand`: the held hand's two equities, or null; `fill`: draw the
- * square as large as the box the page gives it (the one-window layouts)
- * and not at its own 300 px.
- * Returns the plane with its axis names under it.
+ * equity; `hand`: the held hand's two equities, or null.
+ * Returns the plane with its axis names under it, the square as large as
+ * the box the page gives it.
  */
-export function Plane({ cells, bins, hand, fill }: { cells: Cell[]; bins: number; hand: { inner: number; outer: number } | null; fill?: boolean }) {
+export function Plane({ cells, bins, hand }: { cells: Cell[]; bins: number; hand: { inner: number; outer: number } | null }) {
   const draw = (side: number) => (
-    <div className="plane-in" style={fill ? { width: side } : undefined}>
+    <div className="plane-in" style={{ width: side }}>
       <PlaneDrawing cells={cells} bins={bins} hand={hand} side={side} />
       <div className="plane-axis">
         <span>inner ↑</span>
@@ -33,7 +32,7 @@ export function Plane({ cells, bins, hand, fill }: { cells: Cell[]; bins: number
       </div>
     </div>
   )
-  return <div className="plane">{fill ? <Measured>{(w, h) => draw(Math.max(60, Math.min(w, h - AXIS_H)))}</Measured> : draw(300)}</div>
+  return <div className="plane"><Measured>{(w, h) => draw(Math.max(60, Math.min(w, h - AXIS_H)))}</Measured></div>
 }
 
 /**

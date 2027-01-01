@@ -26,7 +26,7 @@ export class PackBoundary extends Component<{ children: ReactNode }, { message: 
     if (this.state.message === null) return this.props.children
     return (
       <PlayWindow>
-        <p className="playnote">
+        <p className="fine" role="alert">
           The trainer stopped: {this.state.message}. The pack passed its checks as it loaded, so this is a spot the
           grammar reaches that the validator did not ask for — a bug worth reporting, not a bad deal. Reload to sit
           down again.

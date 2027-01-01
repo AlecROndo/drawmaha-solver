@@ -1,46 +1,29 @@
 # The research map
 
-Two drawings of the research map as a solar system. **`a.html` is the site's
-Research page**: `vercel.json` rewrites `/research`, the address the top
-bar's Research item links, to it. It was study A, the one Alec chose on
-2026-12-23. `b.html`, study B, is kept beside it until he says to remove it,
-kept working and not polished, and `/research-studies` is the page that set
-the two side by side.
+Two drawings of the research as a solar system, kept at `/research-studies`.
+`a.html`, study A, was the site's Research page from 2026-12-23 until the
+page in `web/main-viz/research.html` took `/research`; `b.html` is study B.
+Both work and neither is linked from the top bar. **The data beside them is
+live**: `content-map.js` is what the Research page reads as well.
 
 | Address | File | What a planet is | Best at |
 |---|---|---|---|
-| `/research` | `a.html` | an **angle** (five of them); its moons are its tests. Lists beside the map name every test, as in B | what the angles are, how much sits on each, and every test at a glance |
-| `/research-studies/b.html` | `b.html` | a **test** (13 of them), on the ring of the day it finished | when each test happened and what led to what |
+| `/research-studies` | `index.html` | the page that sets the two side by side | choosing one |
+| `/research-studies/a.html` | `a.html` | an **angle** (five of them); its moons are its tests. Lists beside the map name every test, as in B | what the angles are, how much sits on each, and every test at a glance |
+| `/research-studies/b.html` | `b.html` | a **test** (14 of them), on the ring of the day it finished | when each test happened and what led to what |
 
-In this file and in the code "study A" still names that drawing, the one
-`OrbitStudy.mount(stage, { layout: 'A' })` draws; a reader is never shown
-the word.
+## Addresses
 
-## The Research page and its address
-
-- **`/research` is `a.html`**, by one rewrite in `vercel.json`
-  (`scripts/site/serve_site.py` reads the same file). The page's scripts
-  and its sheet are linked from the root (`/research-studies/orbit.js`), so
-  they load from either address, and everything the page writes into the
-  address bar is relative to where it was opened: a link is `#<id>`, and
-  the way back to the whole map is the page's own path with no hash. So a
-  deep link is `/research#regret` or `/research#pot-targets`, and Back and
-  Escape return to `/research`.
-- **The file still answers at `/research-studies/a.html`**, because the
-  build copies the directory whole. Nothing on the site links it there: B's
-  switch and the side-by-side page link `/research`. Serving the directory
-  with a plain `http.server` (below), that file address is the one that
-  works, since nothing there reads the rewrites.
-- **It is a page of the site, not a study**: its title and eyebrow say
-  Research, it has no switch to B and no `noindex`
-  (`test_the_map_page_is_not_framed_as_a_study`). B and the side-by-side
-  page keep `noindex`.
-- **`/research` used to open the rung-3 app's write-up**, "Mini-drawmaha,
-  solved": nine chapters on the tabular and the Deep CFR solve. That page
-  is at `/mini-drawmaha` now. The map links it by its title in a line under
-  its opening paragraph, and the footer links it in every copy of the
-  chrome (`test_the_map_page_links_the_write_up`,
-  `test_the_map_pages_chrome_is_the_sites`).
+- **A deep link is the page and an id**: `/research-studies/a.html#regret`
+  for an area, `/research-studies/a.html#pot-targets` for an experiment.
+  Everything a page writes into the address bar is relative to where it was
+  opened, so Back and Escape return to the whole map.
+- **The same ids at `/research` open the Research page** at that area or
+  experiment (`web/main-viz/src/old-links.ts`), so a link shared while study
+  A had that address still reaches what it named.
+- **All three pages ask not to be indexed.** The map links the rung-3
+  write-up, "Mini-drawmaha, solved", by its title in a line under its opening
+  paragraph (`test_the_map_page_links_the_write_up`).
 - **The top bar marks Research as current** on all three pages; `chrome.js`
   writes it.
 
@@ -139,7 +122,7 @@ graded mark).
   earlier versions kept the labels still and faded them in at their resting
   places: first early, on top of planets still in flight, then late, rigid
   and popping in after the map had arrived.) The hash
-  names what is focused (`/research#sampling`, `/research#pcs`, `b.html#pcs`), so
+  names what is focused (`a.html#sampling`, `a.html#pcs`, `b.html#pcs`), so
   the browser's back button returns and a deep link arrives already focused,
   with no flight and no fade, the labels included
   (`test_a_deep_link_arrives_without_a_flight_or_a_fade`).
@@ -164,8 +147,7 @@ open at a time, and Alec's note after using it was that "one starts open and
 its hard to go between them and unintuitive": he asked for "a table of
 contents thing on the side ... like how in the live version, theres a table
 of contents where the highlighted one switches as you scroll". The live
-version he meant was the rung-3 write-up, then at `/research` and now at
-`/mini-drawmaha`.
+version he meant was the rung-3 write-up, now at `/mini-drawmaha`.
 
 The contents list is that write-up's rail and behaves as it does:
 
@@ -196,9 +178,9 @@ The contents list is that write-up's rail and behaves as it does:
   address**, so Back does not replay every section scrolled past
   (`test_scrolling_moves_the_marker_and_not_the_address`); Back returns to
   the address before, where the browser left the page.
-- **A deep link** to an experiment (`/research#pot-targets`) arrives on its
+- **A deep link** to an experiment (`a.html#pot-targets`) arrives on its
   area already scrolled to that section, with no flight and no scrolling. A
-  link to the area (`/research#regret`) arrives at its top. A row of the map's
+  link to the area (`a.html#regret`) arrives at its top. A row of the map's
   side lists, or a "Follows from" link to an experiment of another area,
   flies there and lands on that section.
 - **The list comes before the pane** for Tab, after the way back.
@@ -294,9 +276,7 @@ stand still.
   restyled, laid out and repainted the sky sixty times a second; traced in
   headless Chrome 159 (2026-12-23) with neither, three seconds of the turn
   ask the main thread for no style, layout or paint, at 1440 px and at
-  1000. A hidden tab draws no frames. The site's chip in the top bar
-  redraws from script on every frame regardless; that is its own cost and
-  was kept out of the trace. Other browsers were not traced.
+  1000. A hidden tab draws no frames. Other browsers were not traced.
 - **Under reduced motion nothing is declared**, so nothing runs: the map
   stands in the resting pose.
 
@@ -363,7 +343,7 @@ for every figure in the content map.
 | `orbit.js` | draws a Scene, moves the camera, writes the reading pane (through `charts.js` for its figures), follows the hash. |
 | `orbit.css` | the stage and its motion, the reading pane and the charts' colours, on top of `/theme.css`. |
 | `chrome.js` | the site's top bar and footer, one copy for the three pages, held to `site.tsx` link for link by `test_the_map_pages_chrome_is_the_sites`. |
-| `a.html` | the Research page, served at `/research`. |
+| `a.html` | study A. |
 | `b.html`, `index.html` | study B, and the page that sets the two drawings side by side. |
 
 ## Changing how it looks
@@ -386,7 +366,7 @@ for every figure in the content map.
   and type, the `.chart` rules in `orbit.css` for its inks.
 - **Copy and figures**: not here. Change the area's module under
   `scripts/site/research_map/` and regenerate. The head of each page (its
-  heading, the paragraph under it and, on the Research page, the line that
+  heading, the paragraph under it and, on study A, the line that
   links the write-up) is the one piece of copy written by hand, in the
   three HTML files; a count it states is checked against the map
   (`test_a_page_counts_what_the_map_holds`).
@@ -404,8 +384,8 @@ moons, the floor, the floor's label and both columns. A longer title or a busier
 figure that no longer fits fails there, by name, before a browser is opened.
 
 That check is as good as `textWidth` in `layout.js`, an estimate of each
-line's width set at or above what Chrome paints in Geist and Newsreader. It
-is a width per character, by class and by name, and on 2026-12-23 every
+line's width set at or above what Chrome paints in Onest. It
+is a width per character, by class and by name, and on 2026-12-30 every
 character the generated copy uses (×, ÷, √, Π, ², α, ε, Σ, μ, the arrows and
 the rest) was measured alone in headless Chrome and each class raised to
 cover its widest member: no character and no string of the copy is painted
@@ -442,10 +422,9 @@ charts do not move:
 
 `--spring`, the one curve the sheet owns, is the hover's overshoot (280 ms):
 the brief is a planet that bobbles, and no theme token overshoots. Everything
-pressable has a press: a planet gives to `scale(0.97)` before the camera goes,
-the contents list's links to `scale(0.97)` as the theme's rail does, and the
-rows, an area's two names in A (beside its planet and at the head of its
-block) and the other links to `scale(0.98)`. The page's scrolling to a
+pressable has the theme's press, one pixel down: a planet before the camera
+goes, the contents list's links, the rows, an area's two names in A (beside
+its planet and at the head of its block) and the other links. The page's scrolling to a
 section is the theme's `scroll-behavior`, smooth and cut under reduced
 motion; this sheet adds no motion for the contents list.
 
@@ -459,22 +438,22 @@ The whole site as Vercel wires it:
 
 ```
 bash scripts/site/vercel_build.sh
-uv run python scripts/site/serve_site.py     # http://localhost:4321/research
+uv run python scripts/site/serve_site.py     # http://localhost:4321/research-studies
 ```
 
 The server reads `vercel.json` when it starts, so it is restarted after a
 change to the rewrites.
 
-The map alone, without the five app builds: mimic `public/` in a temp
+The map alone, without the app builds: mimic `public/` in a temp
 directory as `web/cover/README.md` lays out under "Checking them locally"
-(`theme.css`, `fonts.css`, `chip.js`, `favicon.svg` and `fonts/` beside a
+(`theme.css`, `fonts.css`, `favicon.svg` and `fonts/` beside a
 copy or a symlink of this directory) and serve it with `python3 -m
-http.server`. That server knows no rewrite, so the map is at
-`/research-studies/a.html` there and its link to `/mini-drawmaha` goes
-nowhere.
+http.server`. That server knows no rewrite, so the map's link to
+`/mini-drawmaha` goes nowhere there.
 
 The scene is drawn 1160 px wide and scaled down as one piece on a narrower
 window, by `zoom` and not by a transform: a zoomed box is laid out at its
 scaled size, so the stage grows with the pane and the map sticks to the
-window where it should. It was drawn as a desktop study and has not been laid
-out for a phone, which is now true of the page behind the Research tab.
+window where it should. It was drawn as a desktop study and is too small to
+read on a phone, so under 768 px the page says so and links `/research`
+(`.narrow-note`).

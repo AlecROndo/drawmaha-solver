@@ -1,5 +1,5 @@
 /**
- * The pieces the tool's three columns are built from, shared by both games:
+ * Pieces of the tool shared by both games:
  * a titled section on a hairline, the "this spot" figures as hairline rows,
  * the selected region read out in full, and the slots of the hand being
  * built from the deck. Layout only; every number is passed in.

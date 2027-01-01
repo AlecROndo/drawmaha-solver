@@ -35,7 +35,7 @@ its regret targets divided by √pot and by pot at each spot (`--pot-power`,
 the number after `pot_`; `train.pot_scaled`), the setting that became the
 default. The √pot arm stopped at mark 200; the ÷ pot arm is the one run to
 the race's own endpoint, mark 2,000 (20M hands per seat), and graded at
-100, 200, 500, 1,000 and 2,000, so its file is the curve the homepage, the
+100, 200, 500, 1,000 and 2,000, so its file is the curve the
 Benchmarks page and `/mini-drawmaha`'s Figures 8, 9 and 13 draw against LCFR.
 Which arm is which, and what they showed, is `docs/notes/rung4-run-log.md`.
 
@@ -118,4 +118,7 @@ the Leduc per-history control (`scripts/minidrawmaha/vr_leduc.py`); `labels-s<se
 the label study at one mark (`scripts/deepcfr/vr_labels.py`); and the figures
 `scripts/minidrawmaha/vr_analysis.py` draws from them. The race's own grades live in
 `~/drawmaha-vr/` and `~/drawmaha-race/`, outside the repo, as the race's do.
+
+`rung4/vr/net-<arm>-s<seed>.json` are that test's Deep CFR runs, `none` against `vr_class`, three seeds,
+graded at t = 20, 50 and 100 by `scripts/deepcfr/targeting_experiment.py --tier net`.
 

@@ -1,24 +1,16 @@
 /**
  * Mini-drawmaha's range explorer in the one-window shell (`Shell.tsx`):
- * the page's panels built as tiles from the model (`useMiniRange`), the
- * same components and the same numbers the scrolling three columns of
- * `MiniRange.tsx` draw, so the two pages can differ in where a figure sits
- * and never in what it is.
+ * the page's panels built as tiles from the model (`useMiniRange`).
  *
- * Four things are different from the scrolling page:
- *
- * - The two filter lists are gone and the grid's own headers filter (a
- *   press on a row or column header keeps it). The lists repeated the
- *   headers' shares and took thirteen rows.
- * - The strategy's radio list is gone; the select in the page's bar is the
- *   same switch, and "This spot" still quotes the grade of the strategy
- *   showing.
- * - The sentence under each panel and the paragraph at the page's foot are
- *   in one sheet the bar's "About" opens (`About.tsx`).
+ * - The grid's own headers filter: a press on a row or column header keeps it.
+ * - The strategy is the select in the page's bar; "This spot" quotes the
+ *   grade of the strategy showing.
+ * - The sentence for each panel and the paragraph on where the numbers come
+ *   from are in one sheet the bar's "About" opens (`About.tsx`).
  * - The ribbon and the plane are drawn at the size of their tile.
  */
 
-import { MixBar, actionWord, count, pct, pct0 } from '../bars'
+import { MixBar, MixKey, actionWord, count, pct, pct0 } from '../bars'
 import { Deck } from '../Deck'
 import { DrawBoard } from '../DrawBoard'
 import { Grid } from '../Grid'
@@ -39,14 +31,14 @@ import { Shell, Stage, Tile } from './Shell'
  * `tab`: your range or range vs range; `model`: the page's state and
  * figures.
  * Returns the tool, sized by the sheet to the room under the page's bar.
- * `MiniRange` renders it in place of its three columns when the page asks
- * for one window.
+ * `MiniRange` renders it.
  */
 export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
   const m = model
   const { game, line, current, view, whole, table, isDraw, node, pin } = m
   const versus = tab === 'versus'
-  const pinned = !versus && !isDraw && view && current && pin && pin.row >= 0 && pin.col >= 0 ? pin : null
+  // A region the held cards or the filter emptied has nothing to read out, so it is not shown as selected.
+  const pinned = !versus && !isDraw && view && current && pin && pin.row >= 0 && pin.col >= 0 && view.cells[pin.row]?.[pin.col]?.n ? pin : null
   // The figures of a betting decision; a draw has no fold / call / pot mix to chart.
   const charts = !versus && !isDraw && view && table && current ? { view, table, current } : null
 
@@ -59,13 +51,14 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
   const main = (
     <div className="fit-main" data-panel="main">
       <SpotHead title={m.title} sub={m.sub} error={m.loadError} node={node} all={!versus && current && whole && !isDraw ? whole.all : null} opened={versus ? null : m.opened} onOpen={m.setOpened} sort={versus ? null : m.sort} onSort={m.setSort}>
+        {versus && whole && !isDraw && <MixKey mix={whole.all} node={node} />}
         {!versus && current && isDraw && m.shares && (
           <span className="mixkey">
-            <span className="c">
+            <span className="pat">
               <i />
               stand pat <b>{pct0(m.shares['0'] ?? 0)}</b>
             </span>
-            <span className="p">
+            <span className="draw">
               <i />
               throw one <b>{pct0(m.shares['1'] ?? 0)}</b>
             </span>
@@ -89,7 +82,7 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
                 fold <b>{pct0(view.all.f)}</b> ·{' '}
               </>
             )}
-            {actionWord('c', node)} <b>{pct0(view.all.c)}</b> · pot <b>{pct0(view.all.p)}</b>
+            {actionWord('c', node)} <b>{pct0(view.all.c)}</b> · {actionWord('p', node)} <b>{pct0(view.all.p)}</b>
             {m.handRow >= 0 && table && (
               <>
                 {' '}
@@ -158,7 +151,7 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
             ['Pot', String(m.pot)],
             ['Halves scored', current ? (current.spot.board.length === 1 ? 'inner only' : 'both') : '—'],
             // The bar's select names the strategy; its grade is the one figure of it this tile repeats, across both columns.
-            ['Exploitability', m.words?.grade ? `${m.words.grade} chips/hand` : m.words ? 'ungraded' : '—'],
+            ['Exploitability, lower is better ↓', m.words?.grade ? `${m.words.grade} chips/hand` : m.words ? 'ungraded' : '—'],
           ]}
         />
       </Tile>
@@ -181,7 +174,7 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
         <span className="rx-held-n">
           {view && current ? (
             <>
-              build a hand: {m.held.length} of 3 placed · {count(m.mask ? view.all.n : current.mine.n)} of {count(current.mine.n)} states
+              {m.held.length === 0 ? 'press a card to hold it' : `${m.held.length} of 3 placed`} · {count(m.mask ? view.all.n : current.mine.n)} of {count(current.mine.n)} states
             </>
           ) : (
             '—'
@@ -205,25 +198,25 @@ export function MiniFit({ tab, model }: { tab: TabId; model: MiniModel }) {
       ribbon={
         charts && (
           <Tile name="ribbon" title="Strength ribbon">
-            <Ribbon bins={m.ribbonBins} classes={game.rows.map((r, i) => ({ label: r.label, cell: charts.view.rows[i] }))} rview={m.rview} onView={m.setRview} percentile={m.rview === 'class' ? null : m.handPct} fill />
+            <Ribbon bins={m.ribbonBins} classes={game.rows.map((r, i) => ({ label: r.label, cell: charts.view.rows[i] }))} rview={m.rview} onView={m.setRview} percentile={m.rview === 'class' ? null : m.handPct} />
           </Tile>
         )
       }
       plane={
         charts && (
           <Tile name="plane" title="The two equities">
-            {m.plane ? <Plane cells={m.plane} bins={PLANE_BINS} hand={m.handPoint} fill /> : <p className="fit-wait">Needs both board cards: with one out, only the inner half can be scored.</p>}
+            {m.plane ? <Plane cells={m.plane} bins={PLANE_BINS} hand={m.handPoint} /> : <p className="fit-wait">Needs both board cards: with one out, only the inner half can be scored.</p>}
           </Tile>
         )
       }
       ledger={
         charts && (
           <Tile name="ledger" title="Ledger · by class" aside={m.sort ? `sorted by ${actionWord(m.sort, node)}` : undefined} scroll>
-            <Ledger game={game} view={charts.view} node={node} sort={m.sort} pin={pinned} onPin={m.setPin} examplesFor={m.examplesFor} />
+            <Ledger game={game} view={charts.view} node={node} sort={m.sort} pin={m.pin} onPin={m.setPin} examplesFor={m.examplesFor} />
           </Tile>
         )
       }
-      note={isDraw ? 'A draw has no fold, call or pot mix to chart; the board at left is the whole answer.' : m.waiting}
+      note={isDraw ? 'A draw has no fold, call or bet mix to chart; the table at left is the whole answer.' : m.waiting}
     />
   )
 }

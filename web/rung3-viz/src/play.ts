@@ -64,7 +64,7 @@ export interface Deal {
 }
 
 /**
- * The pack's manifest. `strategy` and `grade` are the blocks `/solver`'s
+ * The pack's manifest. `strategy` and `grade` are the blocks `/explorer`'s
  * `index.json` opens with, written by the same Python routine, so the panel
  * names the bot through `describeStrategy` exactly as the Learn tab names
  * the same strategy; `grade` is null for a pack of a strategy nobody graded.
@@ -398,10 +398,11 @@ const row = (h: Hand, act: Act, mine: boolean, roll: number | null): PlayRow => 
 
 const cardWords = (cards: CardIndex[]): string => cards.map(sym).join(' ')
 
-/** Who took a half, from the human's side, with both categories. */
+/** Who took a half, from the human's side, the winner's category first. */
 function halfWords(name: string, side: Side, humanSeat: 0 | 1, cats: [string, string]): string {
-  const who = side === CHOP ? 'chop' : side === humanSeat ? 'you' : 'the solver'
-  return `${name}: ${who} (${cats[0]} v ${cats[1]})`
+  if (side === CHOP) return `${name}: split, ${cats[0]} each`
+  const [mine, theirs] = cats
+  return side === humanSeat ? `${name}: you, ${mine} over ${theirs}` : `${name}: the solver, ${theirs} over ${mine}`
 }
 
 /** The last line of a finished hand: the reveal and the verdict. */
@@ -414,8 +415,8 @@ export function verdictOf(h: Hand): string {
   const shown = `you held ${cardWords(holeOf(h.deal, h.humanSeat, throws))} · the solver held ${cardWords(holeOf(h.deal, bot, throws))}`
   if (h.l2 === null || isFold(h.l2)) return `${shown} — ${verdict}`
   const show = h.deal.show[comboOf(throws as [Throw, Throw])]
-  const inner = halfWords('inner', show.inner, h.humanSeat, [show.cats[h.humanSeat][0], show.cats[bot][0]])
-  const outer = halfWords('outer', show.outer, h.humanSeat, [show.cats[h.humanSeat][1], show.cats[bot][1]])
+  const inner = halfWords('inner half', show.inner, h.humanSeat, [show.cats[h.humanSeat][0], show.cats[bot][0]])
+  const outer = halfWords('outer half', show.outer, h.humanSeat, [show.cats[h.humanSeat][1], show.cats[bot][1]])
   return `${shown} · ${inner} · ${outer} — ${verdict}`
 }
 

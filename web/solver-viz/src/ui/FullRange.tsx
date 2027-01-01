@@ -164,7 +164,7 @@ export function FullRange({ tab }: { tab: TabId }) {
 
   const versus = tab === 'versus'
   const onYou = line.cursor === 'you'
-  const pinned = !versus && onYou && pin && pin.row >= 0 && pin.col >= 0 ? pin : null
+  const pinned = !versus && onYou && pin && pin.row >= 0 && pin.col >= 0 && view.cells[pin.row][pin.col].n > 0 ? pin : null
   const board = !versus && onYou
 
   const hand = (
@@ -183,10 +183,10 @@ export function FullRange({ tab }: { tab: TabId }) {
   const main = (
     <div className="fit-main" data-panel="main">
       <SpotHead title={title} sub={sub} node={node} all={board ? whole.all : null} opened={versus ? null : opened} onOpen={setOpened} sort={versus ? null : sort} onSort={setSort}>
-        {!versus && <MixKey mix={whole.all} node={node} />}
+        {versus && <MixKey mix={whole.all} node={node} />}
       </SpotHead>
       <p className="rx-status">
-        <b>The action mix is illustrative</b>, a stand-in for the network that has not been trained; the composition is exact to sampling.
+        <b>{!versus && !onYou ? 'The throws are illustrative' : 'The action mix is illustrative'}</b>, not a solver’s; the hands are a real sample.
       </p>
       {handMix && board && (
         <div className="handanswer">
@@ -198,7 +198,7 @@ export function FullRange({ tab }: { tab: TabId }) {
                 fold <b>{Math.round(handMix.f * 100)}%</b> ·{' '}
               </>
             )}
-            {facing ? 'call' : 'check'} <b>{Math.round(handMix.c * 100)}%</b> · pot <b>{Math.round(handMix.p * 100)}%</b> · equity <b>{Math.round(handMix.eq * 100)}%</b>
+            {facing ? 'call' : 'check'} <b>{Math.round(handMix.c * 100)}%</b> · {actionWord('p', node)} <b>{Math.round(handMix.p * 100)}%</b> · equity <b>{Math.round(handMix.eq * 100)}%</b>
           </span>
         </div>
       )}
@@ -283,7 +283,7 @@ export function FullRange({ tab }: { tab: TabId }) {
     >
       <div className="rx-held">
         <HeldSlots game={FULL_GAME} held={held} onUnhold={toggleHeld} />
-        <span className="rx-held-n">build a hand: {held.length} of 5 placed</span>
+        <span className="rx-held-n">{held.length === 0 ? 'press a card to hold it' : `${held.length} of 5 placed`}</span>
       </div>
       <Deck game={FULL_GAME} board={line.board} held={held} potLift={deck.potLift} onToggle={toggleHeld} />
     </Tile>
@@ -301,25 +301,25 @@ export function FullRange({ tab }: { tab: TabId }) {
       ribbon={
         board && (
           <Tile name="ribbon" title="Strength ribbon">
-            <Ribbon bins={ribbonBins} classes={FULL_GAME.rows.map((r, i) => ({ label: r.label, cell: (full ? whole : view).rows[i] }))} rview={rview} onView={setRview} percentile={rview === 'class' ? null : handPct} fill />
+            <Ribbon bins={ribbonBins} classes={FULL_GAME.rows.map((r, i) => ({ label: r.label, cell: (full ? whole : view).rows[i] }))} rview={rview} onView={setRview} percentile={rview === 'class' ? null : handPct} />
           </Tile>
         )
       }
       plane={
         board && (
           <Tile name="plane" title="The two equities">
-            <Plane cells={plane} bins={PLANE_BINS} hand={handPoint} fill />
+            <Plane cells={plane} bins={PLANE_BINS} hand={handPoint} />
           </Tile>
         )
       }
       ledger={
         board && (
           <Tile name="ledger" title="Ledger · by class" aside={sort ? `sorted by ${actionWord(sort, node)}` : undefined} scroll>
-            <Ledger game={FULL_GAME} view={view} node={node} sort={sort} pin={pinned} onPin={setPin} examplesFor={examplesFor} />
+            <Ledger game={FULL_GAME} view={view} node={node} sort={sort} pin={pin} onPin={setPin} examplesFor={examplesFor} />
           </Tile>
         )
       }
-      note="A draw has no fold, call or pot mix to chart; the board at left is the whole answer."
+      note="A draw has no fold, call or bet mix to chart; the table at left is the whole answer."
     />
   )
 }

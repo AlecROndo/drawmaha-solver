@@ -1,0 +1,87 @@
+/*
+ * Micro-motion: the small moves every page shares. Classes here, the parts CSS cannot do in micro.ts.
+ * Durations and curves come from tokens.css. Everything ends in the same state under reduced motion.
+ */
+
+/* --- any control: press, hover, focus, disabled ------------------------------------------------ */
+.m-press {
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out), background-color var(--d-hover) ease, border-color var(--d-hover) ease, color var(--d-hover) ease, opacity var(--d-hover) ease;
+}
+.m-press:active, .m-press[data-pressed] { transform: translateY(1px); box-shadow: var(--shadow-press); }
+.m-press:focus-visible { box-shadow: var(--focus); }
+.m-press:disabled, .m-press[aria-disabled="true"] { opacity: 0.38; cursor: default; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .m-press:hover { filter: brightness(1.12); } }
+
+/* --- a control that is waiting: a blue line travelling along its bottom edge -------------------- */
+.m-loading { position: relative; overflow: hidden; }
+.m-loading::after { content: ""; position: absolute; left: 0; bottom: 0; width: 40%; height: 2px; background: var(--accent); animation: m-travel 900ms linear infinite; }
+@keyframes m-travel { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* --- nav and text links: an underline that draws from the left ---------------------------------- */
+.m-link { position: relative; display: inline-block; padding: 6px 0; color: var(--ink); text-decoration: none; font: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; }
+.m-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left center; transition: transform var(--d-state) var(--ease-out); }
+.m-link[aria-current="page"]::after { transform: scaleX(1); background: var(--accent); height: 2px; }
+.m-link:focus-visible { box-shadow: var(--focus); border-radius: var(--r-1); }
+@media (hover: hover) and (pointer: fine) { .m-link:hover::after { transform: scaleX(1); } }
+
+/* --- a solver cell: stacked bar whose segments slide, and whose height is the share of hands ----- */
+.m-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; overflow: hidden; contain: strict; transform-origin: center bottom; transform: scaleY(var(--fill, 1)); transition: transform var(--d-state) var(--ease-out); }
+.m-seg { position: absolute; inset: 0; transform-origin: left center; transform: translateX(calc(var(--at, 0) * 100%)) scaleX(var(--w, 0)); transition: transform var(--d-state) var(--ease-out), opacity var(--d-hover) ease; transition-delay: var(--delay, 0ms); }
+.m-seg[data-a="bet"] { background: var(--bet); }
+.m-seg[data-a="check"] { background: var(--check); }
+.m-seg[data-a="fold"] { background: var(--fold); }
+.m-seg[data-a="draw"] { background: var(--draw); }
+.m-seg[data-a="pat"] { background: var(--pat); }
+/* the 2 px of cell ground between two segments, so neighbours never touch */
+.m-gap { position: absolute; inset: 0; pointer-events: none; transform: translateX(calc(var(--at, 0) * 100%)); transition: transform var(--d-state) var(--ease-out); transition-delay: var(--delay, 0ms); opacity: var(--show, 0); }
+.m-gap::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--cell); }
+/* previewing one action: the others step back */
+[data-preview] .m-seg:not([data-on]) { opacity: 0.25; }
+/* after a strategy switch: a cell whose mix moved a lot is ringed in the accent once, then let go */
+.m-changed { animation: m-ring 1100ms var(--ease-out) 1 both; }
+@keyframes m-ring { 0% { box-shadow: inset 0 0 0 2px var(--accent); } 60% { box-shadow: inset 0 0 0 2px var(--accent); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
+
+/* --- sheets: the bucket panel on a phone, the experiment view ----------------------------------- */
+.m-sheet { transform: translateX(100%); visibility: hidden; transition: transform var(--d-sheet) var(--ease-sheet), visibility 0s linear var(--d-sheet); }
+.m-sheet[data-from="bottom"] { transform: translateY(100%); }
+.m-sheet[data-open] { transform: none; visibility: visible; transition-delay: 0s; }
+.m-scrim { opacity: 0; pointer-events: none; transition: opacity var(--d-sheet) ease; }
+.m-scrim[data-open] { opacity: 1; pointer-events: auto; }
+
+/* --- menus and popovers: grow from where they were opened --------------------------------------- */
+.m-pop { transform-origin: var(--origin, top right); transform: scale(0.97); opacity: 0; visibility: hidden; transition: transform var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out), visibility 0s linear var(--d-hover); }
+.m-pop[data-open] { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* --- page to page: one movement. The bar holds still, its strand and the blue rule glide from the old item to
+   the new, and under them the old page lets go as the new one comes up through it. The same rules as the theme's
+   (web/rung0-viz/src/theme.css), so it is the same between any two pages of the site. -------------------------- */
+@view-transition { navigation: auto; }
+/* the picture of the change takes no press: the new page under it is live from its first frame */
+::view-transition { background: var(--ground); pointer-events: none; }
+::view-transition-old(root) { animation: m-out var(--d-page-out) var(--ease-in-out) both; }
+::view-transition-new(root) { animation: m-in var(--d-page) var(--ease-in-out) both; }
+::view-transition-group(nav) { animation: none; }
+::view-transition-group(here) { animation-duration: var(--d-page); animation-timing-function: var(--ease-in-out); }
+/* one blue rule the whole way: no fade between two pictures of it */
+::view-transition-old(here), ::view-transition-new(here) { height: 100%; animation: none; }
+/* from or to the homepage, which has no current item: the rule draws from the left, or lets go */
+::view-transition-new(here):only-child { transform-origin: left; animation: m-rule var(--d-page) var(--ease-out) both; }
+::view-transition-old(here):only-child { animation: m-out var(--d-page-out) var(--ease-in-out) both; }
+@keyframes m-out { to { opacity: 0; } }
+@keyframes m-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes m-rule { from { transform: scaleX(0); } }
+@keyframes m-fade { from { opacity: 0; } }
+/* browsers without cross-page transitions: micro.ts fades the page out before leaving */
+.m-leaving main { opacity: 0; transition: opacity 140ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-press, .m-link::after, .m-bar, .m-seg, .m-gap, .m-sheet, .m-scrim, .m-pop { transition-duration: 1ms; transition-delay: 0s; }
+  .m-press:active, .m-press[data-pressed] { transform: none; }
+  .m-loading::after { animation: none; width: 100%; opacity: 0.5; }
+  .m-changed { animation-duration: 1ms; }
+  /* a page change is one short fade: nothing glides, nothing rises */
+  ::view-transition-old(root), ::view-transition-old(here):only-child { animation: m-out 120ms var(--ease-out) both; }
+  ::view-transition-new(root), ::view-transition-new(here):only-child { animation: m-fade 120ms var(--ease-out) both; }
+  ::view-transition-group(here) { animation: none; }
+}

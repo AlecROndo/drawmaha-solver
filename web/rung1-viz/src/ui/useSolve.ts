@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { onReducedMotion, reducedMotion } from '../../../rung0-viz/src/bench/motion'
 import solveData from '../data/solve.json'
 
 /**
@@ -27,18 +28,14 @@ export const SOLVE = solveData as Solve
 
 const FRAME_MS = 110
 
-/** True when the visitor has asked the OS for less animation. */
-const prefersReducedMotion = (): boolean =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-
 export function useSolve() {
   const last = SOLVE.iterations.length - 1
 
-  // Lazy initialisers, read once at mount. Someone who asked for reduced
+  // Someone who asked for reduced
   // motion should still get the finding, so they land on the solved state
   // rather than an animation they opted out of.
-  const [index, setIndex] = useState(() => (prefersReducedMotion() ? last : 0))
-  const [playing, setPlaying] = useState(() => !prefersReducedMotion())
+  const [index, setIndex] = useState(() => (reducedMotion() ? last : 0))
+  const [playing, setPlaying] = useState(() => !reducedMotion())
 
   useEffect(() => {
     if (!playing) return
@@ -51,7 +48,16 @@ export function useSolve() {
         return i + 1
       })
     }, FRAME_MS)
-    return () => clearInterval(id)
+    // switched on mid-run: the same solved state a page opened with it lands on
+    const deaf = onReducedMotion((on) => {
+      if (!on) return
+      setPlaying(false)
+      setIndex(last)
+    })
+    return () => {
+      clearInterval(id)
+      deaf()
+    }
   }, [playing, last])
 
   const toggle = useCallback(() => {

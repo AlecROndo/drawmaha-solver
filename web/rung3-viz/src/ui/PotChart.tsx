@@ -1,140 +1,67 @@
-import { useState } from 'react'
-
 import { POT_SERIES } from '../deep'
 import { perHundred } from '../research'
+import type { Ink } from './chart'
+import { Axes, Columns, Draw, Ends, Line, Marker, Plot, Readout, endsPad, usePick } from './Plot'
 import { POT_DOMAIN, fmtHands, logScale } from './scales'
 
 /**
- * The regret targets divided by pot^k before the refit, as curves: each
- * arm's exact average against hands per seat on the page's log axes, the
- * same 4 × 256 net and 16,000-step refit throughout. The raw arm at 5e-4 is
- * drawn out to its five-million-hand floor, and the ÷ pot arm, the one run
- * on, out to the race's endpoint at twenty million, so the √pot arm, stopped
- * at two million, can be read against both. Raw arms wear the ink and the muted
- * ink, pot arms the accent; within each pair the line style tells the arms
- * apart, every line is named at its end (the raw pair by rate), and hovering
- * or arrowing a mark reads every arm's grade at that column in the readout
- * under the plot, which is the one hover surface: the columns cover the
- * marks, so the marks carry no tooltips of their own.
+ * The regret targets divided by pot^k before the refit, as curves: each arm's
+ * exact average against hands per seat, the same 4 × 256 net and 16,000-step
+ * refit throughout. The raw arm at 5e-4 is drawn out to its
+ * five-million-hand floor, and the ÷ pot arm, the one run on, out to the
+ * race's endpoint at twenty million, so the √pot arm, stopped at two million,
+ * can be read against both. Every line is named where it ends; the arm that
+ * is the accent here is the accent in Figure 9.
  */
-
-const W = 860
-const H = 400
-const M = { l: 58, r: 132, t: 24, b: 44 }
-const PLOT_BOTTOM = H - M.b
-/** the gap two end labels keep when their lines end at the same mark */
-const LABEL_H = 15
-
-const x = logScale(POT_DOMAIN.hands[0], POT_DOMAIN.hands[1], M.l, W - M.r)
-const y = logScale(POT_DOMAIN.per100[0], POT_DOMAIN.per100[1], PLOT_BOTTOM, M.t)
 
 const kWord = (k: number) => (k === 0 ? 'raw chips' : k === 0.5 ? '÷ √pot' : k === 1 ? '÷ pot' : `÷ pot^${k}`)
 const lrWord = (lr: number) => (lr === 0.001 ? '1e-3' : lr === 0.0005 ? '5e-4' : String(lr))
-const ink = (k: number, lr: number) => (k > 0 ? 'var(--series-2)' : lr === 0.0005 ? 'var(--ink-2)' : 'var(--ink-3)')
-const dash = (k: number, lr: number) => (k === 1 || (k === 0 && lr !== 0.0005) ? '6 4' : undefined)
-const name = (k: number, lr: number) => `${kWord(k)} · lr ${lrWord(lr)}`
+const ink = (k: number, lr: number): Ink => (k === 1 ? 'second' : k > 0 ? 'third' : lr === 0.0005 ? 'subject' : 'control')
 /** the end label: the two raw arms are told apart by their rate, the two pot arms by k */
-const endWord = (k: number, lr: number) => (k > 0 ? kWord(k) : `raw · ${lrWord(lr)}`)
+const endWord = (k: number, lr: number) => (k > 0 ? kWord(k) : `raw, ${lrWord(lr)}`)
 
 /** every mark any arm was graded at, in order: the hover columns */
-const MARKS = [...new Set(POT_SERIES.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b)
+const MARKS = [...new Set(POT_SERIES.flatMap((s) => s.points.map((p) => p.hands)))].sort((a, b) => a - b)
 
 export function PotChart() {
-  const [at, setAt] = useState(MARKS.indexOf(200))
-  const t = MARKS[at]
-  const xAt = x(t * 10_000)
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    setAt((i) => (e.key === 'ArrowLeft' ? Math.max(0, i - 1) : Math.min(MARKS.length - 1, i + 1)))
-  }
-  const gradeAt = (s: (typeof POT_SERIES)[number], mark: number) => s.points.find((p) => p.t === mark)?.exact
-  // end labels: lines that end at the same mark have their labels stacked top to bottom, LABEL_H apart
-  const ends = POT_SERIES.map((s) => ({ s, last: s.points.at(-1)!, ly: y(perHundred(s.points.at(-1)!.exact)) + 4 }))
-  for (const hands of new Set(ends.map((e) => e.last.hands))) {
-    const group = ends.filter((e) => e.last.hands === hands).sort((a, b) => a.ly - b.ly)
-    for (let i = 1; i < group.length; i++) group[i].ly = Math.max(group[i].ly, group[i - 1].ly + LABEL_H)
-  }
+  const pick = usePick(MARKS.length, MARKS.indexOf(2_000_000))
+  const lines = POT_SERIES.map((s) => {
+    const pts = s.points.map((p) => ({ hands: p.hands, v: perHundred(p.exact) }))
+    return { id: s.arm.id, k: s.potPower, lr: s.lr, pts, end: { name: endWord(s.potPower, s.lr), value: pts.at(-1)!.v.toFixed(1), ink: ink(s.potPower, s.lr) }, last: pts.at(-1)! }
+  })
+  const lastMark = MARKS.at(-1)!
   return (
     <>
-      <div className="legend">
-        {POT_SERIES.map((s) => (
-          <span key={s.arm.id} className="item">
-            <span className="swatch" style={{ background: dash(s.potPower, s.lr) ? `repeating-linear-gradient(90deg, ${ink(s.potPower, s.lr)} 0 4px, transparent 4px 7px)` : ink(s.potPower, s.lr) }} />
-            {name(s.potPower, s.lr)}
-          </span>
-        ))}
-      </div>
-      <svg className="chart pot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Exact average of the regret targets over pot^k against hands per seat" tabIndex={0} onKeyDown={onKey}>
-        {[10, 100].map((v) => (
-          <g key={v}>
-            <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} stroke="var(--grid)" />
-            <text x={M.l - 8} y={y(v) + 3.5} textAnchor="end" fontSize="11" fill="var(--ink-3)">
-              {v}
-            </text>
-          </g>
-        ))}
-        {[1e5, 1e6, 2e6, 5e6, 1e7, 2e7].map((h) => (
-          <g key={h}>
-            <line x1={x(h)} x2={x(h)} y1={M.t} y2={PLOT_BOTTOM} stroke="var(--grid)" />
-            <text x={x(h)} y={PLOT_BOTTOM + 16} textAnchor="middle" fontSize="11" fill="var(--ink-3)">
-              {fmtHands(h)}
-            </text>
-          </g>
-        ))}
-        <text x={4} y={M.t - 10} fontSize="10" fill="var(--ink-3)">
-          chips / 100 hands, the exact average, log
-        </text>
-        <text x={W - M.r} y={PLOT_BOTTOM + 32} textAnchor="end" fontSize="10" fill="var(--ink-3)">
-          hands / seat, log
-        </text>
-        {POT_SERIES.map((s) => (
-          <g key={s.arm.id}>
-            <path
-              d={s.points.map((p, i) => `${i ? 'L' : 'M'} ${x(p.hands).toFixed(1)} ${y(perHundred(p.exact)).toFixed(1)}`).join(' ')}
-              fill="none"
-              stroke={ink(s.potPower, s.lr)}
-              strokeWidth={s.potPower === 0.5 ? 2.2 : 1.6}
-              strokeDasharray={dash(s.potPower, s.lr)}
-            />
-            {s.points.map((p) => (
-              <circle key={p.t} cx={x(p.hands)} cy={y(perHundred(p.exact))} r={3} fill={ink(s.potPower, s.lr)} />
-            ))}
-          </g>
-        ))}
-        {ends.map(({ s, last, ly }) => (
-          <text key={s.arm.id} x={x(last.hands) + 8} y={ly} fontSize="11" fill={ink(s.potPower, s.lr)}>
-            {endWord(s.potPower, s.lr)} {perHundred(last.exact).toFixed(1)}
-          </text>
-        ))}
-        {/* the selected mark */}
-        <line x1={xAt} x2={xAt} y1={M.t} y2={PLOT_BOTTOM} stroke="var(--ink)" strokeWidth={1} strokeOpacity={0.6} />
-        {POT_SERIES.map((s) => {
-          const v = gradeAt(s, t)
-          return v === undefined ? null : <circle key={s.arm.id} cx={xAt} cy={y(perHundred(v))} r={s.potPower === 0.5 ? 4.5 : 4} fill={ink(s.potPower, s.lr)} />
-        })}
-        {MARKS.map((mark, i) => {
-          const cx = x(mark * 10_000)
-          const left = i === 0 ? M.l : (x(MARKS[i - 1] * 10_000) + cx) / 2
-          const right = i === MARKS.length - 1 ? W - M.r : (x(MARKS[i + 1] * 10_000) + cx) / 2
-          return <rect key={mark} x={left} y={M.t} width={right - left} height={PLOT_BOTTOM - M.t} fill="transparent" onMouseEnter={() => setAt(i)} />
-        })}
-      </svg>
-      <dl className="readout">
-        <div>
-          <dt>hands per seat</dt>
-          <dd>{(t * 10_000).toLocaleString()}</dd>
-        </div>
-        {POT_SERIES.map((s) => {
-          const v = gradeAt(s, t)
+      <Plot measure="exploitability of the exact average, chips per 100 hands" better="lower" more="both axes log" label="Exact average of the regret targets over pot^k against hands per seat" h={380} pick={pick}>
+        {(w) => {
+          const box = { l: 44, t: 8, r: w - endsPad(lines.filter((s) => s.last.hands === lastMark).map((s) => s.end)), b: 350 }
+          const x = logScale(...POT_DOMAIN.hands, box.l, box.r)
+          const y = logScale(...POT_DOMAIN.per100, box.b, box.t)
           return (
-            <div key={s.arm.id}>
-              <dt style={{ color: ink(s.potPower, s.lr) }}>{name(s.potPower, s.lr)}</dt>
-              <dd>{v === undefined ? <small>not graded</small> : perHundred(v).toFixed(1)}</dd>
-            </div>
+            <>
+              <Axes box={box} x={{ ticks: [1e5, 1e6].map((h) => ({ x: x(h), text: fmtHands(h) })), end: '20M hands per seat' }} y={[50, 10].map((v) => ({ y: y(v), text: String(v) }))} grid={[y(50), y(10)]} />
+              <Marker x={x(MARKS[pick.at])} box={box} />
+              <Draw>
+                {lines.map((s) => (
+                  <Line key={s.id} ink={s.end.ink} pts={s.pts.map((p) => [x(p.hands), y(p.v)] as const)} at={s.pts.findIndex((p) => p.hands === MARKS[pick.at])} />
+                ))}
+              </Draw>
+              {lines.map((s) => (
+                // of the two arms that stop at two million, raw is named between its neighbours' lines and ÷ √pot to the left, under them
+                <Ends key={s.id} left={s.k === 0.5} x={x(s.last.hands)} ends={[{ ...s.end, y: y(s.last.v) + (s.k === 0.5 ? 16 : s.end.ink === 'control' ? 9 : 0) }]} />
+              ))}
+              <Columns xs={MARKS.map(x)} box={box} pick={pick} />
+            </>
           )
+        }}
+      </Plot>
+      <Readout
+        title={`At ${MARKS[pick.at].toLocaleString()} hands per seat`}
+        rows={lines.map((s) => {
+          const p = s.pts.find((q) => q.hands === MARKS[pick.at])
+          return { name: `${kWord(s.k)}, lr ${lrWord(s.lr)}`, value: p ? p.v.toFixed(1) : 'not graded' }
         })}
-      </dl>
+      />
     </>
   )
 }

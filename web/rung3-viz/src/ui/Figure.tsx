@@ -1,54 +1,48 @@
-import { Figure as SiteFigure } from './site'
+import { useState } from 'react'
+
+import { ReadoutSlot } from './Plot'
 
 /**
- * A figure on the research page, in the site's figure block (`Figure` in
- * `site.tsx`): its number, a bold title that states the finding, a sub-title
- * that names the measure and the run, the drawing, a caption of at most two
- * sentences, and a source line naming the file every number in it was read
- * from. No frame: a top hairline and the page's paper. The anchor is
- * `fig-<n>` unless the chapter names one.
+ * A figure of the write-up: its chart at up to 760 px, and beside it, never
+ * stacked over it, the notes: the figure's number, what it finds, the
+ * numbers at the mark being read (the chart writes those in, through
+ * `ReadoutSlot`), what was measured and how to read it, and the files every
+ * number in it came from. On a phone the notes fall under the chart.
  */
-
 export function Figure({
   n,
-  id,
   title,
-  sub,
   caption,
   source,
   label,
   children,
 }: {
-  /** the figure's number in page order */
+  /** the figure's number in page order; the anchor is `fig-<n>` */
   n: number
-  id?: string
   /** the finding, in one line */
   title: React.ReactNode
-  /** the measure, the unit and the run */
-  sub: React.ReactNode
-  /** at most two sentences */
-  caption?: React.ReactNode
+  /** the run and the measure, and how to read the drawing */
+  caption: React.ReactNode
   /** the file or files the numbers come from */
   source: React.ReactNode
   label: string
   children: React.ReactNode
 }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   return (
-    <SiteFigure
-      n={`Figure ${n}`}
-      id={id ?? `fig-${n}`}
-      title={title}
-      sub={sub}
-      label={label}
-      className="pubfig"
-      caption={
-        <>
-          {caption}
-          <span className="fig-src">Source: {source}</span>
-        </>
-      }
-    >
-      {children}
-    </SiteFigure>
+    <figure className="figrow" id={`fig-${n}`} aria-label={label}>
+      <ReadoutSlot.Provider value={slot}>
+        <div className="figrow-chart">{children}</div>
+      </ReadoutSlot.Provider>
+      <figcaption>
+        <p className="tag">
+          Figure <b>{n}</b>
+        </p>
+        <p className="finding">{title}</p>
+        <div className="read-slot" ref={setSlot} />
+        <p className="cap">{caption}</p>
+        <p className="src">{source}</p>
+      </figcaption>
+    </figure>
   )
 }

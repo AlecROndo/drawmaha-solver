@@ -48,7 +48,7 @@ export function Deck({
         ))}
       </div>
       <p className="legend-line">
-        The bar under a card is how over-represented it is among the holdings that bet the pot; a full bar is the most. {held.length} of {game.handSize} placed.
+        The bar under a card is how over-represented it is among the holdings that bet or raise; a full bar is the most. {held.length} of {game.handSize} placed.
       </p>
     </div>
   )

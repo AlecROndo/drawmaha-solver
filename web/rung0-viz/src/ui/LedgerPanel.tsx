@@ -1,179 +1,100 @@
 import { useState } from 'react'
+import { Switch } from '../bench/parts'
 import type { Engine } from '../sim/engine'
 import { ACTIONS, exploitability } from '../sim/game'
 import { averageStrategy, strategy } from '../sim/ledger'
-import { AVG, CUR, INK, fmt, fmtIter } from './format'
-import { Figure } from './site'
+import { fmt, fmtIter } from './format'
+import { TracePanel } from './TracePanel'
 
-interface BarsProps {
-  values: readonly number[]
-  /** 'signed' renders a zero baseline with negative bars muted below it. */
-  kind: 'signed' | 'share'
-  /** the colour of the estimate the stage shows: ink for R, grey for σ, the accent for S/n */
-  color: string
-  thirdTick?: boolean
-  digits?: number
-}
-
-/** Plot height, and the strip above it kept clear for the value text. */
-const H = 150
-const LABEL_ROOM = 22
-
-function BarValue({ top, children }: { top: number; children: React.ReactNode }) {
-  return (
-    <span className="bar-value" style={{ top }}>
-      {children}
-    </span>
-  )
-}
-
-function Bars({ values, kind, color, thirdTick, digits = 3 }: BarsProps) {
-  if (kind === 'share') {
-    // A share of 1 is a full-height bar, so the plot stops short of the top and
-    // the number always has its own strip to sit in.
-    const plot = H - LABEL_ROOM
-    const top = (v: number) => LABEL_ROOM + plot * (1 - v)
-    return (
-      <div className="bars" style={{ height: H }}>
-        {thirdTick && (
-          <div className="third-line" style={{ top: top(1 / 3) }}>
-            <span className="third-label">⅓</span>
-          </div>
-        )}
-        <div className="zero-line" style={{ top: H - 1 }} />
-        {values.map((v, i) => (
-          <div className="bar-slot" key={i}>
-            <div className="bar-track">
-              <BarValue top={top(v) - 18}>{fmt(v, digits)}</BarValue>
-              <div className="bar-fill" style={{ top: top(v), height: plot * v, background: color }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    )
-  }
-  // signed bars around a centered zero baseline
-  const maxAbs = Math.max(1, ...values.map((v) => Math.abs(v)))
-  const zeroY = H / 2
-  return (
-    <div className="bars" style={{ height: H }}>
-      <div className="zero-line" style={{ top: zeroY }} />
-      {values.map((v, i) => {
-        const h = (Math.abs(v) / maxAbs) * (zeroY - LABEL_ROOM)
-        const pos = v >= 0
-        return (
-          <div className="bar-slot" key={i}>
-            <div className="bar-track">
-              <BarValue top={pos ? zeroY - h - 18 : zeroY + h + 4}>{fmt(v, digits)}</BarValue>
-              <div
-                className={`bar-fill${pos ? '' : ' neg'}`}
-                style={{
-                  top: pos ? zeroY - h : zeroY + 1,
-                  height: Math.max(h, 1),
-                  background: pos ? color : undefined,
-                }}
-              />
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function BarNames() {
-  return (
-    <div className="bar-names">
-      {ACTIONS.map((name) => (
-        <span className="bar-name" key={name}>
-          {name}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function Stage({ label, ...bars }: BarsProps & { label: React.ReactNode }) {
-  return (
-    <div className="ledger-stage">
-      <span className="stage-k">{label}</span>
-      <Bars {...bars} />
-      <BarNames />
-    </div>
-  )
-}
+const W = 280
+const H = 188
+/** The zero line all three stages share, and how far a full bar reaches from it. */
+const ZERO = 84
+const REACH = 58
 
 /**
- * The full pipeline of one learner — cumulative regrets R → current strategy
- * σ → average strategy S/n. It takes the widest figure on the page because it
- * is the thing the page is about; every other figure is commentary on it.
+ * Three thin bars about a zero line. A negative one is hollow: R⁺ clips it, so
+ * it never drives play. Nothing eases: at a thousand rounds a second a bar on
+ * its way would disagree with the number over it.
  */
-export function LedgerPanel({ engine }: { engine: Engine }) {
-  const [player, setPlayer] = useState(0)
+function Bars({ title, values, top, digits, third }: { title: string; values: readonly number[]; top: number; digits: number; third?: boolean }) {
+  return (
+    <div className="chart">
+      <p className="c-title">
+        <b>{title}</b>
+      </p>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${ACTIONS.map((a, i) => `${a} ${fmt(values[i], digits)}`).join(', ')}`}>
+        <path className="c-axis" d={`M0 ${ZERO}H${W}`} />
+        {third && <path className="c-mark" d={`M0 ${ZERO - REACH / 3}H${W}`} />}
+        {values.map((v, i) => {
+          const x = 50 + i * 90
+          const h = Math.max((Math.abs(v) / top) * REACH, 1)
+          const low = v < 0
+          return (
+            <g key={ACTIONS[i]} className="r-subject">
+              <rect className={low ? 'c-bar hollow' : 'c-bar'} x={x - 4} y={low ? ZERO : ZERO - h} width={8} height={h} />
+              <text className="c-end" x={x} y={low ? ZERO + h + 16 : ZERO - h - 7} textAnchor="middle">
+                {fmt(v, digits)}
+              </text>
+              <text className="c-tick" x={x} y={H - 4} textAnchor="middle">
+                {ACTIONS[i]}
+              </text>
+            </g>
+          )
+        })}
+        {third && (
+          <text className="c-tick" x={W} y={ZERO - REACH / 3 - 6} textAnchor="end">
+            ⅓
+          </text>
+        )}
+      </svg>
+    </div>
+  )
+}
+
+/** One learner's whole state: cumulative regret, the strategy it makes, the average that converges. */
+export function LedgerPanel({ engine, running }: { engine: Engine; running: boolean }) {
+  const [shown, setShown] = useState(0)
   const selfPlay = engine.config.mode === 'self-play'
-  const p = selfPlay ? player : 0
-  const L = engine.ledgers[p]
+  const player = selfPlay ? shown : 0
+  const L = engine.ledgers[player]
   const avg = averageStrategy(L)
 
   return (
-    <Figure
-      n="Figure 1"
-      wide
-      title="Positive regret sets the next throw"
-      sub={
-        <>
-          The ledger of {selfPlay ? `player ${p}` : 'the learner'} after round <b>{fmtIter(engine.iteration)}</b>.
-          Exploitability of the average: <b>{fmt(exploitability(avg), 4)}</b> chips per round.
-        </>
-      }
-      caption="σ is built from R⁺ = max(R, 0) only, so a regret below zero never drives play; its bar is drawn hollow."
-      label="Regret-matching ledger"
-    >
-      {selfPlay && (
-        <div className="ledger-head">
-          <div className="seg mode-tabs" role="group" aria-label="Player shown">
-            {[0, 1].map((i) => (
-              <button key={i} type="button" aria-pressed={player === i} onClick={() => setPlayer(i)}>
-                Player {i}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="ledger-flow">
-        <Stage label="Cumulative regret R" values={L.R} kind="signed" color={INK} digits={1} />
-        <div className="ledger-arrow" aria-hidden>
-          →
-        </div>
-        <Stage
-          label={
+    <section className="sec" id="ledger">
+      <p className="eyebrow">The ledger of {selfPlay ? `player ${player}` : engine.config.mode === 'vs-you' ? 'the bot' : 'the learner'}</p>
+      <h2>Positive regret sets the next throw.</h2>
+      <p className="lede">
+        σ is built from R⁺ = max(R, 0) only, so a regret below zero never drives play; its bar is drawn hollow.
+      </p>
+      <div className="row ledger-row">
+        {selfPlay && (
+          <Switch
+            label="Player shown"
+            options={[0, 1].map((id) => ({ id, label: `Player ${id}` }))}
+            value={player}
+            onChange={setShown}
+          />
+        )}
+        <span className="mono">
+          {engine.iteration === 0 ? (
+            'Before the first round nothing is regretted, so every throw has a third.'
+          ) : (
             <>
-              <span className="sw" style={{ background: CUR }} />
-              Current σ = R⁺ / ΣR⁺
+              After round <b>{fmtIter(engine.iteration)}</b>, the average is exploitable for{' '}
+              <b>{fmt(exploitability(avg), 4)}</b> chips per round.
             </>
-          }
-          values={strategy(L)}
-          kind="share"
-          color={CUR}
-          digits={2}
-        />
-        <div className="ledger-arrow" aria-hidden>
-          →
-        </div>
-        <Stage
-          label={
-            <>
-              <span className="sw" style={{ background: AVG }} />
-              Average S / n
-            </>
-          }
-          values={avg}
-          kind="share"
-          color={AVG}
-          thirdTick
-        />
+          )}
+        </span>
       </div>
-    </Figure>
+      <div className="flow">
+        <Bars title="Cumulative regret R" values={L.R} top={Math.max(1, ...L.R.map(Math.abs))} digits={1} />
+        <span aria-hidden>→</span>
+        <Bars title="Current σ = R⁺ / ΣR⁺" values={strategy(L)} top={1} digits={2} />
+        <span aria-hidden>→</span>
+        <Bars title="Average S / n" values={avg} top={1} digits={3} third />
+      </div>
+      <TracePanel engine={engine} running={running} />
+    </section>
   )
 }

@@ -209,3 +209,32 @@ def test_the_readme_distillation_bullet_quotes_the_results_file():
     assert "at 4 × 256 at most about a third is what the net cannot hold" in bullet
     assert long_share < 0.34
     assert f"takes the 4 × 256 copy to {arms['4x256-400k']['exploitability']:.4f} and the split to {long_share:.0%} / {1 - long_share:.0%}" in bullet
+
+
+def vr_grades(arm: str, t: int, column: str = "exact") -> list[float]:
+    """The VR test's Deep CFR grades at mark `t`, one per seed 0–2, for `none` or `vr_class`."""
+    return [load(f"figures/rung4/vr/net-{arm}-s{seed}.json")[f"deep/{t:05d}/{column}"]["exploitability"] for seed in range(3)]
+
+
+def vr_gain(t: int, column: str = "exact") -> float:
+    """The baseline's mean cut to exploitability at mark `t`, in percent of plain; negative is worse."""
+    pairs = zip(vr_grades("none", t, column), vr_grades("vr_class", t, column), strict=True)
+    return 100 * sum(1 - after / before for before, after in pairs) / 3
+
+
+def test_the_vr_finding_quotes_the_committed_grades():
+    """Finding 10, in the run log, its wiki page and the test's own note, says what `figures/rung4/vr/` holds."""
+    note = (ROOT / "docs/notes/rung4-run-log.md").read_text()
+    wiki = (ROOT / "docs/wiki/research/run-log.md").read_text()
+    record = (ROOT / "docs/notes/vr-preregistration.md").read_text()
+    plain, baselined = vr_grades("none", 100), vr_grades("vr_class", 100)
+    for grades in (plain, baselined):
+        assert " / ".join(f"{g:.4f}" for g in grades) in note
+        assert " | ".join(f"{g:.4f}" for g in grades) in wiki
+    for t in (20, 50, 100):
+        for arm in ("none", "vr_class"):
+            assert " / ".join(f"{g:.4f}" for g in vr_grades(arm, t)) in record
+    assert f"{vr_gain(100):.1f}% lower on average" in note and f"{vr_gain(100):.1f}% lower on average" in wiki
+    assert f"{-vr_gain(20):.1f}% and {-vr_gain(50):.1f}% higher" in " ".join(note.split())
+    assert f"{vr_gain(100, 'pi'):.1f}% lower on average at 1M hands but {-vr_gain(50, 'pi'):.1f}% higher at 500k" in wiki
+    assert max(plain) / min(plain) - 1 <= 0.01, "the plain seeds no longer lie within 1.0% of each other"
