@@ -60,7 +60,6 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (
     public_decision_points,
 )
 from drawmaha_solver.minidrawmaha.rules.game import (
-    BETTING_ACTIONS,
     DRAW_ACTIONS,
     N_ROUNDS,
     THROW_CAP,
@@ -92,7 +91,11 @@ DRAW_WIDTH = 2 * _DRAW_STATES  # 6
 # line; the test pins it). `public_row` refuses a longer line rather than
 # spilling it into the next round's slots.
 LINE_SLOTS = 5
-_BETTING_ACTIONS = len(BETTING_ACTIONS)  # 3
+# The three betting actions the net was built for. A game with a second bet
+# size has a fourth (`Action.SMALL_BET`), which has no slot here and no head
+# output, so such a game is refused (`_require_one_bet_size`), not encoded.
+_ENCODED_BETS = (Action.FOLD, Action.CHECK_CALL, Action.POT)
+_BETTING_ACTIONS = len(_ENCODED_BETS)  # 3
 BETTING_WIDTH = N_ROUNDS * LINE_SLOTS * _BETTING_ACTIONS  # 30
 # Pot, P0's chips behind, P1's chips behind, each over the stack.
 CHIP_WIDTH = 3
@@ -102,10 +105,10 @@ PUBLIC_WIDTH = DRAW_WIDTH + BETTING_WIDTH + CHIP_WIDTH + SEAT_STAGE_WIDTH  # 44
 
 FEATURE_WIDTH = PRIVATE_WIDTH + PUBLIC_WIDTH  # 136
 
-# The net's head: one output per Action, indexed by the Action's value.
-HEAD_WIDTH = len(Action)  # 7
+# The net's head: one output per encoded Action, indexed by the Action's value.
+HEAD_WIDTH = _BETTING_ACTIONS + len(DRAW_ACTIONS)  # 7
 # No ledger is wider than the draw's four throws.
-MAX_WIDTH = max(len(BETTING_ACTIONS), len(DRAW_ACTIONS))  # 4
+MAX_WIDTH = max(_BETTING_ACTIONS, len(DRAW_ACTIONS))  # 4
 # The gather's padding for a ledger narrower than MAX_WIDTH.
 NO_ACTION = -1
 
@@ -144,6 +147,15 @@ def private_features(*, board_cards: int, discards: int) -> np.ndarray:
 # The public half: draws, betting, chips, seat and stage
 # ---------------------------------------------------------------------------
 
+def _require_one_bet_size(settings: GameSettings) -> None:
+    """Refuse a game where some seat has a second bet size: the encoder has no slot for it.
+
+    Without this a `SMALL_BET` would set the float of a later slot, and the
+    net would read a different line than the one played.
+    """
+    if any(size.small_bet_percent for seat in settings.sizes for size in seat):
+        raise ValueError(f"the encoder has no slot for a second bet size: {settings}")
+
 def public_row(
     *,
     draws: tuple[DrawSignal, ...],
@@ -160,7 +172,7 @@ def public_row(
 
     Draw signals: per seat, one-hot over {not drawn yet, then one state per
     throw count up to `THROW_CAP`}. Betting: per round, `LINE_SLOTS` slots,
-    each a one-hot over `BETTING_ACTIONS` for the action in that slot and
+    each a one-hot over `_ENCODED_BETS` for the action in that slot and
     zeros past the line's end — so the ORDER of the line is in the vector,
     not just which actions it holds. Chips: the pot and each seat's chips
     behind, over the stack. Stage: round 1, the draw, round 2.
@@ -169,6 +181,7 @@ def public_row(
     a third draw signal, or an empty betting history: round 1's line exists
     from the first deal, so a key without one is not a key of this game.
     """
+    _require_one_bet_size(settings)
     if not betting:
         raise ValueError("a public point has at least round 1's betting line, got none")
     if any(len(line) > LINE_SLOTS for line in betting):
@@ -226,6 +239,7 @@ def public_features(settings: GameSettings) -> np.ndarray:
 @cache
 def legal_gather(settings: GameSettings) -> np.ndarray:
     """Per public point of `settings`'s game, the head column of each ledger column, −1 past the ledger's width."""
+    _require_one_bet_size(settings)
     points = public_decision_points(settings)
     gather = np.full((len(points), MAX_WIDTH), NO_ACTION, dtype=np.int8)
     for index, point in enumerate(points):

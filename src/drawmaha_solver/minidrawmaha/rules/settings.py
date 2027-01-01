@@ -68,12 +68,18 @@ class Sizes:
     Both are whole percents of the pot, 10 to 100. `bet_percent` is used when
     nothing is owed; `raise_percent` when facing a bet, and it is measured
     against the pot after the call (so 100 is the standard pot-limit raise).
-    A seat has one of each per round and no menu: there is one bet action in
-    the tree, and this says how big it is.
+
+    `small_bet_percent` is an optional second, smaller bet: 0 means there is
+    none, and otherwise the seat may open for either share (`Action.POT` puts
+    in `bet_percent`, `Action.SMALL_BET` this one). It must be under
+    `bet_percent`, so each action always means the same one of the two.
+    There is never a second raise size. 0 rather than None keeps every leaf
+    of the settings an int (see the module docstring).
     """
 
     bet_percent: int
     raise_percent: int
+    small_bet_percent: int = 0
 
     def __post_init__(self) -> None:
         for name in ("bet_percent", "raise_percent"):
@@ -86,9 +92,18 @@ class Sizes:
                 raise ValueError(
                     f"{name} must be {MIN_PERCENT} to {MAX_PERCENT} percent of the pot, got {value}"
                 )
+        small = self.small_bet_percent
+        if type(small) is not int:
+            raise TypeError(f"small_bet_percent must be an int, got {small!r}")
+        if small != 0 and not MIN_PERCENT <= small < self.bet_percent:
+            raise ValueError(
+                f"small_bet_percent must be 0 (none) or {MIN_PERCENT} up to under the "
+                f"{self.bet_percent} percent bet, got {small}"
+            )
 
     def __str__(self) -> str:
-        return f"{self.bet_percent}/{self.raise_percent}"
+        small = f"{self.small_bet_percent} or " if self.small_bet_percent else ""
+        return f"{small}{self.bet_percent}/{self.raise_percent}"
 
 # The pot for a bet and the pot for a raise: the one size of the 26-chip game.
 POT = Sizes(bet_percent=MAX_PERCENT, raise_percent=MAX_PERCENT)
@@ -189,17 +204,21 @@ class GameSettings:
         return f"{money}, bet/raise % {seats}"
 
     def record(self) -> tuple[int, ...]:
-        """The settings as the ten plain ints a checkpoint stores.
+        """The settings as the plain ints a checkpoint stores: ten, or fourteen with a second bet size.
 
         `(ante, stack)` in chips, then each seat's bet and raise percent
         before the draw and after it, seat 0 first. A flat `.npz` holds
         arrays and no objects, so a run writes this tuple as its `settings`
-        entry and `recorded` reads it back.
+        entry and `recorded` reads it back. The four small bets follow, in
+        the same seat and round order, only when some seat has one, so a game
+        without a menu writes the ten ints it always did.
         """
+        small = tuple(size.small_bet_percent for seat in self.sizes for size in seat)
         return (
             self.ante,
             self.stack,
             *(percent for seat in self.sizes for size in seat for percent in (size.bet_percent, size.raise_percent)),
+            *(small if any(small) else ()),
         )
 
 # The game rungs 3 and 4 were built on and every committed result was solved
@@ -212,7 +231,7 @@ POT_LIMIT_26 = GameSettings.pot_limit(ante=1, stack=26)
 def recorded(record: Iterable[int] | None) -> GameSettings:
     """The game a saved file was written for, from its `settings` entry or the lack of one.
 
-    `record` is the ten ints a file stores (`GameSettings.record`), or None
+    `record` is the ten or fourteen ints a file stores (`GameSettings.record`), or None
     for a file with no such entry. Every file written before settings existed
     was the 26-chip game, because there was no other, so None reads as
     `POT_LIMIT_26`: the one rule that keeps every existing checkpoint
@@ -225,8 +244,14 @@ def recorded(record: Iterable[int] | None) -> GameSettings:
     if record is None:
         return POT_LIMIT_26
     values = [int(value) for value in record]
-    if len(values) != 10:
-        raise ValueError(f"a settings record is ten ints (ante, stack, eight sizes), got {len(values)}")
-    ante, stack, *percents = values
-    pairs = [Sizes(bet_percent=bet, raise_percent=lift) for bet, lift in zip(percents[::2], percents[1::2])]
+    if len(values) not in (10, 14):
+        raise ValueError(
+            "a settings record is ten ints (ante, stack, eight sizes), or fourteen "
+            f"with four small bets, got {len(values)}"
+        )
+    ante, stack, percents, small = values[0], values[1], values[2:10], values[10:] or [0] * 4
+    pairs = [
+        Sizes(bet_percent=bet, raise_percent=lift, small_bet_percent=less)
+        for bet, lift, less in zip(percents[::2], percents[1::2], small, strict=True)
+    ]
     return GameSettings(ante=ante, stack=stack, sizes=((pairs[0], pairs[1]), (pairs[2], pairs[3])))

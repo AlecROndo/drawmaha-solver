@@ -133,7 +133,7 @@ def test_every_leaf_of_the_settings_is_an_int_so_a_keys_hash_is_the_same_in_ever
         return [value]
 
     assert leaves(SIZED) and all(type(leaf) is int for leaf in leaves(SIZED))
-    assert len(leaves(SIZED)) == 10
+    assert len(leaves(SIZED)) == 14  # ante, stack, and three sizes for each seat in each round
 
 @pytest.mark.parametrize(
     "ante, stack, error",
