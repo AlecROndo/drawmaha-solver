@@ -62,28 +62,42 @@ error, and decides nothing.
 - average ceiling below 0.01: not worth it at this stack;
 - anything else: undecided, so train longer.
 
-The range is as wide as the two menu games' exploitabilities added. The aim
-is an exploitability under about 0.0025 antes a hand in each, which makes the
-range about 0.005 wide. The guaranteed amount and the ceiling are exact for
-the strategies graded, at any iteration, and both bound the same true worth.
+The range is as wide as the two menu games' exploitabilities added. An
+exploitability under about 0.0025 antes a hand in each would make it about
+0.005 wide, narrow enough to rule on any worth not within a few thousandths
+of the mark; the budget below buys less than that. The guaranteed amount and
+the ceiling are exact for the strategies graded, at any iteration, and both
+bound the same true worth.
 So a verdict reached at an earlier kept mark is already settled: more
 training narrows the range and cannot reverse it. `baseline` enters only the
 gain by seat; the verdict needs the two menu games.
 
-**How long.** Not fixed here. The calibration's estimate of what 0.0025 costs
-is in the pull request that added this note (#117), and how many iterations
-to buy is Alec's decision. It is to be added below, dated, so that "train
-longer" has a stopping point. No solve starts until it is.
+**Budget (Alec, 2027-01-02).** 10,000,000 iterations for each game, fixed
+before the first solve started. `menu-first` and `menu-second` run side by
+side first, and each kept mark is read as it lands. `baseline` runs to
+100,000 beside them, so that the comparison has its third reading from the
+start, and to 10,000,000 once the menu pair has finished. Until then the gain
+by seat is over an ante wide (the baseline's exploitability at 100,000 is
+about 0.64) and is not a result; the verdict does not use it. A verdict
+reached at any mark stands. If it is still undecided at 10,000,000, that is
+what is reported, with the range, and training further is a new decision.
 
-**Budget (Alec, 2027-01-02).** 10,000,000 iterations for each game.
-`menu-first` and `menu-second` run side by side first, and each kept mark is
-read as it lands. `baseline` runs to 100,000 beside them, so that the
-comparison has its third reading from the start, and to 10,000,000 once the
-menu pair has finished. A verdict reached at any mark stands. If it is still
-undecided at 10,000,000, that is what is reported, and training further is a
-new decision. The calibration's extrapolation (#117) puts the range at about
-0.03 antes wide there, so a worth under about 0.04 may well stay undecided;
-that is a forecast from three early marks, not a measurement.
+**What the budget is expected to buy.** A forecast, not a measurement: each
+game's three calibration marks (kept outside git) fitted to the committed
+26-chip LCFR curve, `figures/rung3/grades.json`, scaled on both axes. Trust
+it to a factor of two.
+
+| Exploitability | `baseline` | each menu game |
+|---|---|---|
+| 0.01 | 8 to 9M iterations | 17 to 18M |
+| 0.005 | 17 to 20M | 34 to 41M |
+| 0.0025 | 34 to 45M | 67 to 92M |
+
+At 10,000,000 iterations the fit puts each menu game near 0.016, so the range
+about 0.03 wide. The range always contains the true worth, but not centred on
+it. If the slack splits evenly, a worth between 0 and about 0.026 stays
+undecided; in the worst case, with all the slack below the worth, one up to
+about 0.04 does.
 
 **Limits, stated before the run.**
 
