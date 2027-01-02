@@ -199,7 +199,6 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import (
     public_decision_points,
 )
 from drawmaha_solver.minidrawmaha.rules.game import (
-    BETTING_ACTIONS,
     DRAW_ACTIONS,
     Action,
     MiniState,
@@ -217,7 +216,9 @@ Hole = tuple[Card, ...]
 SEATS = (0, 1)
 
 # The widest ledger: the draw's four throws. Regret rows are padded to it.
-TARGET_WIDTH = max(len(DRAW_ACTIONS), len(BETTING_ACTIONS))
+# No betting ledger is wider: facing a bet it is fold, call and the one
+# raise, and where nothing is owed it is a check and at most three bets.
+TARGET_WIDTH = len(DRAW_ACTIONS)
 
 # The tail of a boost stream's seed, ASCII "BOOST": 39 bits, which
 # SeedSequence takes as two 32-bit words. For seed, t, seat and row below

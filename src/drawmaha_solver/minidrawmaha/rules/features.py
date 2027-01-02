@@ -92,8 +92,9 @@ DRAW_WIDTH = 2 * _DRAW_STATES  # 6
 # spilling it into the next round's slots.
 LINE_SLOTS = 5
 # The three betting actions the net was built for. A game with a second bet
-# size has a fourth (`Action.SMALL_BET`), which has no slot here and no head
-# output, so such a game is refused (`_require_one_bet_size`), not encoded.
+# size has a fourth (`Action.SMALL_BET`) and one with a third a fifth
+# (`Action.MID_BET`), which have no slot here and no head output, so such a
+# game is refused (`_require_one_bet_size`), not encoded.
 _ENCODED_BETS = (Action.FOLD, Action.CHECK_CALL, Action.POT)
 _BETTING_ACTIONS = len(_ENCODED_BETS)  # 3
 BETTING_WIDTH = N_ROUNDS * LINE_SLOTS * _BETTING_ACTIONS  # 30
@@ -151,7 +152,9 @@ def _require_one_bet_size(settings: GameSettings) -> None:
     """Refuse a game where some seat has a second bet size: the encoder has no slot for it.
 
     Without this a `SMALL_BET` would set the float of a later slot, and the
-    net would read a different line than the one played.
+    net would read a different line than the one played. A third size
+    (`MID_BET`) needs a second (`settings.Sizes`), so this one test refuses
+    that game too.
     """
     if any(size.small_bet_percent for seat in settings.sizes for size in seat):
         raise ValueError(f"the encoder has no slot for a second bet size: {settings}")

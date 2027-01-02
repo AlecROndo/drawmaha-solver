@@ -71,8 +71,10 @@ actor's own size: each seat has a bet size and a raise size for each of the
 two rounds, a whole percent of the pot from 10 to 100, and a raise is at
 least the bet it answers unless it is all-in (`_bet_size`). A smaller size
 makes a longer raise war, so the sizes change the tree as the stack does.
-A seat may also have a second, smaller bet, `SMALL_BET`, offered beside `POT`
-where nothing is owed; there is never a second raise.
+A seat may also have a second, smaller bet, `SMALL_BET`, and a third between
+the two, `MID_BET`, offered beside `POT` where nothing is owed; there is
+never a second raise. Two sizes that would put in the same chips are offered
+once, under the larger one's name (`_smaller_bets`).
 
 A node is one of three kinds — `DECISION`, `CHANCE`, `TERMINAL` — and that
 trichotomy is what a tree walker branches on. States are frozen: `apply` and
@@ -140,8 +142,9 @@ class Action(IntEnum):
 
     The values are NOT ledger indices. A ledger is as wide as
     `legal_actions()` at its infoset, and entry k belongs to
-    `legal_actions()[k]` — which at a betting node is 2 or 3 of the first three
-    members and at a draw node is all four throws.
+    `legal_actions()[k]` — which at a betting node is 2 to 4 of the five
+    betting members (2 or 3 of the first three where every seat has one bet
+    size) and at a draw node is all four throws.
 
     The throws are a 3-bit mask over the actor's three cards with popcount at
     most `THROW_CAP`, and the names read low/mid/top in `draw_order` — the
@@ -159,9 +162,12 @@ class Action(IntEnum):
 
     # Last, not beside POT: the values above are the net's head columns and
     # what every committed export and checkpoint was written with.
-    SMALL_BET = 7  # open for the smaller of the seat's two bets, in a game that has one
+    SMALL_BET = 7  # open for the smallest of the seat's bets, in a game that has more than one
+    MID_BET = 8  # open for the bet between SMALL_BET and POT, in a game that has three
 
-BETTING_ACTIONS = (Action.FOLD, Action.CHECK_CALL, Action.POT, Action.SMALL_BET)
+# Every way to put chips in unasked, the full bet first; only POT is also a raise.
+BET_ACTIONS = (Action.POT, Action.SMALL_BET, Action.MID_BET)
+BETTING_ACTIONS = (Action.FOLD, Action.CHECK_CALL, *BET_ACTIONS)
 
 DISCARD_MASK = {
     Action.THROW_NONE: 0b000,
@@ -185,7 +191,7 @@ def throw_count(action: Action) -> int:
 # CHECK_CALL is absent for a different reason: it renders as `x` or `c`
 # depending on whether anything is owed, which is context a dict does not have.
 # See `line_symbol`.
-ACTION_SYMBOL = {Action.FOLD: "f", Action.POT: "p", Action.SMALL_BET: "b"}
+ACTION_SYMBOL = {Action.FOLD: "f", Action.POT: "p", Action.SMALL_BET: "b", Action.MID_BET: "m"}
 
 def _facing_bet(line: tuple[Action, ...]) -> bool:
     """True when the player to act has chips to match.
@@ -194,7 +200,7 @@ def _facing_bet(line: tuple[Action, ...]) -> bool:
     CHECK_CALL either checked or matched. The amount owed needs the pot and the
     stacks, and `betting_legal_actions` reads it off `chip_state` instead.
     """
-    return bool(line) and (line[-1] is Action.POT or line[-1] is Action.SMALL_BET)
+    return bool(line) and line[-1] in BET_ACTIONS
 
 def action_label(action: Action, line: tuple[Action, ...] = ()) -> str:
     """The poker word for `action`, for display only.
@@ -217,6 +223,8 @@ def action_label(action: Action, line: tuple[Action, ...] = ()) -> str:
         return "call" if _facing_bet(line) else "check"
     if action is Action.SMALL_BET:
         return "small bet"
+    if action is Action.MID_BET:
+        return "mid bet"
     return "raise" if _facing_bet(line) else "bet"
 
 def line_symbol(line: tuple[Action, ...]) -> str:
@@ -261,8 +269,8 @@ def _is_closed(line: tuple[Action, ...], behind: tuple[int, int]) -> bool:
         return True
     return len(line) >= 2 and line[-1] is Action.CHECK_CALL
 
-def _legal_betting(owed: int, behind: int, *, small: bool = False) -> tuple[Action, ...]:
-    """The rule itself: what is owed, what is behind, and whether a smaller bet is on offer.
+def _legal_betting(owed: int, behind: int, *, smaller: tuple[Action, ...] = ()) -> tuple[Action, ...]:
+    """The rule itself: what is owed, what is behind, and which smaller bets are on offer.
 
     Fold is not offered when checking is free — mirroring rung 2, where an
     opening player gets `{call, raise}` only — and POT needs chips beyond the
@@ -271,13 +279,14 @@ def _legal_betting(owed: int, behind: int, *, small: bool = False) -> tuple[Acti
     whatever its size (a player with nothing behind and nothing owed has
     already closed the round); it is here for the game where they do not.
     The settings never reach this function: they decide `owed` and `behind`,
-    in `_replay`, and `small`, in `_offers_small_bet`, and the rule reads
-    only those. `small` matters only where nothing is owed.
+    in `_replay`, and `smaller`, in `_smaller_bets`, and the rule reads
+    only those. `smaller` matters only where nothing is owed, and is listed
+    after POT, so the answer stays ascending by value.
     """
     if owed == 0:
         if behind > 0:
-            if small:
-                return (Action.CHECK_CALL, Action.POT, Action.SMALL_BET)
+            if smaller:
+                return (Action.CHECK_CALL, Action.POT, *smaller)
             return (Action.CHECK_CALL, Action.POT)
         return (Action.CHECK_CALL,)
     if behind > owed:
@@ -340,19 +349,33 @@ def _bet_size(*, pot: int, owed: int, behind: int, percent: int) -> int:
     room = behind - owed
     return owed + (lift if lift < room else room)
 
-def _offers_small_bet(*, pot: int, behind: int, size: Sizes) -> bool:
-    """Whether a seat opening with `behind` chips into `pot` has two different bets.
+_NO_BETS: tuple[Action, ...] = ()
+_SMALL = (Action.SMALL_BET,)
+_MID = (Action.MID_BET,)
+_SMALL_AND_MID = (Action.SMALL_BET, Action.MID_BET)
 
-    False when the game gives it no small bet, and when the stack or the
-    rounding makes both bets the same chips: two actions that lead to one
+def _smaller_bets(*, pot: int, behind: int, size: Sizes) -> tuple[Action, ...]:
+    """The bets under the full one that a seat opening with `behind` chips into `pot` really has.
+
+    In: whole chips and the seat's `Sizes` for the round. Out: none, one or
+    both of `SMALL_BET` and `MID_BET`, ascending, to list after `POT`.
+
+    Empty when the game gives the seat no smaller size. A size is also left
+    out when the stack or the rounding makes it the same chips as a larger
+    one, which keeps its name: the all-in is `POT`, and a quarter of the pot
+    that rounds up to half is `MID_BET`. Two actions that lead to one
     position would be the same decision counted twice, and would split its
     frequency between two names.
     """
     if not size.small_bet_percent:
-        return False
-    return _bet_size(pot=pot, owed=0, behind=behind, percent=size.small_bet_percent) < _bet_size(
-        pot=pot, owed=0, behind=behind, percent=size.bet_percent
-    )
+        return _NO_BETS
+    full = _bet_size(pot=pot, owed=0, behind=behind, percent=size.bet_percent)
+    small = _bet_size(pot=pot, owed=0, behind=behind, percent=size.small_bet_percent)
+    if size.mid_bet_percent:
+        mid = _bet_size(pot=pot, owed=0, behind=behind, percent=size.mid_bet_percent)
+        if mid < full:
+            return _SMALL_AND_MID if small < mid else _MID
+    return _SMALL if small < full else _NO_BETS
 
 def chip_state(betting: tuple[tuple[Action, ...], ...], settings: GameSettings) -> ChipState:
     """Replay the betting of `settings`'s game and report where the chips ended up.
@@ -399,10 +422,10 @@ def _replay(
                 done = line[:turn]
                 if _is_fold(done) or _is_closed(done, (behind[0], behind[1])):
                     raise ValueError(f"{line} goes on after the round ended")
-                small = owed == 0 and _offers_small_bet(
+                smaller = _NO_BETS if owed else _smaller_bets(
                     pot=pot, behind=behind[player], size=sizes[player][index]
                 )
-                if action not in _legal_betting(owed, behind[player], small=small):
+                if action not in _legal_betting(owed, behind[player], smaller=smaller):
                     history = (*betting[:index], done)
                     raise ValueError(f"{action!r} is not legal after {history}")
             if action is Action.FOLD:
@@ -410,17 +433,23 @@ def _replay(
             if action is Action.CHECK_CALL:
                 put = min(owed, behind[player])
             else:
-                # The actor's own size for this round: its bet size when
-                # nothing is owed (the smaller one for SMALL_BET), its raise
-                # size otherwise.
+                # The actor's own size for this round: its raise size when
+                # something is owed, and otherwise the bet the action names.
+                # POT is tested first because it is nearly every bet; the
+                # last branch is POT again, so an unchecked replay reads
+                # any other action as the full bet, as it always has.
                 size = sizes[player][index]
-                bet = size.small_bet_percent if action is Action.SMALL_BET else size.bet_percent
-                put = _bet_size(
-                    pot=pot,
-                    owed=owed,
-                    behind=behind[player],
-                    percent=size.raise_percent if owed else bet,
-                )
+                if owed:
+                    percent = size.raise_percent
+                elif action is Action.POT:
+                    percent = size.bet_percent
+                elif action is Action.SMALL_BET:
+                    percent = size.small_bet_percent
+                elif action is Action.MID_BET:
+                    percent = size.mid_bet_percent
+                else:
+                    percent = size.bet_percent
+                put = _bet_size(pot=pot, owed=owed, behind=behind[player], percent=percent)
             in_round[player] += put
             committed[player] += put
             behind[player] -= put
@@ -445,10 +474,10 @@ def betting_legal_actions(
     state = chip_state(betting, settings)
     player = len(betting[-1]) % 2
     owed, behind = state.owed_by(player), state.behind[player]
-    small = owed == 0 and _offers_small_bet(
+    smaller = _NO_BETS if owed else _smaller_bets(
         pot=state.pot, behind=behind, size=settings.sizes[player][len(betting) - 1]
     )
-    return _legal_betting(owed, behind, small=small)
+    return _legal_betting(owed, behind, smaller=smaller)
 
 # ---------------------------------------------------------------------------
 # The draw

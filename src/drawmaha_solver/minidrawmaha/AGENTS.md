@@ -89,7 +89,8 @@ Three subpackages, and one module that stays alone on purpose:
   (seed, t, seat, k) and never on W. The tests hold both; keep them true.
 - **Checkpoints are flat `.npz` files written with `allow_pickle=False`**, and
   record the rule, the averaging columns they banked and the game
-  (`settings`: ante, stack and the eight sizes, ten ints); a resume refuses
+  (`settings`: ante, stack and the eight sizes, ten ints; fourteen when a
+  seat has a second bet size and eighteen when one has a third); a resume refuses
   a different W, rule or game by name. A file with no `settings` entry was written before settings existed
   and is the 26-chip game (`settings.recorded`).
 - **The release asset** (tag `rung3-lcfr-2m`, file `strategy-lcfr-2m.npz`) is
