@@ -95,12 +95,14 @@ def test_the_bounds_are_the_two_best_responses_read_from_each_seats_side():
         assert out[seat]["ceiling_antes"] - out[seat]["guaranteed_antes"] == 2 * out["exploitability_antes"]
 
 
-def reading(menu: tuple[int, ...], seat0: tuple[float, float], *, stack: int = 200, full: int = 100, small: int = 25) -> dict:
+def reading(
+    menu: tuple[int, ...], seat0: tuple[float, float], *, stack: int = 200, full: int = 100, small: int = 25, iteration: int = 7
+) -> dict:
     """A reading as the comparison reads it: seat 0's (guaranteed, ceiling); seat 1's are those negated and swapped."""
     low, high = seat0
     sizes = {"small": small, "mid": 50, "full": 100}
     return {
-        "menu_seats": list(menu), "record": [20, stack, *[full] * 8], "iteration": 7, "hands_per_seat": 70,
+        "menu_seats": list(menu), "record": [20, stack, *[full] * 8], "iteration": iteration, "hands_per_seat": 10 * iteration,
         "size_percent": {f"seat{seat}_round{index}": sizes for seat in menu for index in (1, 2)},
         "exploitability_antes": (high - low) / 2, "usage": {},
         "seat0": {"guaranteed_antes": low, "ceiling_antes": high},
@@ -110,7 +112,8 @@ def reading(menu: tuple[int, ...], seat0: tuple[float, float], *, stack: int = 2
 
 def test_the_comparison_averages_the_menu_seat_over_both_seats_and_widens_each_seats_gain_by_both_errors():
     # Baseline: seat 0 wins 0.10 to 0.12. With the menu seat 0 wins 0.15 to 0.17; seat 1 with it loses 0.07 to 0.05.
-    base, first, second = reading((), (0.10, 0.12)), reading((0,), (0.15, 0.17)), reading((1,), (0.05, 0.07))
+    base = reading((), (0.10, 0.12), iteration=5)
+    first, second = reading((0,), (0.15, 0.17), iteration=7), reading((1,), (0.05, 0.07), iteration=9)
     out = COMPARE.compare([second, base, first])
     assert out["worth_of_menu_antes"] == pytest.approx([(0.15 - 0.07) / 2, (0.17 - 0.05) / 2])
     assert out["gain_by_seat_antes"]["menu-first"] == pytest.approx([0.15 - 0.12, 0.17 - 0.10])
@@ -118,7 +121,7 @@ def test_the_comparison_averages_the_menu_seat_over_both_seats_and_widens_each_s
     assert out["gain_by_seat_antes"]["menu-second"] == pytest.approx([-0.07 + 0.10, -0.05 + 0.12])
     assert out["verdict"] == COMPARE.WORTH_IT and out["pass_mark_antes"] == 0.01
     assert list(out["games"]) == ["baseline", "menu-first", "menu-second"]
-    assert out["iterations"] == {"baseline": 7, "menu-first": 7, "menu-second": 7}
+    assert out["iterations"] == {"baseline": 5, "menu-first": 7, "menu-second": 9}
 
 
 @pytest.mark.parametrize(

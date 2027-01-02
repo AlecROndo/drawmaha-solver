@@ -90,7 +90,7 @@ def compare(readings: list[dict]) -> dict:
     `[low, high]`: the value the solve cannot rule out from below and from
     above, both exact for the strategies graded. `iterations` says how far
     each game was trained: the verdict stands whatever they are, but a gain
-    by seat is as loose as the rougher of its two games.
+    by seat is as loose as its two games' errors added.
     """
     games = by_game(readings)
     base = games["baseline"]
