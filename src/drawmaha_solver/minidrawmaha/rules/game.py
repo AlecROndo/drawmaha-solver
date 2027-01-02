@@ -434,6 +434,9 @@ def _replay(
             else:
                 # The actor's own size for this round: its raise size when
                 # something is owed, and otherwise the bet the action names.
+                # POT is tested first because it is nearly every bet; the
+                # last branch is POT again, so an unchecked replay reads
+                # any other action as the full bet, as it always has.
                 size = sizes[player][index]
                 if owed:
                     percent = size.raise_percent
@@ -441,8 +444,10 @@ def _replay(
                     percent = size.bet_percent
                 elif action is Action.SMALL_BET:
                     percent = size.small_bet_percent
-                else:
+                elif action is Action.MID_BET:
                     percent = size.mid_bet_percent
+                else:
+                    percent = size.bet_percent
                 put = _bet_size(pot=pot, owed=owed, behind=behind[player], percent=percent)
             in_round[player] += put
             committed[player] += put

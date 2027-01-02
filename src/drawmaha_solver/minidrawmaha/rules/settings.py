@@ -77,11 +77,11 @@ class Sizes:
     of the settings an int (see the module docstring).
 
     `mid_bet_percent` is an optional third bet between those two
-    (`Action.MID_BET`): 0 means there is none, and otherwise it is over
-    `small_bet_percent` and under `bet_percent`. It needs a small bet, so a
-    seat with two sizes is spelled one way only and is the same value, and
-    the same keys, it was before the third existed. Three is the most:
-    there is no fourth field and no list of sizes.
+    (`Action.MID_BET`): 0 means there is none, and otherwise it is strictly
+    over `small_bet_percent` and strictly under `bet_percent`. It needs a
+    small bet, so a seat with two sizes is spelled one way only and is the
+    same value, and the same keys, it was before the third existed. Three
+    is the most: there is no fourth field and no list of sizes.
     """
 
     bet_percent: int

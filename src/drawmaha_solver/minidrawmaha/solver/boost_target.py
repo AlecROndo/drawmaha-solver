@@ -216,8 +216,8 @@ Hole = tuple[Card, ...]
 SEATS = (0, 1)
 
 # The widest ledger: the draw's four throws. Regret rows are padded to it.
-# No betting ledger is wider: three at the 26-chip game this module is tied
-# to, four where a seat opens for three sizes.
+# No betting ledger is wider: facing a bet it is fold, call and the one
+# raise, and where nothing is owed it is a check and at most three bets.
 TARGET_WIDTH = len(DRAW_ACTIONS)
 
 # The tail of a boost stream's seed, ASCII "BOOST": 39 bits, which
