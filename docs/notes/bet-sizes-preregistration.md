@@ -72,8 +72,8 @@ gain by seat; the verdict needs the two menu games.
 
 **How long.** Not fixed here. The calibration's estimate of what 0.0025 costs
 is in the pull request that added this note (#117), and how many iterations
-to buy is Alec's decision. It is to be added below, dated, before the first
-solve starts, so that "train longer" has a stopping point.
+to buy is Alec's decision. It is to be added below, dated, so that "train
+longer" has a stopping point. No solve starts until it is.
 
 **Limits, stated before the run.**
 
