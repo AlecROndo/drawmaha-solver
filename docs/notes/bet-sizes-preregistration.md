@@ -1,6 +1,12 @@
 # Is a menu of three bet sizes worth chips against a perfect opponent? The marks, fixed before the run
 
-Written 2027-01-02, before the first iteration of any of the three solves.
+Written 2027-01-02. The question, the games and the pass marks are Alec's and
+were fixed in the brief before any code ran. Before the solves, and while this
+note was being written, each game was run for 100,000 iterations to measure
+speed and to check the scripts, and read at 20,000, 50,000 and 100,000; those
+files are kept outside git and are not results. At 100,000 iterations the
+exploitability is 0.6 to 1.1 antes a hand and the comparison is undecided
+across a range two antes wide, so nothing about the answer was seen.
 
 **Question (Alec).** Is adding bet sizes profitable even against an opponent
 who responds perfectly, compared with a player who can only bet the pot?
@@ -63,6 +69,11 @@ the strategies graded, at any iteration, and both bound the same true worth.
 So a verdict reached at an earlier kept mark is already settled: more
 training narrows the range and cannot reverse it. `baseline` enters only the
 gain by seat; the verdict needs the two menu games.
+
+**How long.** Not fixed here. The calibration's estimate of what 0.0025 costs
+is in the pull request that added this note (#117), and how many iterations
+to buy is Alec's decision. It is to be added below, dated, before the first
+solve starts, so that "train longer" has a stopping point.
 
 **Limits, stated before the run.**
 

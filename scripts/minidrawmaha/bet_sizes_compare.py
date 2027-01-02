@@ -16,7 +16,8 @@ Every amount is in antes per hand.
   wins the other loses), so this average is the gain over a player who can
   only bet the pot. It is a range: from the average of the two guaranteed
   amounts to the average of the two ceilings. The true worth is inside it,
-  and it is never below 0, since a seat with the menu may always bet the pot.
+  and is never below 0, since a seat with the menu may always bet the pot;
+  the range's lower end can be below 0 while the solves are still rough.
 - **gain by seat**: the menu seat's result less the same seat's result in
   `baseline`. Both games carry solver error, so the range runs from (menu
   guaranteed − baseline ceiling) to (menu ceiling − baseline guaranteed).
@@ -37,26 +38,39 @@ from pathlib import Path
 # Antes per hand. Fixed before any run (Alec, 2027-01-02).
 PASS_MARK = 0.01
 GAME_OF_MENU = {(): "baseline", (0,): "menu-first", (1,): "menu-second"}
+# The seat that has the menu in each menu game, as a reading names it.
+MENU_SEAT = {"menu-first": "seat0", "menu-second": "seat1"}
 WORTH_IT, NOT_WORTH_IT, UNDECIDED = "worth having", "not worth it at this stack", "undecided: train longer"
 
 
 def by_game(readings: list[dict]) -> dict[str, dict]:
     """The three readings keyed `baseline`, `menu-first`, `menu-second`, by which seat had the menu.
 
-    Refuses anything but one of each, and games that differ in the ante or
-    the stack: a difference of two readings would then mix the stack's
-    effect into the menu's.
+    Refuses anything but one of each, and games that differ in anything
+    but who has the menu: the ante, the stack, any seat's full bet or raise
+    size (the first ten ints of a settings record), or the menu's own sizes
+    between the two menu games. A difference of two readings would
+    otherwise mix that other change into the menu's effect.
     """
+    wanted = sorted(GAME_OF_MENU.values())
     games: dict[str, dict] = {}
     for reading in readings:
         name = GAME_OF_MENU.get(tuple(reading["menu_seats"]))
-        if name is None or name in games:
-            raise ValueError(f"need one reading each of {sorted(GAME_OF_MENU.values())}; got menu seats {reading['menu_seats']} again or at all")
+        if name is None:
+            raise ValueError(f"need one reading each of {wanted}; menu seats {reading['menu_seats']} is none of them")
+        if name in games:
+            raise ValueError(f"need one reading each of {wanted}; got {name} twice")
         games[name] = reading
     if len(games) != len(GAME_OF_MENU):
-        raise ValueError(f"need one reading each of {sorted(GAME_OF_MENU.values())}, got {sorted(games)}")
-    if len({tuple(reading["record"][:2]) for reading in games.values()}) != 1:
-        raise ValueError("the three readings are not the same ante and stack")
+        raise ValueError(f"need one reading each of {wanted}, got {sorted(games)}")
+    if len({tuple(reading["record"][:10]) for reading in games.values()}) != 1:
+        raise ValueError("the three readings differ in the ante, the stack or a full bet or raise size")
+    menus = [
+        [games[name]["size_percent"][f"{seat}_round{index}"] for index in (1, 2)]
+        for name, seat in MENU_SEAT.items()
+    ]
+    if menus[0] != menus[1]:
+        raise ValueError(f"the two menu games do not have the same menu: {menus[0]} and {menus[1]}")
     return games
 
 
@@ -78,8 +92,7 @@ def compare(readings: list[dict]) -> dict:
     """
     games = by_game(readings)
     base = games["baseline"]
-    seat_of = {"menu-first": "seat0", "menu-second": "seat1"}
-    menu = {name: games[name][seat] for name, seat in seat_of.items()}
+    menu = {name: games[name][seat] for name, seat in MENU_SEAT.items()}
     guaranteed = sum(seat["guaranteed_antes"] for seat in menu.values()) / 2
     ceiling = sum(seat["ceiling_antes"] for seat in menu.values()) / 2
     return {
@@ -91,7 +104,7 @@ def compare(readings: list[dict]) -> dict:
                 menu[name]["guaranteed_antes"] - base[seat]["ceiling_antes"],
                 menu[name]["ceiling_antes"] - base[seat]["guaranteed_antes"],
             ]
-            for name, seat in seat_of.items()
+            for name, seat in MENU_SEAT.items()
         },
         "games": {
             name: {

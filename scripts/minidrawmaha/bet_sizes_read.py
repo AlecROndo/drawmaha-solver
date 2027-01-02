@@ -51,6 +51,10 @@ from drawmaha_solver.minidrawmaha.rules.settings import GameSettings, recorded
 from drawmaha_solver.minidrawmaha.solver.infoset_table import average_strategy, new_infoset_table
 from drawmaha_solver.minidrawmaha.solver.lockstep import load_lockstep, read_lockstep
 
+# `_snapshot` and `_walk` are the meter's own two steps, imported as
+# `bet_menu_read.py` does: the table is read once and walked three times,
+# where the public functions would each read all of it again. A test holds
+# the result against `best_response_value` and `exploitability`.
 SEATS = (0, 1)
 SIZE_NAME = {Action.SMALL_BET: "small", Action.MID_BET: "mid", Action.POT: "full"}
 
@@ -97,6 +101,7 @@ def usage(profile: Profile, sigma: dict[int, np.ndarray], game: VectorGame, *, s
             continue
         _, frequency = reached[node.index]
         rows = sigma[node.index]
+        # `node.public` is (draws, betting), one betting line per round begun: 1 before the draw, 2 after it.
         counts = per_round.setdefault(len(node.public[1]), dict.fromkeys(SIZE_NAME.values(), 0.0))
         for action in offered:
             counts[SIZE_NAME[action]] += float(frequency @ rows[:, node.actions.index(action)])

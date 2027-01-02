@@ -33,7 +33,13 @@ from drawmaha_solver.minidrawmaha.rules.enumeration import private_keys, public_
 from drawmaha_solver.minidrawmaha.rules.game import Action, Dealer, NodeKind, chip_state
 from drawmaha_solver.minidrawmaha.rules.settings import POT, GameSettings
 from drawmaha_solver.minidrawmaha.solver.infoset_table import average_strategy, new_infoset_table
-from drawmaha_solver.minidrawmaha.solver.lockstep import load_lockstep, read_lockstep
+from drawmaha_solver.minidrawmaha.solver.lockstep import (
+    load_lockstep,
+    new_lockstep,
+    read_lockstep,
+    save_lockstep,
+    train_lockstep,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 X, P, S, M = Action.CHECK_CALL, Action.POT, Action.SMALL_BET, Action.MID_BET
@@ -89,11 +95,13 @@ def test_the_bounds_are_the_two_best_responses_read_from_each_seats_side():
         assert out[seat]["ceiling_antes"] - out[seat]["guaranteed_antes"] == 2 * out["exploitability_antes"]
 
 
-def reading(menu: tuple[int, ...], seat0: tuple[float, float], *, stack: int = 200) -> dict:
+def reading(menu: tuple[int, ...], seat0: tuple[float, float], *, stack: int = 200, full: int = 100, small: int = 25) -> dict:
     """A reading as the comparison reads it: seat 0's (guaranteed, ceiling); seat 1's are those negated and swapped."""
     low, high = seat0
+    sizes = {"small": small, "mid": 50, "full": 100}
     return {
-        "menu_seats": list(menu), "record": [20, stack], "iteration": 7, "hands_per_seat": 70,
+        "menu_seats": list(menu), "record": [20, stack, *[full] * 8], "iteration": 7, "hands_per_seat": 70,
+        "size_percent": {f"seat{seat}_round{index}": sizes for seat in menu for index in (1, 2)},
         "exploitability_antes": (high - low) / 2, "usage": {},
         "seat0": {"guaranteed_antes": low, "ceiling_antes": high},
         "seat1": {"guaranteed_antes": -high, "ceiling_antes": -low},
@@ -125,13 +133,22 @@ def test_the_verdict_is_the_three_way_mark_fixed_before_the_run(guaranteed, ceil
     assert COMPARE.verdict(guaranteed, ceiling) == ruling
 
 
-def test_the_comparison_refuses_a_missing_game_a_repeated_one_and_a_different_stack():
+def test_the_comparison_refuses_a_missing_game_a_repeated_one_and_games_that_differ_in_more_than_the_menu():
     base, first, second = reading((), (0.0, 0.0)), reading((0,), (0.0, 0.0)), reading((1,), (0.0, 0.0))
-    for wrong in ([base, first], [base, first, first], [base, first, reading((0, 1), (0.0, 0.0))]):
-        with pytest.raises(ValueError, match="one reading each"):
+    assert COMPARE.compare([base, first, second])["verdict"] == COMPARE.NOT_WORTH_IT
+    for wrong, why in (
+        ([base, first], "got \\['baseline', 'menu-first'\\]"),
+        ([base, first, first], "got menu-first twice"),
+        ([base, first, reading((0, 1), (0.0, 0.0))], "is none of them"),
+    ):
+        with pytest.raises(ValueError, match=f"one reading each.*{why}"):
             COMPARE.compare(wrong)
-    with pytest.raises(ValueError, match="same ante and stack"):
-        COMPARE.compare([base, first, reading((1,), (0.0, 0.0), stack=520)])
+    # The same ante and stack is not enough: a baseline that bets half the pot is another game.
+    for other in (reading((1,), (0.0, 0.0), stack=520), reading((), (0.0, 0.0), full=50)):
+        with pytest.raises(ValueError, match="differ in the ante, the stack or a full bet or raise size"):
+            COMPARE.compare([first, second if other["menu_seats"] == [] else base, other])
+    with pytest.raises(ValueError, match="do not have the same menu"):
+        COMPARE.compare([base, first, reading((1,), (0.0, 0.0), small=33)])
 
 
 class Leaning(Mapping):
@@ -250,3 +267,13 @@ def test_three_tiny_games_are_solved_stopped_resumed_graded_and_compared(tmp_pat
 @pytest.mark.parametrize("name", ["bet_sizes_run", "bet_sizes_read", "bet_sizes_compare", "bet_menu_run", "bet_menu_read"])
 def test_the_bet_size_scripts_and_the_older_bet_menu_scripts_start(name):
     assert "usage" in run(name, "--help")
+
+
+def test_the_two_size_reader_refuses_a_three_size_game_and_names_the_reader_that_counts_all_three(tmp_path):
+    game = RUN.game("menu-first", 3)
+    save_lockstep(train_lockstep(new_lockstep(0, workers=2, deal=Dealer(game), rule="lcfr"), 2), tmp_path / "resume.npz")
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/minidrawmaha/bet_menu_read.py"), str(tmp_path / "resume.npz")],
+        capture_output=True, text=True, check=False,
+    )
+    assert done.returncode != 0 and "three bet sizes: read it with bet_sizes_read.py" in done.stderr
