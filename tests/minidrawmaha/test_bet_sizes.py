@@ -86,8 +86,11 @@ def test_the_legal_actions_keep_their_order_and_the_new_one_comes_last():
     assert root(FIRST).legal_actions() == (X, P, S, M)
     for bet in (S, M, P):
         assert play(root(FIRST), bet).legal_actions() == (F, X, P)
-    # The widest betting ledger is as wide as the draw's, which is what a padded regret row assumes.
+    # No ledger of a three-size game is wider than the draw's four throws, which is what a padded regret row
+    # assumes: `boost_target.TARGET_WIDTH` is that constant and no longer grows with the betting actions.
     assert TARGET_WIDTH == 4
+    for game in (FIRST, SECOND):
+        assert max(len(point.actions) for point in public_decision_points(game)) == TARGET_WIDTH
 
 
 @pytest.mark.parametrize(
