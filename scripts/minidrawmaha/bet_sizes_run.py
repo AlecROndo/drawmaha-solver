@@ -15,7 +15,7 @@ stops at `--target` (10,000,000 iterations unless given) and goes on from
 there when re-run with a larger one. A checkpoint is kept at each of `MARKS`;
 a menu game's is about 1 GB and the baseline's a third of that.
 
-What is measured, and what counts as a pass, was fixed before any run in
+What is measured, and what counts as a pass, was fixed before any solve in
 `docs/notes/bet-sizes-preregistration.md`; `bet_sizes_read.py` grades a
 checkpoint and `bet_sizes_compare.py` reads the three games together. The
 verdict needs only the two menu games; `baseline` feeds the gain by seat.

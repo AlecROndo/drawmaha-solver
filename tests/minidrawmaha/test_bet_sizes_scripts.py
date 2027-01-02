@@ -118,6 +118,7 @@ def test_the_comparison_averages_the_menu_seat_over_both_seats_and_widens_each_s
     assert out["gain_by_seat_antes"]["menu-second"] == pytest.approx([-0.07 + 0.10, -0.05 + 0.12])
     assert out["verdict"] == COMPARE.WORTH_IT and out["pass_mark_antes"] == 0.01
     assert list(out["games"]) == ["baseline", "menu-first", "menu-second"]
+    assert out["iterations"] == {"baseline": 7, "menu-first": 7, "menu-second": 7}
 
 
 @pytest.mark.parametrize(

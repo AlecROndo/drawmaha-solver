@@ -22,7 +22,7 @@ Every amount is in antes per hand.
   `baseline`. Both games carry solver error, so the range runs from (menu
   guaranteed − baseline ceiling) to (menu ceiling − baseline guaranteed).
 
-The verdict uses the pass marks fixed before any run in
+The verdict uses the pass marks fixed before any solve in
 `docs/notes/bet-sizes-preregistration.md`: the menu is worth having if the
 average guaranteed is at least `PASS_MARK`, not worth it at this stack if the
 average ceiling is below it, and otherwise undecided, which means train
@@ -35,7 +35,7 @@ import argparse
 import json
 from pathlib import Path
 
-# Antes per hand. Fixed before any run (Alec, 2027-01-02).
+# Antes per hand. Fixed in the brief before any solve (Alec, 2027-01-02); see the note.
 PASS_MARK = 0.01
 GAME_OF_MENU = {(): "baseline", (0,): "menu-first", (1,): "menu-second"}
 # The seat that has the menu in each menu game, as a reading names it.
@@ -88,7 +88,9 @@ def compare(readings: list[dict]) -> dict:
 
     In: the three readings. Out: plain numbers in antes per hand. A range is
     `[low, high]`: the value the solve cannot rule out from below and from
-    above, both exact for the strategies graded.
+    above, both exact for the strategies graded. `iterations` says how far
+    each game was trained: the verdict stands whatever they are, but a gain
+    by seat is as loose as the rougher of its two games.
     """
     games = by_game(readings)
     base = games["baseline"]
@@ -99,6 +101,7 @@ def compare(readings: list[dict]) -> dict:
         "pass_mark_antes": PASS_MARK,
         "verdict": verdict(guaranteed, ceiling),
         "worth_of_menu_antes": [guaranteed, ceiling],
+        "iterations": {name: reading["iteration"] for name, reading in sorted(games.items())},
         "gain_by_seat_antes": {
             name: [
                 menu[name]["guaranteed_antes"] - base[seat]["ceiling_antes"],
