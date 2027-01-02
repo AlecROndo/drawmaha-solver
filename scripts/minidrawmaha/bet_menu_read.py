@@ -72,6 +72,9 @@ def main() -> None:
     # Step 1: the checkpoint, in its own game
     with np.load(args.checkpoint, allow_pickle=False) as saved:
         settings = recorded(saved["settings"] if "settings" in saved.files else None)
+    if any(size.mid_bet_percent for seat in settings.sizes for size in seat):
+        # This reading counts two sizes; a third would be left out of every share.
+        raise SystemExit(f"{args.checkpoint} is a game with three bet sizes: read it with bet_sizes_read.py")
     run = read_lockstep(args.checkpoint)
     table = new_infoset_table(settings, extra_averages=len(run["averages"]))
     load_lockstep(
