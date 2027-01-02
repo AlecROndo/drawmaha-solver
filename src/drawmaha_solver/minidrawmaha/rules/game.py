@@ -142,9 +142,9 @@ class Action(IntEnum):
 
     The values are NOT ledger indices. A ledger is as wide as
     `legal_actions()` at its infoset, and entry k belongs to
-    `legal_actions()[k]` — which at a betting node is 2 or 3 of the first three
-    members (and up to 4 of the betting members where a seat opens for more
-    than one size) and at a draw node is all four throws.
+    `legal_actions()[k]` — which at a betting node is 2 to 4 of the five
+    betting members (2 or 3 of the first three where every seat has one bet
+    size) and at a draw node is all four throws.
 
     The throws are a 3-bit mask over the actor's three cards with popcount at
     most `THROW_CAP`, and the names read low/mid/top in `draw_order` — the
