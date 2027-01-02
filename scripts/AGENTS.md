@@ -30,10 +30,16 @@ docstring opens with the exact command to run it.
   `freeze_strategy.py` (one averaging column into the release file),
   `friction_experiment.py` (one friction arm, resumable from a saved table),
   `friction_sweep.py` (its sixteen arms on this machine),
-  `modal_friction.py` (the same arms on Modal, in 1M-hand segments) and
+  `modal_friction.py` (the same arms on Modal, in 1M-hand segments),
   `vr_ceiling.py` (how much of a walk sample's noise sits below the row,
   where a VR baseline can reach it, by stage under a frozen σ, and each
-  bucket scheme's residual by re-walking one deal; writes `figures/rung3/vr/`).
+  bucket scheme's residual by re-walking one deal; writes `figures/rung3/vr/`)
+  and the three that price a bet-size menu at 10 antes
+  (`docs/notes/bet-sizes-preregistration.md`): `bet_sizes_run.py` (one of
+  `baseline`, `menu-first`, `menu-second` on this machine, resumable),
+  `bet_sizes_read.py` (one checkpoint graded exactly: each seat's guaranteed
+  amount and ceiling, and the sizes bet) and `bet_sizes_compare.py` (the
+  three readings into the worth of the menu and the pre-registered verdict).
 - `deepcfr/` — `run_deep_cfr.py`, Deep CFR on this machine, resumable,
   `--boost <arm>` for the targeted-sampling boost;
   `modal_rung4.py`, the same run on Modal (`train`), one grader per grid

@@ -51,6 +51,9 @@ claim in place. Every number in them is read from a committed file under
   returns), pre-registered before any graded run: the ceiling measurement, the table race
   against the race's own plain seeds, the label study at the net, the Deep CFR runs (no gain),
   the win rule, the budget.
+- `notes/bet-sizes-preregistration.md` — the three 10-ante games that price a menu of
+  25%, 50% and 100% bets against a pot-only seat, pre-registered before any run: the chip
+  grid, what is read, the pass marks at 0.01 antes a hand, and the limits.
 - `notes/regret-rules-dcfr-cfrplus.md` — why DCFR and CFR+ lost to linear
   weighting at both rung 3 (the discount's clock) and rung 4 (no running total
   to take a sign from), and the rule that follows for sampled trainers.
