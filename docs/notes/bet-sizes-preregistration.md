@@ -75,6 +75,16 @@ is in the pull request that added this note (#117), and how many iterations
 to buy is Alec's decision. It is to be added below, dated, so that "train
 longer" has a stopping point. No solve starts until it is.
 
+**Budget (Alec, 2027-01-02).** 10,000,000 iterations for each game.
+`menu-first` and `menu-second` run side by side first, and each kept mark is
+read as it lands. `baseline` runs to 100,000 beside them, so that the
+comparison has its third reading from the start, and to 10,000,000 once the
+menu pair has finished. A verdict reached at any mark stands. If it is still
+undecided at 10,000,000, that is what is reported, and training further is a
+new decision. The calibration's extrapolation (#117) puts the range at about
+0.03 antes wide there, so a worth under about 0.04 may well stay undecided;
+that is a forecast from three early marks, not a measurement.
+
 **Limits, stated before the run.**
 
 - One stack: 10 antes. Nothing is learned about deeper or shorter play.
